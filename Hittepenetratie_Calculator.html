@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Hittepenetratie Calculator — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; transition:background 0.3s,color 0.3s; }
+
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; }
+.hdr-right { display:flex; align-items:center; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-icon:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 1rem; border-radius:0.5rem; cursor:pointer; text-decoration:none; font-size:0.85rem; display:flex; align-items:center; gap:0.5rem; }
+.btn-back:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; white-space:nowrap; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); }
+.tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.container { max-width:1400px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+@media(max-width:1000px){ .grid-2,.grid-3{grid-template-columns:1fr;} }
+
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.5rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { color:var(--text-primary); font-size:0.9rem; margin:1rem 0 0.5rem; }
+
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:1rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; }
+.form-group input,.form-group select,.form-group textarea { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.5rem 0.75rem; border-radius:0.375rem; font-size:0.875rem; }
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus { outline:none; border-color:var(--accent); }
+.form-group textarea { min-height:50px; resize:vertical; font-family:monospace; }
+
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.75rem 1.5rem; border-radius:0.5rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.4rem 0.8rem; border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.btn-sm:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.375rem 0.75rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.preset-btn.active { background:var(--accent); color:white; border-color:var(--accent); }
+
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:1rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.4rem; font-weight:700; color:var(--text-primary); }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.25rem; }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); }
+
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); color:var(--text-primary); padding:0.625rem 0.75rem; text-align:left; font-weight:600; }
+td { padding:0.5rem 0.75rem; border-bottom:1px solid var(--border); color:var(--text-secondary); }
+tr:nth-child(even) { background:var(--table-row-alt); }
+
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.75rem 1rem; font-family:'Courier New',monospace; font-size:0.82rem; color:var(--text-secondary); margin:0.5rem 0 1rem; }
+
+.status-info { background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#38bdf8; font-size:0.8125rem; margin:0.5rem 0; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#fb923c; font-size:0.8125rem; margin:0.5rem 0; }
+.status-success { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#4ade80; font-size:0.8125rem; margin:0.5rem 0; }
+
+.export-bar { display:flex; gap:0.5rem; justify-content:flex-end; margin-top:0.75rem; flex-wrap:wrap; }
+.chart-container { position:relative; height:380px; margin:1rem 0; }
+.progress-bar-container { width:100%; height:6px; background:var(--bg-primary); border-radius:3px; margin:0.5rem 0; overflow:hidden; display:none; }
+.progress-bar-fill { height:100%; background:var(--accent); border-radius:3px; transition:width 0.1s; width:0%; }
+
+.slider-container { display:flex; align-items:center; gap:1rem; margin:1rem 0; }
+.slider-container input[type=range] { flex:1; accent-color:var(--accent); }
+.slider-label { font-size:0.82rem; color:var(--text-secondary); min-width:120px; }
+
+.heatmap-canvas { width:100%; max-width:600px; border:1px solid var(--border); border-radius:0.5rem; }
+
+footer { text-align:center; padding:2rem; color:var(--text-muted); font-size:0.75rem; border-top:1px solid var(--border); margin-top:2rem; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:baseline;gap:0.25rem;">
+    <h1>Hittepenetratie Calculator</h1>
+    <span class="suite">The Processing Suite</span>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" title="Schakel naar licht thema">&#9728;&#65039;</button>
+    <a class="btn-back" href="index.html" id="dashBtn">&larr; Dashboard</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('sim')">Simulatie</button>
+  <button class="tab-btn" onclick="showTab('heatmap')">2D Heatmap</button>
+  <button class="tab-btn" onclick="showTab('bifo')">Bi/Fo Analyse</button>
+  <button class="tab-btn" onclick="showTab('mc')">Monte Carlo Analyse</button>
+  <button class="tab-btn" onclick="showTab('em')">RF / Ohmisch / Microgolf</button>
+  <button class="tab-btn" onclick="showTab('export')">Scenario's &amp; Export</button>
+</div>
+
+<!-- ===== TAB 1: SIMULATIE ===== -->
+<div class="tab-content active" id="tab-sim">
+<div class="container">
+  <div class="grid-2">
+    <!-- LEFT: INPUTS -->
+    <div>
+      <div class="section">
+        <h3>&#128202; Invoergegevens</h3>
+
+        <h4>Product Presets</h4>
+        <div class="presets" id="presetBar">
+          <button class="preset-btn" onclick="loadPreset('retort')">Retort Pot (sterilisatie)</button>
+          <button class="preset-btn" onclick="loadPreset('pasteur_slab')">Pasteurisatie Plaat</button>
+          <button class="preset-btn" onclick="loadPreset('cooling_cyl')">Koeling Cilinder</button>
+          <button class="preset-btn" onclick="loadPreset('steril_blik')">Sterilisatie Blik</button>
+        </div>
+
+        <h4>Geometrie</h4>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:span 2;">
+            <label>Type geometrie</label>
+            <select id="geom" onchange="updateGeomUI()">
+              <option value="slab">1D Oneindige plaat (slab) — dikte L</option>
+              <option value="cyl_inf">1D Oneindige cilinder — radius R</option>
+              <option value="cyl_fin">2D Eindige cilinder (pot/bus) — radius R, hoogte H</option>
+            </select>
+          </div>
+          <div class="form-group" id="L_box">
+            <label>Dikte L (m)</label>
+            <input id="L" type="number" step="0.001" value="0.02">
+          </div>
+          <div class="form-group" id="R_box" style="display:none;">
+            <label>Radius R (m)</label>
+            <input id="R" type="number" step="0.001" value="0.03">
+          </div>
+          <div class="form-group" id="H_box" style="display:none;">
+            <label>Hoogte H (m)</label>
+            <input id="H" type="number" step="0.001" value="0.10">
+          </div>
+        </div>
+
+        <h4>Materiaaleigenschappen</h4>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>k (W/m·K)</label>
+            <input id="k" type="number" step="0.01" value="0.50">
+          </div>
+          <div class="form-group">
+            <label>&rho; (kg/m³)</label>
+            <input id="rho" type="number" step="1" value="1050">
+          </div>
+          <div class="form-group">
+            <label>c_p (J/kg·K)</label>
+            <input id="cp" type="number" step="10" value="3800">
+          </div>
+          <div class="form-group">
+            <label>&alpha;_ref (m²/s, optioneel)</label>
+            <input id="alpha" type="number" step="1e-8" value="" placeholder="auto via k/(&rho;·cp)">
+          </div>
+        </div>
+
+        <h4>&alpha;(T) Model</h4>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>&alpha;-model</label>
+            <select id="alphaMode">
+              <option value="const" selected>&alpha; constant</option>
+              <option value="lin">&alpha;(T) = &alpha;_ref · (1 + &beta;·(T − T_ref))</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>T_ref (°C)</label>
+            <input id="Tref" type="number" step="0.1" value="20">
+          </div>
+          <div class="form-group">
+            <label>&beta; (1/°C)</label>
+            <input id="beta" type="number" step="0.0001" value="0.0000">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>&#127777;&#65039; Initiële &amp; Randcondities</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Starttemperatuur T₀ (°C)</label>
+            <input id="T0" type="number" step="0.1" value="20">
+          </div>
+          <div class="form-group">
+            <label>Doeltemperatuur T_target (°C)</label>
+            <input id="Ttarget" type="number" step="0.1" value="70">
+          </div>
+          <div class="form-group" style="grid-column:span 2;">
+            <label>Randvoorwaarde type</label>
+            <select id="bcType" onchange="updateBCUI()">
+              <option value="dirichlet">Vaste wandtemperatuur T_s (Dirichlet)</option>
+              <option value="conv" selected>T∞ + h (Convectie, Robin)</option>
+            </select>
+          </div>
+          <div class="form-group" id="Ts_box" style="display:none;">
+            <label>Wandtemperatuur T_s (°C)</label>
+            <input id="Ts" type="number" step="0.1" value="121">
+          </div>
+          <div class="form-group" id="Tinf_box">
+            <label>Medium temperatuur T∞ (°C)</label>
+            <input id="Tinf" type="number" step="0.1" value="121">
+          </div>
+          <div class="form-group" id="h_box">
+            <label>h_global (W/m²·K)</label>
+            <input id="h_global" type="number" step="1" value="300">
+          </div>
+        </div>
+        <div id="hMultiBox" style="display:none; margin-top:1rem;">
+          <h4>Per-wand h (alleen eindige cilinder)</h4>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>h_side (zijkant, r=R)</label>
+              <input id="h_side" type="number" step="1" value="300">
+            </div>
+            <div class="form-group">
+              <label>h_top (bovenkant, z=H)</label>
+              <input id="h_top" type="number" step="1" value="300">
+            </div>
+            <div class="form-group">
+              <label>h_bottom (onderkant, z=0)</label>
+              <input id="h_bottom" type="number" step="1" value="300">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>&#128205; Thermocouples &amp; Numeriek</h3>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:span 2;">
+            <label>Thermocouple posities (m, komma-gescheiden)</label>
+            <textarea id="tcPos">0.001, 0.005, 0.010, 0.015</textarea>
+          </div>
+          <div class="form-group" style="grid-column:span 2;">
+            <label>Profiel plot tijden (s, komma-gescheiden)</label>
+            <textarea id="profileTimes">60, 180, 600, 1800</textarea>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-top:1rem;">
+          <div class="form-group">
+            <label>Simulatietijd t_end (s)</label>
+            <input id="tEnd" type="number" step="10" value="3600">
+          </div>
+          <div class="form-group">
+            <label>&Delta;t (s)</label>
+            <input id="dt" type="number" step="0.001" value="0.05">
+          </div>
+          <div class="form-group">
+            <label>Nx (ruimtelijk)</label>
+            <input id="Nx" type="number" step="1" value="61">
+          </div>
+          <div class="form-group">
+            <label>Nz (alleen pot)</label>
+            <input id="Nz" type="number" step="1" value="41">
+          </div>
+          <div class="form-group">
+            <label>plotEvery (downsample)</label>
+            <input id="plotEvery" type="number" step="1" value="10">
+          </div>
+          <div class="form-group" id="sliceBox">
+            <label>Doorsnede (pot)</label>
+            <select id="sliceMode">
+              <option value="r_midZ">T(r) bij z=H/2</option>
+              <option value="z_center">T(z) bij r=0</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          ∂T/∂t = α ∇²T &nbsp;|&nbsp; BC: Dirichlet (T=T_s) of Robin: −k·∂T/∂n = h·(T_surface − T∞)<br>
+          Numeriek: expliciete eindige differenties, auto-stabiliteitsclamp op Δt
+        </div>
+
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+          <button class="btn-primary" onclick="runSimulation()">&#9889; Run Simulatie</button>
+          <div class="progress-bar-container" id="progressBar">
+            <div class="progress-bar-fill" id="progressFill"></div>
+          </div>
+          <span id="statusMsg" style="font-size:0.82rem;color:var(--text-secondary);">Kies inputs en klik Run.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: OUTPUTS -->
+    <div>
+      <div class="section">
+        <h3>&#128200; Temperatuur vs Tijd (Thermocouples)</h3>
+        <div style="display:flex;gap:0.5rem;margin-bottom:0.5rem;">
+          <label style="font-size:0.75rem;color:var(--text-secondary);display:flex;align-items:center;gap:0.25rem;">
+            <input type="checkbox" id="logTimeAxis" onchange="replotTimeChart()" style="accent-color:var(--accent);"> Log-schaal tijdas
+          </label>
+        </div>
+        <div class="chart-container"><canvas id="chartTime"></canvas></div>
+      </div>
+
+      <div class="section">
+        <h3>&#128200; Temperatuur vs Afstand (Profielen)</h3>
+        <div class="slider-container" id="animSlider" style="display:none;">
+          <span class="slider-label" id="sliderLabel">t = 0 s</span>
+          <input type="range" id="profileSlider" min="0" max="0" value="0" oninput="animateProfile()">
+          <button class="btn-sm" id="playBtn" onclick="togglePlayAnimation()">&#9654; Play</button>
+        </div>
+        <div class="chart-container"><canvas id="chartProfile"></canvas></div>
+      </div>
+
+      <div class="section">
+        <h3>&#128202; Kerngetallen &amp; Time-to-Reach</h3>
+        <div class="results-grid" id="resultsGrid"></div>
+        <table>
+          <thead><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr></thead>
+          <tbody id="resBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== TAB 2: 2D HEATMAP ===== -->
+<div class="tab-content" id="tab-heatmap">
+<div class="container">
+  <div class="section">
+    <h3>&#127777;&#65039; 2D Temperatuurveld (Eindige Cilinder)</h3>
+    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem;">
+      Kleurenkaart van T(r,z) op een geselecteerd tijdstip. Alleen beschikbaar na simulatie met "Eindige cilinder (pot/bus)".
+    </p>
+    <div class="slider-container">
+      <span class="slider-label" id="hmSliderLabel">t = 0 s</span>
+      <input type="range" id="hmSlider" min="0" max="0" value="0" oninput="drawHeatmap()">
+    </div>
+    <div style="display:flex;gap:2rem;flex-wrap:wrap;align-items:flex-start;">
+      <div>
+        <canvas id="heatmapCanvas" class="heatmap-canvas" width="500" height="400"></canvas>
+      </div>
+      <div>
+        <canvas id="heatmapLegend" width="40" height="400"></canvas>
+      </div>
+      <div id="hmInfo" style="font-size:0.82rem;color:var(--text-secondary);max-width:300px;">
+        <p>Run eerst een simulatie met de eindige cilinder geometrie.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== TAB 3: Bi/Fo ANALYSE ===== -->
+<div class="tab-content" id="tab-bifo">
+<div class="container">
+  <div class="grid-2">
+    <div class="section">
+      <h3>&#128270; Biot &amp; Fourier Analyse</h3>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem;">
+        Dimensieloze analyse van het warmteoverdrachtsregime. Automatisch berekend na simulatie.
+      </p>
+      <div class="results-grid" id="bifoResults"></div>
+      <div id="bifoRegime" class="status-info" style="display:none;"></div>
+      <h4>Regime-identificatie</h4>
+      <table>
+        <thead><tr><th>Bi bereik</th><th>Regime</th><th>Betekenis</th></tr></thead>
+        <tbody>
+          <tr><td>Bi &lt; 0.1</td><td>Lumped capacitance</td><td>Interne weerstand verwaarloosbaar; uniforme T in object</td></tr>
+          <tr><td>0.1 &le; Bi &le; 10</td><td>Intermediair</td><td>Zowel interne als externe weerstand significant</td></tr>
+          <tr><td>Bi &gt; 10</td><td>Oppervlakteweerstand dominant</td><td>Oppervlak bereikt snel T∞; interne geleiding limiterend</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="section">
+      <h3>&#128200; Heisler-vergelijking (1e term benadering)</h3>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem;">
+        Vergelijking van de FD-simulatie met de analytische 1e-term Heisler-oplossing voor het centrum (Fo &gt; 0.2).
+      </p>
+      <div class="chart-container"><canvas id="chartHeisler"></canvas></div>
+      <div class="formula-box">
+        Plaat: &theta;* = C₁·exp(−&zeta;₁²·Fo) &nbsp;|&nbsp; Cilinder: &theta;* = C₁·exp(−&zeta;₁²·Fo)<br>
+        &theta;* = (T − T∞)/(T₀ − T∞) &nbsp;|&nbsp; Fo = &alpha;·t/Lc² &nbsp;|&nbsp; Bi = h·Lc/k
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== TAB 4: MONTE CARLO ===== -->
+<div class="tab-content" id="tab-mc">
+<div class="container">
+  <div class="grid-2">
+    <div class="section">
+      <h3>&#127922; Monte Carlo Gevoeligheidsanalyse</h3>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem;">
+        Varieer h, k en &alpha; met onzekerheid om de spreiding in time-to-reach te analyseren.
+        Gebruikt de huidige simulatie-instellingen als basis.
+      </p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Onzekerheid h (±%)</label>
+          <input id="mc_h_pct" type="number" step="1" value="15">
+        </div>
+        <div class="form-group">
+          <label>Onzekerheid k (±%)</label>
+          <input id="mc_k_pct" type="number" step="1" value="10">
+        </div>
+        <div class="form-group">
+          <label>Onzekerheid &rho;·cp (±%)</label>
+          <input id="mc_rhocp_pct" type="number" step="1" value="10">
+        </div>
+        <div class="form-group">
+          <label>Aantal simulaties</label>
+          <select id="mc_N">
+            <option value="500">500</option>
+            <option value="1000" selected>1000</option>
+            <option value="2000">2000</option>
+            <option value="5000">5000</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>TC index (0-based)</label>
+          <input id="mc_tcIdx" type="number" step="1" value="0" min="0">
+        </div>
+      </div>
+      <div style="margin-top:1rem;">
+        <button class="btn-primary" onclick="runMonteCarlo()">&#127922; Start Monte Carlo</button>
+        <div class="progress-bar-container" id="mcProgressBar">
+          <div class="progress-bar-fill" id="mcProgressFill"></div>
+        </div>
+        <span id="mcStatus" style="font-size:0.82rem;color:var(--text-secondary);">—</span>
+      </div>
+      <div class="results-grid" id="mcResults" style="margin-top:1rem;"></div>
+    </div>
+    <div class="section">
+      <h3>&#128200; Histogram Time-to-Reach</h3>
+      <div class="chart-container"><canvas id="chartMC"></canvas></div>
+      <h4 style="margin-top:1rem;">Droogcurve Bandbreedte (P5–P95)</h4>
+      <div class="chart-container"><canvas id="chartMCBand"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== TAB: RF / OHMISCH / MICROGOLF ===== -->
+<div class="tab-content" id="tab-em">
+<div class="container">
+  <div class="grid-2">
+    <div class="section">
+      <h3>&#9889; Volumetrisch verwarmen</h3>
+      <div class="presets">
+        <button class="preset-btn" onclick="emPreset('ohmic')">Ohmisch: soep in cel</button>
+        <button class="preset-btn" onclick="emPreset('rf')">RF 27 MHz: vleesblok</button>
+        <button class="preset-btn" onclick="emPreset('mw')">Microgolf 2450 MHz: maaltijd</button>
+        <button class="preset-btn" onclick="emPreset('mwcyl')">Microgolf 915 MHz: buis</button>
+      </div>
+      <h4>Techniek en geometrie</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>Techniek</label>
+          <select id="em_mode" onchange="emModeUI()"><option value="ohmic">Ohmisch (elektrische geleiding)</option><option value="rf">Radiofrequent (RF)</option><option value="mw">Microgolf</option></select></div>
+        <div class="form-group"><label>Geometrie</label>
+          <select id="em_geom" onchange="emModeUI()"><option value="slab">Plaat (beide zijden open)</option><option value="cyl">Cilinder</option></select></div>
+        <div class="form-group"><label id="em_Llbl">Dikte L (m)</label><input id="em_L" type="number" step="any"></div>
+        <div class="form-group"><label>Velddistributie</label>
+          <select id="em_dist"><option value="uniform">Uniform (RF, ohmisch)</option><option value="exp">Exponentieel vanaf oppervlak</option></select></div>
+      </div>
+      <h4>Elektrisch</h4>
+      <div class="form-grid">
+        <div class="form-group em-ohmic"><label>Spanning (V)</label><input id="em_V" type="number" step="any"></div>
+        <div class="form-group em-ohmic"><label>Elektrodeafstand (m)</label><input id="em_gap" type="number" step="any"></div>
+        <div class="form-group em-ohmic"><label>σ bij 25 °C (S/m)</label><input id="em_sigma" type="number" step="any"></div>
+        <div class="form-group em-ohmic"><label>Temperatuurcoëff. σ (%/K)</label><input id="em_mSig" type="number" step="any"></div>
+        <div class="form-group em-diel"><label>Frequentie (MHz)</label><input id="em_f" type="number" step="any"></div>
+        <div class="form-group em-diel"><label>Veldsterkte in product (V/m)</label><input id="em_E" type="number" step="any"></div>
+        <div class="form-group em-diel"><label>ε′ (bij 25 °C)</label><input id="em_e1" type="number" step="any"></div>
+        <div class="form-group em-diel"><label>ε″ (bij 25 °C)</label><input id="em_e2" type="number" step="any"></div>
+        <div class="form-group em-diel"><label>Temperatuurcoëff. ε″ (%/K)</label><input id="em_mEps" type="number" step="any"></div>
+      </div>
+      <h4>Thermisch</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>ρ (kg/m³)</label><input id="em_rho" type="number" step="any"></div>
+        <div class="form-group"><label>c<sub>p</sub> (kJ/kg·K)</label><input id="em_cp" type="number" step="any"></div>
+        <div class="form-group"><label>k (W/m·K)</label><input id="em_k" type="number" step="any"></div>
+        <div class="form-group"><label>h oppervlak (W/m²·K)</label><input id="em_h" type="number" step="any"></div>
+        <div class="form-group"><label>T omgeving (°C)</label><input id="em_Tinf" type="number" step="any"></div>
+        <div class="form-group"><label>T begin (°C)</label><input id="em_T0" type="number" step="any"></div>
+        <div class="form-group"><label>T doel (°C)</label><input id="em_Tt" type="number" step="any"></div>
+        <div class="form-group"><label>Simulatietijd (s)</label><input id="em_tmax" type="number" step="any"></div>
+        <div class="form-group"><label>Kookpunt (°C)</label><input id="em_Tb" type="number" step="any" value="100"></div>
+        <div class="form-group"><label>Na bereiken doel</label><select id="em_stop"><option value="stop">Vermogen uit</option><option value="on">Doorverwarmen</option></select></div>
+        <div class="form-group"><label>Productmassa (kg)</label><input id="em_mass" type="number" step="any"></div>
+        <div class="form-group"><label>Rendement generator (%)</label><input id="em_eff" type="number" step="any"></div>
+      </div>
+      <div style="margin-top:1rem;"><button class="btn-primary" onclick="emRun()">&#9654; Simuleer</button></div>
+      <div class="formula-box" style="margin-top:1rem;">
+        <strong>Ohmisch:</strong> q = σ(T)·E², σ(T) = σ<sub>25</sub>·(1 + m·(T − 25))<br>
+        <strong>RF / microgolf:</strong> q = 2π·f·ε<sub>0</sub>·ε″(T)·E²<br>
+        <strong>Indringdiepte:</strong> D<sub>p</sub> = λ<sub>0</sub> / (2π·√(2ε′)) · (√(1 + tan²δ) − 1)<sup>−½</sup><br>
+        <strong>Exponentieel:</strong> q(x) = q<sub>0</sub>·(e<sup>−x/D<sub>p</sub></sup> + e<sup>−(L−x)/D<sub>p</sub></sup>)<br>
+        <strong>Warmte:</strong> ρc<sub>p</sub>·∂T/∂t = k∇²T + q, rand: −k·∂T/∂n = h·(T − T<sub>∞</sub>)
+      </div>
+      <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.75rem;">Een positieve temperatuurcoëfficiënt (zouthoudende producten) laat warme plekken sneller opwarmen: thermische runaway.
+        Bij microgolf maakt de staande-golfverdeling (hot spots, randen en hoeken) het in werkelijkheid ongelijkmatiger dan dit 1D-model.</p>
+    </div>
+    <div>
+      <div class="section">
+        <h3>&#128202; Resultaten</h3>
+        <div id="em_msg"></div>
+        <div class="results-grid" id="em_grid"></div>
+        <table><thead><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr></thead><tbody id="em_body"></tbody></table>
+      </div>
+      <div class="section">
+        <h3>&#128200; Temperatuur in de tijd</h3>
+        <div class="chart-container"><canvas id="em_chT"></canvas></div>
+      </div>
+      <div class="section">
+        <h3>&#128200; Profiel en vermogensverdeling</h3>
+        <div class="chart-container"><canvas id="em_chP"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== TAB 5: SCENARIO'S & EXPORT ===== -->
+<div class="tab-content" id="tab-export">
+<div class="container">
+  <div class="grid-2">
+    <div class="section">
+      <h3>&#128190; Scenario's Opslaan &amp; Laden</h3>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:span 2;">
+          <label>Scenario titel</label>
+          <input id="scenTitle" type="text" placeholder="Bijv. Retort 121°C sterilisatie">
+        </div>
+      </div>
+      <div style="margin-top:0.75rem;display:flex;gap:0.5rem;">
+        <button class="btn-primary" onclick="saveScenario()">&#128190; Opslaan</button>
+        <button class="btn-sm" onclick="clearScenarios()">&#128465; Wis Alles</button>
+      </div>
+      <h4>Opgeslagen Scenario's</h4>
+      <table>
+        <thead><tr><th>Titel</th><th>Datum</th><th>Geometrie</th><th>Acties</th></tr></thead>
+        <tbody id="scenBody"></tbody>
+      </table>
+    </div>
+    <div class="section">
+      <h3>&#128196; Export &amp; Rapport</h3>
+      <h4>CSV Export — T(t) per Thermocouple</h4>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tijdas eenheid</label>
+          <select id="csvTimeUnit">
+            <option value="s">Seconden (s)</option>
+            <option value="min">Minuten (min)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:0.75rem;display:flex;gap:0.5rem;">
+        <button class="btn-primary" onclick="exportCSV()">&#128196; Export CSV</button>
+        <button class="btn-sm" onclick="printRapport()">&#128424; Print Rapport</button>
+      </div>
+
+      <h4 style="margin-top:1.5rem;">Referentie: Modelnotities</h4>
+      <div class="formula-box">
+        <strong>Vergelijking:</strong> ∂T/∂t = α ∇²T (geen interne warmteproductie)<br>
+        <strong>Plaat (1D):</strong> ∂²T/∂x² met x ∈ [0, L]<br>
+        <strong>Cilinder ∞ (1D):</strong> ∂²T/∂r² + (1/r)·∂T/∂r met r ∈ [0, R]<br>
+        <strong>Pot (2D):</strong> ∂²T/∂r² + (1/r)·∂T/∂r + ∂²T/∂z² met r ∈ [0,R], z ∈ [0,H]<br>
+        <strong>BC Dirichlet:</strong> T = T_s op de rand<br>
+        <strong>BC Robin:</strong> −k·∂T/∂n = h·(T_surface − T∞) (ghost node methode)<br>
+        <strong>α(T):</strong> α_ref · (1 + β·(T − T_ref)) — optioneel lineair model<br>
+        <strong>Numeriek:</strong> Expliciete FD, Δt ≤ 0.49·Δx²/α (stabiliteitscriterium)
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="hp_script.js"></script>
+<script src="hp_em.js"></script>
+
+<footer>
+  Hittepenetratie Calculator v1.0 — The Processing Suite &copy; 2025–2026<br>
+  Gebaseerd op Fourier's warmtegeleidingsvergelijking, expliciete eindige differenties, Heisler (1947)
+</footer>
+</body>
+</html>

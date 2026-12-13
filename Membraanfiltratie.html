@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Membraanfiltratie — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/membrane.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; }
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); padding:0.5rem 1rem; border-radius:0.5rem; text-decoration:none; font-size:0.85rem; }
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); } .tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; } .tab-content.active { display:block; }
+.presetbar { display:flex; flex-wrap:wrap; gap:0.5rem; padding:0.75rem 2rem; border-bottom:1px solid var(--border); align-items:center; }
+.container { max-width:1450px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:minmax(300px,440px) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1000px){ .grid-2{grid-template-columns:1fr;} .container{padding:1rem;} }
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.4rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { font-size:0.85rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:0.75rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.7rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+.form-group input,.form-group select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.45rem 0.65rem; border-radius:0.375rem; font-size:0.85rem; width:100%; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--accent); }
+.form-group input:disabled { opacity:0.4; }
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem; }
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.6rem 1.2rem; border-radius:0.5rem; font-size:0.85rem; font-weight:600; cursor:pointer; }
+.preset-btn { padding:0.35rem 0.7rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover,.preset-btn.on { border-color:var(--accent); color:var(--accent); }
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.8rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.7rem 0.9rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.2rem; font-weight:700; }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hl { border-left-color:#22c55e; } .result-box.hot { border-left-color:#ef4444; } .result-box.cold { border-left-color:#38bdf8; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); padding:0.5rem 0.6rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.4rem 0.6rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.78rem; color:var(--text-secondary); margin-top:0.75rem; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.6rem 0.9rem; font-size:0.8125rem; margin:0.4rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+.status-ok { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#22c55e; }
+.chart-container { position:relative; height:330px; }
+.charts-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+@media(max-width:1200px){ .charts-2{grid-template-columns:1fr;} }
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<header class="header">
+  <h1>Membraanfiltratie <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-flux',this)">Flux &amp; polarisatie</button>
+  <button class="tab-btn" onclick="showTab('tab-conc',this)">Indikken &amp; oppervlak</button>
+  <button class="tab-btn" onclick="showTab('tab-df',this)">Diafiltratie</button>
+</div>
+<div class="presetbar" id="presetbar">
+  <span class="muted" style="margin-right:0.3rem">Voorbeelden:</span>
+  <button class="preset-btn" data-k="uf_milk">UF ondermelk &rarr; eiwitconcentraat</button>
+  <button class="preset-btn" data-k="uf_whey">UF wei &rarr; WPC</button>
+  <button class="preset-btn" data-k="ro_whey">RO wei indikken</button>
+  <button class="preset-btn" data-k="ro_juice">RO appelsap voorconcentreren</button>
+  <button class="preset-btn" data-k="mf_beer">MF bier klaren</button>
+</div>
+
+<div class="container">
+<!-- ===================== FLUX ===================== -->
+<div id="tab-flux" class="tab-content active">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Module en stroming</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Moduletype</label><select id="type"><option value="spiral">Spiraalgewonden (spacer)</option><option value="tube">Buis / keramisch</option><option value="plate">Plaat / kanaal</option></select></div>
+        <div class="form-group"><label>Kanaal d<sub>h</sub> (mm)</label><input type="number" id="dh" step="any"></div>
+        <div class="form-group"><label>Kanaallengte (m)</label><input type="number" id="Lc" step="any"></div>
+        <div class="form-group"><label>Dwarsstroomsnelheid (m/s)</label><input type="number" id="v" step="any"></div>
+        <div class="form-group"><label>Temperatuur (°C)</label><input type="number" id="T" step="any"></div>
+        <div class="form-group"><label>Viscositeit (mPa·s)</label><input type="number" id="mu" step="any"></div>
+        <div class="form-group"><label>Dichtheid (kg/m³)</label><input type="number" id="rho" step="any"></div>
+        <div class="form-group"><label>Pomprendement (–)</label><input type="number" id="etaP" step="0.05"></div>
+      </div>
+      <h4>Membraan en product</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>Waterpermeabiliteit L<sub>p</sub> (LMH/bar)</label><input type="number" id="Lp" step="any"></div>
+        <div class="form-group"><label>Fluxbehoud vervuiling (–)</label><input type="number" id="keep" step="0.05"></div>
+        <div class="form-group"><label>TMP (bar)</label><input type="number" id="TMP" step="any"></div>
+        <div class="form-group"><label>Retentie R (–)</label><input type="number" id="R" step="0.001"></div>
+        <div class="form-group"><label>Concentratie voeding (g/L)</label><input type="number" id="C0" step="any"></div>
+        <div class="form-group"><label>Diffusiecoëff. D (m²/s)</label><input type="number" id="D" step="any"></div>
+        <div class="form-group"><label>π = a·C: a (bar per g/L)</label><input type="number" id="pa" step="any"></div>
+        <div class="form-group"><label>+ b·C²: b (bar per (g/L)²)</label><input type="number" id="pb" step="any"></div>
+        <div class="form-group"><label>Gelconcentratie C<sub>g</sub> (g/L, leeg = geen)</label><input type="number" id="Cg" step="any"></div>
+      </div>
+      <div class="formula-box">
+        Filmmodel: (C<sub>w</sub> − C<sub>p</sub>)/(C<sub>b</sub> − C<sub>p</sub>) = e<sup>J/k</sup>, C<sub>p</sub> = (1 − R)·C<sub>w</sub><br>
+        J = L<sub>p</sub>·behoud·(TMP − Δπ<sub>wand</sub>), begrensd door de gellaag: J ≤ k·ln((C<sub>g</sub> − C<sub>p</sub>)/(C<sub>b</sub> − C<sub>p</sub>))<br>
+        k = Sh·D/d<sub>h</sub>: spacer Sh = 0,065·Re<sup>0,875</sup>Sc<sup>0,25</sup>; laminair Sh = 1,62·(Re·Sc·d<sub>h</sub>/L)<sup>⅓</sup>; turbulent Sh = 0,023·Re<sup>0,83</sup>Sc<sup>⅓</sup><br>
+        Specifieke energie = (Δp<sub>kanaal</sub>·Q<sub>circ</sub> + TMP·Q<sub>voeding</sub>)/(η·Q<sub>permeaat</sub>), Q<sub>circ</sub>/A = v·d<sub>h</sub>/(4L)
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Flux bij voedingsconcentratie</h3>
+      <div id="fxMsg"></div>
+      <div class="results-grid" id="fxKpi"></div>
+      <div class="table-wrap"><table><thead><tr><th>Grootheid</th><th class="num">Waarde</th><th>Eenheid</th></tr></thead><tbody id="fxBody"></tbody></table></div>
+    </div>
+    <div class="charts-2">
+      <div class="section"><h3>Flux tegen TMP</h3><div class="chart-container"><canvas id="chTMP"></canvas></div></div>
+      <div class="section"><h3>Flux tegen concentratie</h3><div class="chart-container"><canvas id="chC"></canvas></div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== INDIKKEN ===================== -->
+<div id="tab-conc" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Indikken</h3>
+      <p class="muted" style="margin-bottom:0.75rem">Module, membraan en product uit het tabblad Flux &amp; polarisatie.</p>
+      <div class="form-grid">
+        <div class="form-group"><label>Bedrijfswijze</label><select id="mode"><option value="batch">Batch (retentaat terug naar tank)</option><option value="cont">Continu feed-and-bleed</option></select></div>
+        <div class="form-group"><label>Volumeconcentratiefactor (VCR)</label><input type="number" id="VCR" step="any"></div>
+        <div class="form-group bt"><label>Batchvolume (m³)</label><input type="number" id="V0" step="any"></div>
+        <div class="form-group bt"><label>Membraanoppervlak (m²)</label><input type="number" id="A" step="any"></div>
+        <div class="form-group ct"><label>Voedingsdebiet (m³/h)</label><input type="number" id="F" step="any"></div>
+        <div class="form-group ct"><label>Aantal trappen</label><input type="number" id="nst" step="1" min="1" max="8"></div>
+        <div class="form-group"><label>Bedrijfsuren / jaar</label><input type="number" id="hrs" step="100"></div>
+        <div class="form-group"><label>Stroomprijs (€/MWh)</label><input type="number" id="price" step="any"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="runConc()">Bereken</button></div>
+      <div class="formula-box">
+        Batch: dt = dV<sub>p</sub>/(J(C<sub>b</sub>)·A), massabalans met permeaatverlies C<sub>p</sub><br>
+        Continu: elke trap werkt op de concentratie van zijn eigen retentaat (laagste flux); daarom zijn meerdere trappen in serie kleiner dan één trap.<br>
+        Viscositeitsstijging bij indikken is niet meegenomen: bij hoge VCR is de flux in werkelijkheid lager.
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="cMsg"></div>
+      <div class="results-grid" id="cKpi"></div>
+      <div class="table-wrap" id="stWrap"><table><thead><tr><th>Trap</th><th class="num">Voeding (m³/h)</th><th class="num">Retentaat (m³/h)</th><th class="num">Permeaat (m³/h)</th><th class="num">C retentaat (g/L)</th><th class="num">Flux (LMH)</th><th class="num">Oppervlak (m²)</th><th>Begrenzing</th></tr></thead><tbody id="stBody"></tbody></table></div>
+    </div>
+    <div class="section"><h3>Verloop</h3><div class="chart-container"><canvas id="chConc"></canvas></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== DIAFILTRATIE ===================== -->
+<div id="tab-df" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Diafiltratie</h3>
+      <p class="muted" style="margin-bottom:0.75rem">Uitwassen van een doorlatende component (lactose, zouten, alcohol) uit het retentaat met water, bijvoorbeeld om de eiwitzuiverheid te verhogen.</p>
+      <div class="form-grid">
+        <div class="form-group"><label>Werkwijze</label><select id="dfMode"><option value="cont">Continu (water = permeaatdebiet)</option><option value="disc">Discontinu (verdunnen + indikken)</option></select></div>
+        <div class="form-group"><label>Uitwassen tot (% over)</label><input type="number" id="dfTarget" value="10" step="any"></div>
+        <div class="form-group"><label>Retentie uit te wassen stof σ</label><input type="number" id="dfSig" value="0.05" step="0.01"></div>
+        <div class="form-group"><label>Retentie product R</label><input type="number" id="dfR" value="0.995" step="0.001"></div>
+        <div class="form-group"><label>Retentaatvolume (m³)</label><input type="number" id="dfV" value="5" step="any"></div>
+        <div class="form-group"><label>Verdunning per stap (×V)</label><input type="number" id="dfD" value="1" step="0.25"></div>
+        <div class="form-group"><label>Productconc. retentaat (g/L)</label><input type="number" id="dfC" value="120" step="any"></div>
+        <div class="form-group"><label>Membraanoppervlak (m²)</label><input type="number" id="dfA" value="150" step="any"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="runDF()">Bereken</button></div>
+      <div class="formula-box">
+        Continu: C/C₀ = exp(−N·(1 − σ)), N = diavolumes = water / retentaatvolume<br>
+        Productverlies: 1 − exp(−N·(1 − R))<br>
+        Discontinu: per stap factor (1/(1 + d))<sup>1−σ</sup>; kost meer water dan continu voor hetzelfde resultaat.
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="dfMsg"></div>
+      <div class="results-grid" id="dfKpi"></div>
+    </div>
+    <div class="section"><h3>Uitwassen tegen diavolumes</h3><div class="chart-container"><canvas id="chDF"></canvas></div></div>
+  </div>
+</div>
+</div>
+</div>
+<div class="footer">Membraanfiltratie &mdash; The Processing Suite &middot; Cheryan, <i>Ultrafiltration and Microfiltration Handbook</i>; Schock &amp; Miquel (1987); filmmodel (Michaels). Indicatief: werkelijke flux hangt sterk af van membraan, voorbehandeling en reiniging; bevestig met een pilotproef.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MB = window.Membrane;
+const charts = {};
+const fmt = (v, d = 1) => !isFinite(v) ? '–' : v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const box = (l, v, u, c = '') => `<div class="result-box ${c}"><div class="value">${v}<span class="unit">${u || ''}</span></div><div class="label">${l}</div></div>`;
+const num = id => { const v = parseFloat($(id).value); if (!isFinite(v)) throw new Error('Ongeldige invoer: ' + ($(id).closest('.form-group')?.querySelector('label')?.textContent || id)); return v; };
+const cc = () => ThemeManager.getChartColors();
+const ax = (t, log) => ({ type: log ? 'logarithmic' : 'linear', title: { display: true, text: t, color: cc().text }, ticks: { color: cc().text }, grid: { color: cc().grid } });
+const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); };
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active'); btn.classList.add('active');
+  runActive();
+}
+function runActive() { const a = document.querySelector('.tab-content.active').id; if (a === 'tab-flux') runFlux(); else if (a === 'tab-conc') runConc(); else runDF(); }
+
+const PRE = {
+  uf_milk: { type: 'spiral', dh: 1.2, Lc: 3, v: 0.3, T: 50, mu: 1.2, rho: 1030, etaP: 0.6, Lp: 60, keep: 0.4, TMP: 2.5, R: 0.999, C0: 34, D: 4e-11, pa: 0.0005, pb: 0, Cg: 220,
+    mode: 'batch', VCR: 3.5, V0: 20, A: 150, F: 10, nst: 3, hrs: 5000, price: 150, df: { sig: 0.05, R: 0.995, V: 5.7, C: 119, A: 150, target: 10 } },
+  uf_whey: { type: 'spiral', dh: 1.2, Lc: 3, v: 0.4, T: 50, mu: 0.9, rho: 1025, etaP: 0.6, Lp: 80, keep: 0.25, TMP: 2.5, R: 0.999, C0: 6, D: 7e-11, pa: 0.0005, pb: 0, Cg: 180,
+    mode: 'cont', VCR: 8, V0: 40, A: 300, F: 20, nst: 4, hrs: 6000, price: 150, df: { sig: 0.05, R: 0.995, V: 2.5, C: 48, A: 250, target: 30 } },
+  ro_whey: { type: 'spiral', dh: 0.8, Lc: 6, v: 0.2, T: 10, mu: 1.6, rho: 1025, etaP: 0.7, Lp: 3.5, keep: 0.8, TMP: 32, R: 0.995, C0: 60, D: 5e-10, pa: 0.12, pb: 0, Cg: '',
+    mode: 'cont', VCR: 3, V0: 50, A: 1500, F: 25, nst: 3, hrs: 6000, price: 150, df: { sig: 0.5, R: 0.995, V: 8, C: 180, A: 1000, target: 50 } },
+  ro_juice: { type: 'tube', dh: 12.5, Lc: 4, v: 2, T: 25, mu: 1.5, rho: 1045, etaP: 0.7, Lp: 1.5, keep: 0.7, TMP: 60, R: 0.99, C0: 110, D: 6e-10, pa: 0.14, pb: 0.0002, Cg: '',
+    mode: 'cont', VCR: 2, V0: 20, A: 400, F: 5, nst: 3, hrs: 3000, price: 150, df: { sig: 0.3, R: 0.99, V: 2.5, C: 220, A: 400, target: 50 } },
+  mf_beer: { type: 'tube', dh: 6, Lc: 1.2, v: 4, T: 0, mu: 2.0, rho: 1010, etaP: 0.6, Lp: 500, keep: 0.15, TMP: 1.0, R: 1, C0: 2, D: 1e-11, pa: 0, pb: 0, Cg: 150,
+    mode: 'cont', VCR: 30, V0: 300, A: 120, F: 15, nst: 2, hrs: 5000, price: 150, df: { sig: 0, R: 1, V: 0.5, C: 60, A: 120, target: 20 } }
+};
+function preset(k) {
+  const p = PRE[k];
+  Object.entries(p).forEach(([key, val]) => { if (key !== 'df' && $(key)) $(key).value = val; });
+  const d = p.df; $('dfSig').value = d.sig; $('dfR').value = d.R; $('dfV').value = d.V; $('dfC').value = d.C; $('dfA').value = d.A; $('dfTarget').value = d.target;
+  document.querySelectorAll('#presetbar .preset-btn').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  modeUI(); runActive();
+}
+document.querySelectorAll('#presetbar .preset-btn').forEach(b => b.addEventListener('click', () => preset(b.dataset.k)));
+function modeUI() { const b = $('mode').value === 'batch'; document.querySelectorAll('.bt').forEach(e => e.style.display = b ? '' : 'none'); document.querySelectorAll('.ct').forEach(e => e.style.display = b ? 'none' : ''); $('stWrap').style.display = b ? 'none' : ''; }
+
+function readModel() {
+  const o = { type: $('type').value, dh: num('dh') / 1000, Lc: num('Lc'), v: num('v'), mu: num('mu') / 1000, rho: num('rho'), D: num('D'), etaP: num('etaP') };
+  if (o.dh <= 0 || o.Lc <= 0 || o.v <= 0 || o.mu <= 0 || o.D <= 0) throw new Error('Kanaal, snelheid, viscositeit en D moeten groter dan 0 zijn.');
+  const tr = MB.transfer(o);
+  const m = { Lp: num('Lp'), keep: num('keep'), TMP: num('TMP'), R: num('R'), a: num('pa'), b: num('pb'), Cg: $('Cg').value === '' ? Infinity : num('Cg'), k: tr.k };
+  if (!(m.R >= 0 && m.R <= 1)) throw new Error('Retentie tussen 0 en 1.');
+  if (!(m.keep > 0 && m.keep <= 1)) throw new Error('Fluxbehoud tussen 0 en 1.');
+  if (m.TMP <= 0 || m.Lp <= 0) throw new Error('TMP en L<sub>p</sub> moeten groter dan 0 zijn.');
+  return { o, tr, m, C0: num('C0') };
+}
+function energy(M, J) {   // kWh/m³ permeaat (bij flux J in LMH)
+  const qA = M.o.v * M.o.dh / (4 * M.o.Lc);                // m³/s circulatie per m² membraan
+  const Pcirc = M.tr.dP * 1e5 * qA, Pfeed = M.m.TMP * 1e5 * J / M.MBLMH;   // W/m²
+  const perm = J / 3.6e6;                                  // m³/s per m²
+  return { circ: Pcirc / M.o.etaP / perm / 3.6e6, feed: Pfeed / M.o.etaP / perm / 3.6e6, qA };
+}
+
+// ---------------- flux ----------------
+let lastFx = null;
+function runFlux() {
+  let M, r;
+  try { M = readModel(); M.MBLMH = MB.LMH; r = MB.flux(M.m, M.C0); } catch (e) { $('fxMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('fxKpi').innerHTML = ''; return; }
+  lastFx = { M, r };
+  const m = [], tr = M.tr;
+  if (r.J <= 1e-6) m.push('<div class="status-error">Geen flux: de osmotische druk aan de membraanwand is groter dan de TMP.</div>');
+  else if (r.limit === 'gel') m.push(`<div class="status-info">Stofoverdracht begrenst de flux (gellaag, ${fmt(r.Cw, 0)} g/L aan de wand). Hogere TMP helpt niet; hogere dwarsstroomsnelheid of temperatuur wel.</div>`);
+  else if (r.CP > 2) m.push(`<div class="status-warn">Sterke concentratiepolarisatie (C<sub>w</sub>/C<sub>b</sub> = ${fmt(r.CP, 1)}): ${M.m.a > 0.01 ? 'de osmotische druk aan de wand vreet de drijvende kracht op' : 'risico op een gellaag en vervuiling'}.</div>`);
+  else m.push('<div class="status-ok">Drukgestuurd gebied: de flux stijgt nog met de TMP.</div>');
+  if (M.o.type === 'spiral' && M.o.v > 0.6) m.push('<div class="status-warn">Snelheid boven ca. 0,5 m/s is hoog voor spiraalgewonden modules (telescoperen, drukval per vat &gt; 1 bar).</div>');
+  if (tr.dP > 1.5) m.push(`<div class="status-warn">Drukval over het kanaal ${fmt(tr.dP, 2)} bar: de TMP aan het begin en het eind van de module verschilt sterk.</div>`);
+  const Robs = M.C0 > 0 ? 1 - r.Cp / M.C0 : 1;
+  if (M.m.R - Robs > 0.02) m.push(`<div class="status-warn">Door polarisatie houdt het membraan in de praktijk maar ${fmt(100 * Robs, 1)} % tegen (intrinsiek ${fmt(100 * M.m.R, 1)} %): productverlies naar het permeaat. Verlaag de flux of verhoog de dwarsstroomsnelheid.</div>`);
+  if (r.J > 0 && (r.J / M.m.Lp / M.m.keep / M.m.TMP) < 0.25) m.push('<div class="status-info">De flux is minder dan een kwart van de waterflux: werken bij een lagere TMP bespaart energie en vervuiling zonder veel verlies.</div>');
+  $('fxMsg').innerHTML = m.join('');
+  const E = r.J > 0 ? energy(M, r.J) : null;
+  $('fxKpi').innerHTML = box('Flux', fmt(r.J, 1), 'LMH', 'hl') + box('Waterflux (schoon × behoud)', fmt(M.m.Lp * M.m.keep * M.m.TMP, 0), 'LMH') +
+    box('Polarisatie C<sub>w</sub>/C<sub>b</sub>', fmt(r.CP, 2), '') + box('Begrenzing', r.limit === 'gel' ? 'gellaag' : 'druk', '', r.limit === 'gel' ? 'cold' : '') +
+    box('k', fmt(tr.k * MB.LMH, 1), 'LMH') + box('Energie', E ? fmt(E.circ + E.feed, 2) : '–', 'kWh/m³ permeaat', 'hot');
+  const rows = [['Reynolds / Schmidt', `${fmt(tr.Re, 0)} / ${fmt(tr.Sc, 0)}`, '–'], ['Sherwood (' + tr.corr + ')', fmt(tr.Sh, 1), '–'],
+    ['Stofoverdrachtscoëff. k', (tr.k).toExponential(3) + ' m/s = ' + fmt(tr.k * MB.LMH, 1), 'LMH'], ['Concentratie wand / permeaat', `${fmt(r.Cw, 1)} / ${fmt(r.Cp, 2)}`, 'g/L'],
+    ['Osmotische druk aan de wand', fmt(r.piW, 2), 'bar'], ['Gelbegrensde flux', isFinite(r.Jg) ? fmt(r.Jg, 1) : '–', 'LMH'], ['Drukbegrensde flux', fmt(r.Jo, 1), 'LMH'],
+    ['Drukval over het kanaal', fmt(tr.dP, 3), 'bar'], ...(E ? [['Circulatiedebiet per m²', fmt(E.qA * 3600 * 1000, 0), 'L/h·m²'], ['Energie circulatie / voeding', `${fmt(E.circ, 3)} / ${fmt(E.feed, 3)}`, 'kWh/m³']] : [])];
+  $('fxBody').innerHTML = rows.map(x => `<tr><td>${x[0]}</td><td class="num">${x[1]}</td><td>${x[2]}</td></tr>`).join('');
+  drawFlux();
+}
+function drawFlux() {
+  if (!lastFx || !$('tab-flux').classList.contains('active')) return;
+  const { M } = lastFx, c = cc(), base = readModel();
+  const col = ['#38bdf8', '#e67e22', '#22c55e'];
+  const tmax = M.m.TMP * 2;
+  const ds = [0.5, 1, 2].map((f, i) => {
+    const o2 = { ...base.o, v: base.o.v * f }, k = MB.transfer(o2).k;
+    return { label: `v = ${fmt(o2.v, 2)} m/s`, data: Array.from({ length: 41 }, (_, j) => { const T = tmax * j / 40; return { x: T, y: MB.flux({ ...M.m, k, TMP: Math.max(T, 1e-6) }, M.C0).J }; }), borderColor: col[i], borderWidth: i === 1 ? 2.5 : 1.5, showLine: true, pointRadius: 0 };
+  });
+  ds.push({ label: 'Schone membraanflux × behoud', data: [{ x: 0, y: 0 }, { x: tmax, y: M.m.Lp * M.m.keep * tmax }], borderColor: '#94a3b8', borderDash: [5, 4], borderWidth: 1, showLine: true, pointRadius: 0 });
+  ds.push({ label: 'Werkpunt', data: [{ x: M.m.TMP, y: lastFx.r.J }], backgroundColor: '#ef4444', pointRadius: 6 });
+  const ymax = Math.max(...ds.slice(0, 3).flatMap(d => d.data.map(p => p.y))) * 1.3;
+  mk('chTMP', { type: 'scatter', data: { datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text, boxWidth: 14 } } }, scales: { x: { min: 0, ...ax('TMP (bar)') }, y: { min: 0, max: ymax || undefined, ...ax('Flux (LMH)') } } } });
+  const Cmax = isFinite(M.m.Cg) ? M.m.Cg * 0.98 : M.C0 * 6;
+  const Cs = []; for (let i = 0; i <= 60; i++) Cs.push(M.C0 * 0.5 * Math.pow(Cmax / (M.C0 * 0.5), i / 60));
+  mk('chC', { type: 'scatter', data: { datasets: [
+    { label: 'Flux bij deze TMP en snelheid', data: Cs.map(C => ({ x: C, y: MB.flux(M.m, C).J })), borderColor: '#e67e22', borderWidth: 2.5, showLine: true, pointRadius: 0 },
+    { label: 'Voeding', data: [{ x: M.C0, y: lastFx.r.J }], backgroundColor: '#ef4444', pointRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text, boxWidth: 14 } } }, scales: { x: ax('Bulkconcentratie (g/L)', true), y: { min: 0, ...ax('Flux (LMH)') } } } });
+}
+
+// ---------------- indikken ----------------
+let lastC = null;
+function runConc() {
+  let M; const m = [];
+  try {
+    M = readModel(); M.MBLMH = MB.LMH;
+    const VCR = num('VCR'); if (VCR <= 1) throw new Error('VCR moet groter dan 1 zijn.');
+    const hrs = num('hrs'), price = num('price');
+    if ($('mode').value === 'batch') {
+      const V0 = num('V0'), A = num('A'); if (V0 <= 0 || A <= 0) throw new Error('Volume en oppervlak moeten groter dan 0 zijn.');
+      const b = MB.batch(M.m, M.C0, V0, VCR, A);
+      lastC = { mode: 'batch', b, M };
+      if (!b.ok) { $('cMsg').innerHTML = `<div class="status-error">${b.msg}</div>`; $('cKpi').innerHTML = ''; drawConc(); return; }
+      const E = energy(M, b.Jmean);
+      if (b.yieldR < 0.95 && M.m.R > 0.9) m.push(`<div class="status-warn">Maar ${fmt(100 * b.yieldR, 1)} % van de opgeloste stof blijft in het retentaat: polarisatie verlaagt de werkelijke retentie.</div>`);
+      if (b.t > 8) m.push(`<div class="status-warn">Batchtijd ${fmt(b.t, 1)} h: lang voor een levensmiddel (microbiële groei, tijd voor reiniging). Meer oppervlak of continu werken.</div>`);
+      $('cMsg').innerHTML = m.join('');
+      $('cKpi').innerHTML = box('Batchtijd', fmt(b.t, 2), 'h', 'hl') + box('Permeaat', fmt(b.Vp, 2), 'm³') + box('Retentaat', fmt(V0 / VCR, 2), 'm³') +
+        box('Eindconcentratie', fmt(b.Cend, 1), 'g/L', 'cold') + box('Opbrengst in retentaat', fmt(100 * b.yieldR, 1), '%') + box('Gemiddelde flux', fmt(b.Jmean, 1), 'LMH') +
+        box('Energie', fmt(E.circ + E.feed, 2), 'kWh/m³ perm.', 'hot');
+    } else {
+      const F = num('F'), n = Math.round(num('nst')); if (F <= 0 || n < 1 || n > 8) throw new Error('Debiet > 0 en 1–8 trappen.');
+      const c = MB.continuous(M.m, M.C0, F, VCR, n);
+      lastC = { mode: 'cont', c, M, F };
+      if (!isFinite(c.Atot)) { $('cMsg').innerHTML = '<div class="status-error">In de laatste trap valt de flux weg (osmotische druk of gellaag): verlaag de VCR of verhoog de TMP.</div>'; $('cKpi').innerHTML = ''; $('stBody').innerHTML = ''; return; }
+      const c1 = n > 1 ? MB.continuous(M.m, M.C0, F, VCR, 1) : null;
+      if (c1 && isFinite(c1.Atot)) m.push(`<div class="status-ok">${n} trappen: ${fmt(c.Atot, 0)} m² tegen ${fmt(c1.Atot, 0)} m² bij één trap (${fmt(100 * (1 - c.Atot / c1.Atot), 0)} % minder oppervlak).</div>`);
+      if (c.yieldR < 0.95 && M.m.R > 0.9) m.push(`<div class="status-warn">Maar ${fmt(100 * c.yieldR, 1)} % van de opgeloste stof blijft in het retentaat: polarisatie verlaagt de werkelijke retentie in de laatste trappen.</div>`);
+      const E = energy(M, c.Jmean);
+      const kWh = (E.circ + E.feed) * c.Pt;
+      $('cMsg').innerHTML = m.join('');
+      $('cKpi').innerHTML = box('Membraanoppervlak', fmt(c.Atot, 0), 'm²', 'hl') + box('Permeaat', fmt(c.Pt, 2), 'm³/h') + box('Retentaat', fmt(F / VCR, 2), 'm³/h') +
+        box('Eindconcentratie', fmt(c.Cend, 1), 'g/L', 'cold') + box('Opbrengst in retentaat', fmt(100 * c.yieldR, 1), '%') + box('Gemiddelde flux', fmt(c.Jmean, 1), 'LMH') +
+        box('Energie', fmt(E.circ + E.feed, 2), 'kWh/m³ perm.', 'hot') + box('Energiekosten', fmt(kWh * hrs * price / 1e6, 1), 'k€/jaar', 'hot');
+      $('stBody').innerHTML = c.stages.map(s => `<tr><td>${s.i}</td><td class="num">${fmt(s.Fin, 2)}</td><td class="num">${fmt(s.Fout, 2)}</td><td class="num">${fmt(s.P, 2)}</td><td class="num">${fmt(s.Cr, 1)}</td><td class="num">${fmt(s.J, 1)}</td><td class="num">${fmt(s.A, 0)}</td><td>${s.limit === 'gel' ? 'gellaag' : 'druk/osmose'}</td></tr>`).join('');
+    }
+  } catch (e) { $('cMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('cKpi').innerHTML = ''; return; }
+  drawConc();
+}
+function drawConc() {
+  if (!lastC || !$('tab-conc').classList.contains('active')) return;
+  const c = cc();
+  let pts;
+  if (lastC.mode === 'batch') pts = lastC.b.pts;
+  else { const M = lastC.M, VCR = +$('VCR').value; pts = []; for (let i = 0; i <= 60; i++) { const v = Math.pow(VCR, i / 60); const Cb = M.C0 * Math.pow(v, M.m.R); pts.push({ VCR: v, Cb, J: MB.flux(M.m, Cb).J }); } }
+  mk('chConc', { type: 'scatter', data: { datasets: [
+    { label: 'Flux (LMH)', data: pts.map(p => ({ x: p.VCR, y: p.J })), borderColor: '#e67e22', borderWidth: 2.5, showLine: true, pointRadius: 0 },
+    { label: 'Retentaatconcentratie (g/L)', data: pts.map(p => ({ x: p.VCR, y: p.Cb })), borderColor: '#38bdf8', borderWidth: 2, showLine: true, pointRadius: 0, yAxisID: 'y2' },
+    ...(lastC.mode === 'cont' ? [{ label: 'Trappen (werkpunt)', data: lastC.c.stages.map(s => ({ x: lastC.F / s.Fout, y: s.J })), backgroundColor: '#ef4444', pointRadius: 6 }] : [])] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text } } },
+      scales: { x: { min: 1, ...ax('Volumeconcentratiefactor VCR') }, y: { min: 0, ...ax('Flux (LMH)') }, y2: { position: 'right', min: 0, ...ax('g/L'), grid: { drawOnChartArea: false } } } } });
+}
+
+// ---------------- diafiltratie ----------------
+function runDF() {
+  let d; const m = [];
+  try {
+    const mode = $('dfMode').value, tgt = num('dfTarget') / 100, sig = num('dfSig'), R = num('dfR'), V = num('dfV'), dil = num('dfD'), C = num('dfC'), A = num('dfA');
+    if (!(tgt > 0 && tgt < 1)) throw new Error('Doel tussen 0 en 100 %.');
+    if (!(sig >= 0 && sig < 1)) throw new Error('σ moet tussen 0 en 1 liggen (bij σ = 1 wast niets uit).');
+    if (!(R >= 0 && R <= 1) || V <= 0 || A <= 0 || dil <= 0) throw new Error('Controleer retentie, volume, verdunning en oppervlak.');
+    d = MB.diafiltration(mode, sig, R, tgt, dil);
+    // tijd: flux bij de retentaatconcentratie (continu: constant volume)
+    let M = null, J = NaN;
+    try { M = readModel(); J = MB.flux(M.m, C).J; } catch (e) { }
+    const water = d.water * V, t = J > 0 ? water * 1000 / (J * A) : NaN;
+    const dc = MB.diafiltration('cont', sig, R, tgt, dil), dd = MB.diafiltration('disc', sig, R, tgt, dil);
+    if (sig > 0.3) m.push('<div class="status-warn">De uit te wassen stof wordt flink tegengehouden (σ &gt; 0,3): veel water nodig. Overweeg een opener membraan.</div>');
+    if (d.loss > 0.03) m.push(`<div class="status-warn">Productverlies ${fmt(100 * d.loss, 1)} %: kies een membraan met hogere retentie voor het product.</div>`);
+    m.push(`<div class="status-info">Continu: ${fmt(dc.N, 2)} diavolumes; discontinu met verdunning ${dil}×: ${dd.steps} stappen = ${fmt(dd.N, 1)} diavolumes water.</div>`);
+    $('dfMsg').innerHTML = m.join('');
+    $('dfKpi').innerHTML = box('Diavolumes', fmt(d.N, 2), mode === 'disc' ? `(${d.steps} stappen)` : '', 'hl') + box('Waswater', fmt(water, 1), 'm³') + box('Productverlies', fmt(100 * d.loss, 2), '%', 'hot') +
+      box('Flux bij retentaat', fmt(J, 1), 'LMH') + box('Duur', fmt(t, 2), 'h', 'cold');
+    const c = cc(), Nmax = Math.max(d.N * 1.5, 1), pts = Array.from({ length: 61 }, (_, i) => Nmax * i / 60);
+    mk('chDF', { type: 'scatter', data: { datasets: [
+      { label: 'Uit te wassen stof (C/C₀, %)', data: pts.map(N => ({ x: N, y: 100 * Math.exp(-N * (1 - sig)) })), borderColor: '#38bdf8', borderWidth: 2.5, showLine: true, pointRadius: 0 },
+      { label: 'Product in retentaat (%)', data: pts.map(N => ({ x: N, y: 100 * Math.exp(-N * (1 - R)) })), borderColor: '#22c55e', borderWidth: 2.5, showLine: true, pointRadius: 0 },
+      { label: 'Doel', data: [{ x: dc.N, y: 100 * tgt }], backgroundColor: '#ef4444', pointRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text } } }, scales: { x: { min: 0, ...ax('Diavolumes N (continu)') }, y: { min: 0, max: 100, ...ax('%') } } } });
+  } catch (e) { $('dfMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('dfKpi').innerHTML = ''; }
+}
+
+// ---------------- start ----------------
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('change', () => { if (el.id === 'mode') modeUI(); runActive(); }));
+preset('uf_milk');
+new MutationObserver(runActive).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body>
+</html>

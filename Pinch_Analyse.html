@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Pinch-analyse — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/pinch.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; transition:background 0.3s,color 0.3s; }
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; align-items:center; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 1rem; border-radius:0.5rem; text-decoration:none; font-size:0.85rem; }
+.btn-icon:hover,.btn-back:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; white-space:nowrap; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); }
+.tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; } .tab-content.active { display:block; }
+.settings { display:flex; gap:1.25rem; flex-wrap:wrap; align-items:flex-end; padding:0.75rem 2rem; border-bottom:1px solid var(--border); }
+.settings .form-group { min-width:130px; max-width:170px; }
+.container { max-width:1500px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1100px){ .grid-2{grid-template-columns:1fr;} .container{padding:1rem;} .tabs,.header,.settings{padding-left:1rem;padding-right:1rem;} }
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.5rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { font-size:0.9rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.9rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+.form-group input,.form-group select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.5rem 0.75rem; border-radius:0.375rem; font-size:0.875rem; width:100%; }
+.form-group input:focus { outline:none; border-color:var(--accent); }
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem; }
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.6rem 1.2rem; border-radius:0.5rem; font-size:0.85rem; font-weight:600; cursor:pointer; }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.45rem 0.85rem; border-radius:0.375rem; cursor:pointer; font-size:0.78rem; }
+.btn-sm:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; }
+.preset-btn { padding:0.375rem 0.75rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0.9rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.75rem 1rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.25rem; font-weight:700; color:var(--text-primary); }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hot { border-left-color:#ef4444; } .result-box.cold { border-left-color:#38bdf8; } .result-box.hl { border-left-color:#22c55e; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); color:var(--text-primary); padding:0.5rem 0.6rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.4rem 0.6rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+table.edit td { padding:0.25rem 0.3rem; }
+table.edit input { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.3rem 0.45rem; border-radius:0.3rem; font-size:0.8rem; }
+table.edit input[type=number] { width:76px; text-align:right; }
+table.edit input.name { width:170px; }
+table.edit input:focus { outline:none; border-color:var(--accent); }
+.btn-del { background:transparent; border:1px solid var(--border); color:var(--text-muted); border-radius:0.3rem; width:26px; height:26px; cursor:pointer; }
+.btn-del:hover { color:#f43f5e; border-color:#f43f5e; }
+.proj-import { margin-top:0.9rem; border:1px solid var(--border); border-radius:0.5rem; padding:0.9rem; background:var(--bg-primary); }
+.proj-import h4 { font-size:0.9rem; margin-bottom:0.3rem; color:var(--text-primary); }
+.proj-import table { width:100%; border-collapse:collapse; font-size:0.8rem; margin:0.5rem 0; }
+.proj-import th { text-align:left; padding:0.35rem 0.5rem; background:var(--table-header); font-weight:600; }
+.proj-import td { padding:0.3rem 0.5rem; border-bottom:1px solid var(--border); color:var(--text-secondary); }
+.proj-import td.num, .proj-import th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.proj-import tr.mod td { background:var(--table-row-alt); color:var(--text-primary); font-weight:600; }
+.proj-import .upd { font-size:0.7rem; color:#38bdf8; }
+.link-mark { font-size:0.7rem; margin-left:0.2rem; cursor:help; }
+.tag { display:inline-block; padding:0.05rem 0.45rem; border-radius:999px; font-size:0.68rem; font-weight:700; }
+.tag.hot { background:rgba(239,68,68,0.15); color:#ef4444; } .tag.cold { background:rgba(56,189,248,0.15); color:#38bdf8; }
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.78rem; color:var(--text-secondary); margin-top:0.75rem; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.6rem 0.9rem; font-size:0.8125rem; margin:0.4rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+.status-ok { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#22c55e; }
+.chart-container { position:relative; height:460px; }
+.chart-container.sm { height:340px; }
+.grid-svg { width:100%; overflow-x:auto; }
+.grid-svg svg text { font-family:'Segoe UI',system-ui,sans-serif; }
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<header class="header">
+  <h1>Pinch-analyse <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-cc',this)">Stromen &amp; samengestelde curves</button>
+  <button class="tab-btn" onclick="showTab('tab-gcc',this)">Grand composite &amp; utilities</button>
+  <button class="tab-btn" onclick="showTab('tab-opt',this)">&Delta;T<sub>min</sub>-optimalisatie</button>
+  <button class="tab-btn" onclick="showTab('tab-grid',this)">Netwerkrooster</button>
+</div>
+
+<div class="settings">
+  <div class="form-group"><label>&Delta;T<sub>min</sub> (K)</label><input type="number" id="dTmin" step="0.5" min="0.5"></div>
+  <div class="form-group"><label>Bedrijfsuren per jaar</label><input type="number" id="hours" step="100"></div>
+  <div class="form-group"><label>Huidig verbruik verwarming (kW)</label><input type="number" id="curHot" step="any" placeholder="optioneel"></div>
+  <div class="form-group"><label>Huidig verbruik koeling (kW)</label><input type="number" id="curCold" step="any" placeholder="optioneel"></div>
+  <div style="flex:1"></div>
+  <div class="presets">
+    <button class="preset-btn" onclick="loadPreset('dairy')">Zuivelfabriek</button>
+    <button class="preset-btn" onclick="loadPreset('brew')">Brouwerij</button>
+    <button class="preset-btn" onclick="loadPreset('veg')">Groente &amp; sap</button>
+    <button class="preset-btn" onclick="loadPreset('book')">Leerboek (4 stromen)</button>
+  </div>
+</div>
+
+<div class="container">
+<!-- ===================== TAB 1 ===================== -->
+<div id="tab-cc" class="tab-content active">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Processtromen</h3>
+      <p class="muted" style="margin-bottom:0.75rem">Elke stroom die verwarmd of gekoeld moet worden. CP = massastroom &times; c<sub>p</sub> (kW/K). Een stroom met T<sub>begin</sub> &gt; T<sub>eind</sub> is een hete stroom (moet koelen). Condenseren of verdampen: geef een klein temperatuurverschil (bijv. 100 &rarr; 99 °C) met CP = latente warmte (kW) per K. De &Delta;T-bijdrage per stroom is optioneel (standaard &Delta;T<sub>min</sub>/2); gebruik een grotere waarde voor gassen of vuile stromen.</p>
+      <div class="table-wrap">
+        <table class="edit">
+          <thead><tr><th></th><th>Naam</th><th class="num">T<sub>begin</sub> °C</th><th class="num">T<sub>eind</sub> °C</th><th class="num">CP kW/K</th><th class="num">Q kW</th><th class="num">h W/m²K</th><th class="num">&Delta;T-bijdr. K</th><th></th></tr></thead>
+          <tbody id="streamBody"></tbody>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button class="btn-sm" onclick="addStream()">+ Stroom</button>
+        <button class="btn-sm" id="btnProj" onclick="toggleProjImport()" title="Warmtestromen overnemen uit andere modules in dit project">&#8681; Uit project</button>
+        <button class="btn-sm" onclick="exportCSV()">Export CSV</button>
+        <button class="btn-sm" onclick="$('csvFile').click()">Import CSV</button>
+        <input type="file" id="csvFile" accept=".csv,.txt" style="display:none" onchange="importCSV(this)">
+        <button class="btn-sm" onclick="if(confirm('Alle stromen wissen?')){state.streams=[];renderEditor();run();}">Wissen</button>
+      </div>
+      <div id="projImport" class="proj-import" style="display:none" data-ps-skip></div>
+      <p class="muted" style="margin-top:0.5rem">CSV-kolommen: naam; T_begin; T_eind; CP; h (W/m²K); ΔT-bijdrage. Puntkomma of komma als scheidingsteken. Wordt automatisch in deze browser bewaard.</p>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Energietargets</h3>
+      <div id="msgs"></div>
+      <div class="results-grid" id="kpis"></div>
+    </div>
+    <div class="section">
+      <h3>Samengestelde curves</h3>
+      <div class="chart-container"><canvas id="chCC"></canvas></div>
+      <p class="muted" style="margin-top:0.5rem">Rood: alle hete stromen samen; blauw: alle koude stromen samen, verschoven tot ze elkaar op &Delta;T<sub>min</sub> naderen (de pinch). De overlap is de maximale warmteterugwinning; het uitstekende stuk boven is de minimale verwarming, onder de minimale koeling.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 2 ===================== -->
+<div id="tab-gcc" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Utilityniveaus</h3>
+      <p class="muted" style="margin-bottom:0.75rem">Twee niveaus voor verwarming en twee voor koeling. De GCC bepaalt hoeveel het goedkopere niveau (laagste temperatuur bij verwarming, hoogste bij koeling) kan leveren. Laat een temperatuur leeg om een niveau uit te zetten.</p>
+      <div class="table-wrap"><table class="edit">
+        <thead><tr><th></th><th>Naam</th><th class="num">T °C</th><th class="num">Prijs €/MWh</th><th class="num">h W/m²K</th></tr></thead>
+        <tbody id="utilBody"></tbody>
+      </table></div>
+      <h4>Verdeling</h4>
+      <div class="table-wrap"><table><thead><tr><th>Utility</th><th class="num">T (°C)</th><th class="num">Vermogen (kW)</th><th class="num">Kosten (€/jaar)</th></tr></thead><tbody id="allocBody"></tbody></table></div>
+      <div id="allocMsg"></div>
+    </div>
+    <div class="section">
+      <h3>Probleemtabel (cascade)</h3>
+      <div class="table-wrap"><table><thead><tr><th class="num">T* hoog</th><th class="num">T* laag</th><th class="num">ΣCP heet</th><th class="num">ΣCP koud</th><th class="num">Overschot (kW)</th><th class="num">Cascade uit (kW)</th></tr></thead><tbody id="ptBody"></tbody></table></div>
+      <p class="muted" style="margin-top:0.5rem">T* = verschoven temperatuur (hete stromen &minus; &Delta;T/2, koude + &Delta;T/2). De cascade begint met de minimale verwarming; waar ze nul wordt ligt de pinch.</p>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Grand composite curve</h3>
+      <div class="chart-container"><canvas id="chGCC"></canvas></div>
+      <p class="muted" style="margin-top:0.5rem">Netto warmte die bij elke (verschoven) temperatuur van buiten moet komen of weg moet. Uitstulpingen (&lsquo;pockets&rsquo;) worden binnen het proces zelf opgelost. De horizontale lijnen zijn de utilityniveaus met hun vermogen.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 3 ===================== -->
+<div id="tab-opt" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Kostenparameters (indicatief)</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Vaste kosten per wisselaar (€)</label><input type="number" id="ca" step="1000"></div>
+        <div class="form-group"><label>Coëfficiënt b (€/m²<sup>c</sup>)</label><input type="number" id="cb" step="50"></div>
+        <div class="form-group"><label>Exponent c</label><input type="number" id="cc" step="0.05"></div>
+        <div class="form-group"><label>Rente (%)</label><input type="number" id="crate" step="0.5"></div>
+        <div class="form-group"><label>Afschrijving (jaar)</label><input type="number" id="cyears" step="1"></div>
+        <div class="form-group"><label>&Delta;T<sub>min</sub> van / tot (K)</label><div style="display:flex;gap:0.3rem"><input type="number" id="sw1" value="2" step="1"><input type="number" id="sw2" value="40" step="1"></div></div>
+      </div>
+      <div class="formula-box">
+        Wisselaarkosten = N<sub>units</sub> &middot; (a + b&middot;(A/N<sub>units</sub>)<sup>c</sup>) &nbsp;&middot;&nbsp; jaarlijks &times; annuïteit r/(1&minus;(1+r)<sup>&minus;n</sup>)<br>
+        Oppervlak: Bath-formule A = &Sigma;<sub>intervallen</sub> (1/&Delta;T<sub>LM</sub>)&middot;&Sigma;<sub>stromen</sub> q<sub>i</sub>/h<sub>i</sub> op de gebalanceerde curves (inclusief utilities)<br>
+        N<sub>units,min</sub> = (N<sub>stromen</sub> + N<sub>utilities</sub> &minus; 1) boven plus onder de pinch
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="runSweep()">Bereken optimum</button><button class="btn-sm" id="btnTakeOpt" onclick="takeOptimum()" disabled>Neem optimale &Delta;T<sub>min</sub> over</button></div>
+      <div id="optMsg" style="margin-top:0.75rem"></div>
+    </div>
+    <div class="section">
+      <h3>Doelwaarden bij huidige &Delta;T<sub>min</sub></h3>
+      <div class="results-grid" id="kpiCost"></div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Jaarkosten tegen &Delta;T<sub>min</sub></h3>
+      <div class="chart-container"><canvas id="chOpt"></canvas></div>
+    </div>
+    <div class="section">
+      <h3>Energie en oppervlak tegen &Delta;T<sub>min</sub></h3>
+      <div class="chart-container sm"><canvas id="chOpt2"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 4 ===================== -->
+<div id="tab-grid" class="tab-content">
+  <div class="section">
+    <h3>Netwerkrooster met pinch</h3>
+    <div class="grid-svg" id="gridSvg"></div>
+    <p class="muted" style="margin-top:0.5rem">Hete stromen lopen van links (heet) naar rechts; koude stromen tegengesteld. De verticale lijn is de pinch. Getallen: warmte boven | onder de pinch (kW).</p>
+  </div>
+  <div class="grid-2">
+    <div class="section">
+      <h3>Ontwerpregels bij de pinch</h3>
+      <ol style="margin-left:1.2rem;line-height:1.8;font-size:0.85rem;color:var(--text-secondary)">
+        <li><b>Geen warmte over de pinch</b> van boven naar onder: elke kW die dat doet kost 1 kW extra verwarming &eacute;n 1 kW extra koeling.</li>
+        <li><b>Geen koeling boven de pinch</b> (bijv. koelwater op een stroom die nog warmte kan leveren aan het proces).</li>
+        <li><b>Geen verwarming onder de pinch</b> (bijv. stoom op een stroom die met restwarmte kan worden opgewarmd).</li>
+        <li>Bij de pinch: boven geldt CP<sub>heet</sub> &le; CP<sub>koud</sub>, onder CP<sub>heet</sub> &ge; CP<sub>koud</sub> voor de wisselaars die aan de pinch liggen.</li>
+        <li>Een warmtepomp loont alleen als hij warmte van <i>onder</i> naar <i>boven</i> de pinch pompt; een WKK of restwarmte levert het meest boven de pinch.</li>
+      </ol>
+      <div id="currentCheck"></div>
+    </div>
+    <div class="section">
+      <h3>Warmte per stroom</h3>
+      <div class="table-wrap"><table><thead><tr><th>Stroom</th><th></th><th class="num">Q totaal</th><th class="num">boven pinch</th><th class="num">onder pinch</th></tr></thead><tbody id="splitBody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="footer">Pinch-analyse &mdash; The Processing Suite &middot; Linnhoff &amp; Flower (probleemtabel), Townsend &amp; Linnhoff (Bath-oppervlak), Kemp, <i>Pinch Analysis and Process Integration</i> (2007). Resultaten zijn targets: een praktisch netwerk ligt er doorgaans 5&ndash;15 % boven.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORE = 'ps-pinch-v1';
+const charts = {};
+let state = null, last = null, lastSweep = null;
+const fmt = (v, d = 0) => !isFinite(v) ? '–' : v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const box = (l, v, u, c = '') => `<div class="result-box ${c}"><div class="value">${v}<span class="unit">${u || ''}</span></div><div class="label">${l}</div></div>`;
+
+const UTIL_FOOD = {
+  hot: [{ name: 'Stoom 8 bar', T: 170, price: 45, h: 6000 }, { name: 'Warm water (WKK / restwarmte)', T: 90, price: 20, h: 3000 }],
+  cold: [{ name: 'Koelwater (koeltoren)', T: 22, price: 3, h: 3000 }, { name: 'IJswater (koelmachine)', T: 0.5, price: 25, h: 3000 }]
+};
+const PRESETS = {
+  dairy: { dTmin: 5, hours: 6000, curHot: 1600, curCold: 1020, util: UTIL_FOOD, streams: [
+    ['Rauwe melk naar pasteur', 6, 75, 42, 3000], ['Gepasteuriseerde melk koelen', 75, 6, 42, 3000],
+    ['Indampervoeding opwarmen', 6, 70, 15, 2500], ['Concentraat uit indamper koelen', 55, 8, 6, 2000],
+    ['Dampcondensaat (koewater)', 60, 22, 12, 3000], ['CIP-loog opwarmen', 25, 80, 6, 2500],
+    ['CIP-spoelwater retour', 65, 30, 5, 2000], ['Ketelvoedingwater', 15, 85, 4, 3000],
+    ['Persgas koelinstallatie (oververhitting)', 90, 40, 1.5, 150, 5]
+  ] },
+  brew: { dTmin: 5, hours: 5000, curHot: 1300, curCold: 1240, util: UTIL_FOOD, streams: [
+    ['Wortkoeling', 98, 12, 28, 3000], ['Brouwwater', 12, 80, 22, 3000], ['Beslag opwarmen', 45, 78, 14, 1500],
+    ['Wort naar kookketel', 72, 98, 28, 2000], ['Kookdampen condenseren', 100, 99, 450, 5000],
+    ['Flessenspoelmachine', 20, 80, 8, 2500], ['Warm afvalwater', 45, 20, 10, 1500]
+  ] },
+  veg: { dTmin: 5, hours: 4500, curHot: 900, curCold: 1370, util: UTIL_FOOD, streams: [
+    ['Blancheerwater suppletie', 12, 95, 10, 3000], ['Product na blancheur koelen', 90, 20, 18, 800],
+    ['Sap opwarmen (pasteur)', 8, 92, 25, 3000], ['Sap koelen na pasteur', 92, 8, 25, 3000],
+    ['Indamperdamp condenseren', 65, 64, 300, 4000], ['Condensaat koelen', 64, 25, 4, 3000],
+    ['Waswater opwarmen', 15, 50, 12, 2500]
+  ] },
+  book: { dTmin: 10, hours: 8000, curHot: '', curCold: '', util: {
+    hot: [{ name: 'Stoom', T: 270, price: 30, h: 200 }, { name: '', T: '', price: '', h: '' }],
+    cold: [{ name: 'Koelwater', T: 15, price: 5, h: 200 }, { name: '', T: '', price: '', h: '' }] }, streams: [
+    ['Koud 1', 20, 180, 20, 200], ['Heet 2', 250, 40, 15, 200], ['Koud 3', 140, 230, 30, 200], ['Heet 4', 200, 80, 25, 200]
+  ] }
+};
+const COST_DEFAULT = { a: 25000, b: 1500, c: 0.8, rate: 8, years: 10 };   // RVS-platenwisselaar, indicatief
+
+function fromPreset(k) {
+  const p = PRESETS[k];
+  return { dTmin: p.dTmin, hours: p.hours, curHot: p.curHot, curCold: p.curCold, cost: { ...COST_DEFAULT },
+    util: JSON.parse(JSON.stringify(p.util)),
+    streams: p.streams.map(s => ({ name: s[0], Ts: s[1], Tt: s[2], CP: s[3], h: s[4], dtc: s[5] ?? '' })) };
+}
+function loadPreset(k) { state = fromPreset(k); syncInputs(); renderEditor(); renderUtil(); run(); lastSweep = null; $('optMsg').innerHTML = ''; if ($('tab-opt').classList.contains('active')) runSweep(); }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+function syncInputs() {
+  $('dTmin').value = state.dTmin; $('hours').value = state.hours; $('curHot').value = state.curHot ?? ''; $('curCold').value = state.curCold ?? '';
+  const c = state.cost; $('ca').value = c.a; $('cb').value = c.b; $('cc').value = c.c; $('crate').value = c.rate; $('cyears').value = c.years;
+}
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active'); btn.classList.add('active');
+  if (id === 'tab-opt' && !lastSweep) runSweep();
+  draw();
+}
+
+// ---------- editor ----------
+function renderEditor() {
+  $('streamBody').innerHTML = state.streams.map((s, i) => {
+    const hot = +s.Ts > +s.Tt;
+    const Q = isFinite(+s.CP) && s.CP !== '' ? Math.abs(s.Ts - s.Tt) * s.CP : NaN;
+    return `<tr data-i="${i}"><td><span class="tag ${hot ? 'hot' : 'cold'}">${hot ? 'heet' : 'koud'}</span>${s.src ? `<span class="link-mark" title="Overgenomen uit ${esc(s.srcTitle || 'een andere module')}; via &#8681; Uit project bij te werken">🔗</span>` : ''}</td>
+      <td><input class="name" data-k="name" value="${esc(s.name)}"></td>
+      <td><input type="number" step="any" data-k="Ts" value="${s.Ts}"></td><td><input type="number" step="any" data-k="Tt" value="${s.Tt}"></td>
+      <td><input type="number" step="any" data-k="CP" value="${s.CP}"></td><td><input type="number" step="any" data-k="Q" value="${isFinite(Q) ? +Q.toFixed(1) : ''}" title="Vul Q in om CP te laten berekenen"></td>
+      <td><input type="number" step="any" data-k="h" value="${s.h}"></td><td><input type="number" step="any" data-k="dtc" value="${s.dtc ?? ''}" placeholder="${state.dTmin / 2}"></td>
+      <td><button class="btn-del" onclick="state.streams.splice(${i},1);renderEditor();run()">&times;</button></td></tr>`;
+  }).join('');
+}
+$('streamBody').addEventListener('input', e => {
+  const inp = e.target, tr = inp.closest('tr'); if (!tr) return;
+  const s = state.streams[+tr.dataset.i], k = inp.dataset.k;
+  const row = () => tr.querySelectorAll('input');
+  if (k === 'name') s.name = inp.value;
+  else if (k === 'Q') { const q = parseFloat(inp.value), dT = Math.abs(s.Ts - s.Tt); if (isFinite(q) && dT > 0) { s.CP = +(q / dT).toFixed(4); tr.querySelector('[data-k=CP]').value = s.CP; } }
+  else { s[k] = inp.value === '' ? '' : parseFloat(inp.value);
+    if (k !== 'h' && k !== 'dtc') { const Q = Math.abs(s.Ts - s.Tt) * s.CP; tr.querySelector('[data-k=Q]').value = isFinite(Q) ? +Q.toFixed(1) : ''; }
+    if (k === 'Ts' || k === 'Tt') { const hot = +s.Ts > +s.Tt, tg = tr.querySelector('.tag'); tg.className = 'tag ' + (hot ? 'hot' : 'cold'); tg.textContent = hot ? 'heet' : 'koud'; } }
+  schedule();
+});
+// ---------- stromen uit andere modules in het project ----------
+let projRows = [];
+function projStreams() {
+  if (!window.Project) return [];
+  const hrs = +state.hours > 0 ? +state.hours : 0, out = [];
+  Project.collect().filter(m => m.page !== Project.PAGE).forEach(m => Object.entries(m.outputs).forEach(([key, o]) => (o.streams || []).forEach(s => {
+    const dT = Math.abs(s.Ts - s.Tt);
+    const CP = s.CP ?? (hrs ? s.Qyear / hrs / dT : NaN);
+    out.push({ src: `${m.page}|${key}|${s.name}`, title: m.title, part: o.label, name: s.name, Ts: s.Ts, Tt: s.Tt, CP, h: s.h ?? 2000, yearly: s.CP == null });
+  })));
+  return out;
+}
+function toggleProjImport(force) {
+  const box = $('projImport');
+  if (!force && box.style.display !== 'none') { box.style.display = 'none'; return; }
+  projRows = projStreams();
+  if (!projRows.length) {
+    box.innerHTML = `<h4>Stromen uit het project</h4><p class="muted">Er zijn nog geen warmtestromen in het project. Reken eerst in Warmtewisselaar, Verdamper, CIP-reiniging, Koeltechniek, Sproeidrogen of Vochtige lucht: hun uitkomst komt automatisch in het project (zie het projectmenu rechtsboven).</p><div class="btn-row"><button class="btn-sm" onclick="toggleProjImport()">Sluiten</button></div>`;
+  } else {
+    const have = new Set(state.streams.map(s => s.src).filter(Boolean));
+    let cur = '';
+    const body = projRows.map((r, i) => {
+      const head = r.title !== cur ? (cur = r.title, `<tr class="mod"><td colspan="6">${esc(r.title)}</td></tr>`) : '';
+      const hot = r.Ts > r.Tt, ok = isFinite(r.CP) && r.CP > 0;
+      return head + `<tr><td><input type="checkbox" data-pi="${i}" ${ok && !have.has(r.src) ? 'checked' : ''} ${ok ? '' : 'disabled'}></td>
+        <td><span class="tag ${hot ? 'hot' : 'cold'}">${hot ? 'heet' : 'koud'}</span> ${esc(r.name)}${have.has(r.src) ? ' <span class="upd">(staat erin: wordt bijgewerkt)</span>' : ''}${r.yearly ? ' <span class="muted" title="Jaarhoeveelheid, omgerekend met de bedrijfsuren hierboven">· jaargemiddeld</span>' : ''}</td>
+        <td class="num">${fmt(r.Ts, 0)} → ${fmt(r.Tt, 0)}</td><td class="num">${ok ? fmt(r.CP, r.CP < 10 ? 2 : 1) : '–'}</td><td class="num">${ok ? fmt(r.CP * Math.abs(r.Ts - r.Tt), 0) : '–'}</td><td class="num">${fmt(r.h, 0)}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<h4>Stromen uit het project</h4>
+      <p class="muted">De laatste berekening van elke module in dit project. Vink aan wat in de analyse hoort; al overgenomen stromen worden bijgewerkt in plaats van dubbel toegevoegd. Controleer de doeltemperaturen: een module weet niet altijd tot waar een stroom in uw proces gekoeld of verwarmd moet worden.</p>
+      <div class="table-wrap"><table><thead><tr><th></th><th>Stroom</th><th class="num">T °C</th><th class="num">CP kW/K</th><th class="num">Q kW</th><th class="num">h W/m²K</th></tr></thead><tbody>${body}</tbody></table></div>
+      <div class="btn-row"><button class="btn-primary" onclick="takeProjStreams()">Geselecteerde overnemen</button><button class="btn-sm" onclick="toggleProjImport()">Sluiten</button></div>`;
+  }
+  box.style.display = '';
+}
+function takeProjStreams() {
+  let added = 0, updated = 0;
+  $('projImport').querySelectorAll('input[data-pi]:checked').forEach(cb => {
+    const r = projRows[+cb.dataset.pi];
+    const s = { name: `${r.name} (${r.title})`, Ts: r.Ts, Tt: r.Tt, CP: +r.CP.toPrecision(4), h: r.h, dtc: '', src: r.src, srcTitle: r.title };
+    const i = state.streams.findIndex(x => x.src === r.src);
+    if (i >= 0) { state.streams[i] = { ...s, name: state.streams[i].name, dtc: state.streams[i].dtc ?? '' }; updated++; } else { state.streams.push(s); added++; }
+  });
+  $('projImport').style.display = 'none';
+  renderEditor(); run();
+  if (window.Project) Project.touch();
+  const note = document.createElement('div'); note.className = 'status-info'; note.style.marginTop = '0.6rem';
+  note.textContent = `${added} stroom${added === 1 ? '' : 'en'} toegevoegd, ${updated} bijgewerkt.`;
+  $('projImport').after(note); setTimeout(() => note.remove(), 4000);
+}
+function addStream() { state.streams.push({ name: 'Stroom ' + (state.streams.length + 1), Ts: 80, Tt: 20, CP: 10, h: 2000, dtc: '' }); renderEditor(); run(); }
+
+function renderUtil() {
+  const rows = [];
+  ['hot', 'cold'].forEach(side => state.util[side].forEach((u, j) => rows.push(`<tr data-s="${side}" data-j="${j}"><td><span class="tag ${side}">${side === 'hot' ? 'verwarmen' : 'koelen'}</span></td>
+    <td><input class="name" data-k="name" value="${esc(u.name)}"></td><td><input type="number" step="any" data-k="T" value="${u.T}"></td>
+    <td><input type="number" step="any" data-k="price" value="${u.price}"></td><td><input type="number" step="any" data-k="h" value="${u.h}"></td></tr>`)));
+  $('utilBody').innerHTML = rows.join('');
+}
+$('utilBody').addEventListener('input', e => {
+  const inp = e.target, tr = inp.closest('tr'); const u = state.util[tr.dataset.s][+tr.dataset.j];
+  u[inp.dataset.k] = inp.dataset.k === 'name' ? inp.value : (inp.value === '' ? '' : parseFloat(inp.value));
+  lastSweep = null; schedule();
+});
+['dTmin', 'hours', 'curHot', 'curCold'].forEach(id => $(id).addEventListener('input', () => { const v = parseFloat($(id).value); state[id] = isFinite(v) ? v : ''; if (id !== 'curHot' && id !== 'curCold') lastSweep = null; if (id === 'dTmin') document.querySelectorAll('[data-k=dtc]').forEach(x => x.placeholder = (v || 0) / 2); schedule(); }));
+[['ca', 'a'], ['cb', 'b'], ['cc', 'c'], ['crate', 'rate'], ['cyears', 'years']].forEach(([id, k]) => $(id).addEventListener('input', () => { state.cost[k] = parseFloat($(id).value); lastSweep = null; schedule(); }));
+
+let timer = null;
+function schedule() { clearTimeout(timer); timer = setTimeout(() => { run(); if ($('tab-opt').classList.contains('active')) runSweep(); }, 250); }
+
+// ---------- rekenen ----------
+function opts(dTmin) {
+  const lv = list => list.filter(u => u.T !== '' && isFinite(+u.T)).map(u => ({ name: u.name || 'utility', T: +u.T, price: +u.price || 0, h: (+u.h || 1000) / 1000 }));
+  return { dTmin, hot: lv(state.util.hot), cold: lv(state.util.cold), cost: { ...state.cost, hours: +state.hours || 0 } };
+}
+function streamsKW() { return state.streams.map(s => ({ name: s.name, Ts: +s.Ts, Tt: +s.Tt, CP: +s.CP, h: (+s.h || 1000) / 1000, dtc: s.dtc === '' || s.dtc == null ? NaN : +s.dtc })); }
+
+function run() {
+  save();
+  const m = [];
+  const dT = +state.dTmin;
+  if (!(dT > 0)) { $('msgs').innerHTML = '<div class="status-error">&Delta;T<sub>min</sub> moet groter dan 0 zijn.</div>'; return; }
+  const S = streamsKW();
+  const bad = S.filter(s => !(isFinite(s.Ts) && isFinite(s.Tt) && isFinite(s.CP)) || s.CP <= 0 || s.Ts === s.Tt);
+  if (bad.length) m.push(`<div class="status-warn">${bad.length} stroom/stromen onvolledig of zonder temperatuurverschil; die tellen niet mee.</div>`);
+  const o = opts(dT);
+  if (!o.hot.length || !o.cold.length) m.push('<div class="status-error">Geef minstens één utility voor verwarmen en één voor koelen (tabblad Grand composite).</div>');
+  const a = Pinch.analyse(S, o);
+  last = a;
+  if (!a.ps.length) { $('msgs').innerHTML = m.join('') + '<div class="status-info">Voer stromen in of kies een voorbeeld.</div>'; $('kpis').innerHTML = ''; draw(); return; }
+  const pt = a.pt;
+  if (pt.threshold === 'onlyHeating') m.push('<div class="status-info">Thresholdprobleem: er is geen koeling nodig, alleen verwarming. Er is geen pinch; &Delta;T<sub>min</sub> verlagen levert geen energie meer op, alleen meer oppervlak.</div>');
+  if (pt.threshold === 'onlyCooling') m.push('<div class="status-info">Thresholdprobleem: er is geen verwarming nodig, alleen koeling. Er is geen pinch; &Delta;T<sub>min</sub> verlagen levert geen energie meer op, alleen meer oppervlak.</div>');
+  if (pt.pinches.length > 1 && pt.pinch !== null) m.push(`<div class="status-info">Meerdere pinchpunten (${pt.pinches.map(t => t.toFixed(1)).join(', ')} °C verschoven).</div>`);
+  a.alloc.msgs.forEach(t => m.push(`<div class="status-error">${esc(t)}</div>`));
+  const pH = pt.pinch !== null ? pt.pinch + dT / 2 : NaN, pC = pt.pinch !== null ? pt.pinch - dT / 2 : NaN;
+  let save1 = '';
+  const cur = +state.curHot, curC = +state.curCold;
+  if (cur > 0) {
+    const sav = cur - pt.QH, savC = curC > 0 ? curC - pt.QC : NaN;
+    if (sav < -1) m.push(`<div class="status-warn">Het huidige verbruik (${fmt(cur)} kW) ligt onder het minimum (${fmt(pt.QH)} kW). Controleer de stromen: ontbreekt er een hete stroom, of is ΔT<sub>min</sub> in de praktijk kleiner?</div>`);
+    else if (curC > 0 && Math.abs(sav - savC) > 0.15 * Math.max(sav, savC, 50)) m.push(`<div class="status-warn">Besparing op verwarming (${fmt(sav)} kW) en koeling (${fmt(savC)} kW) zouden ongeveer gelijk moeten zijn: de stromenlijst dekt het huidige verbruik waarschijnlijk niet helemaal.</div>`);
+    const price = (a.alloc.hot.find(u => u.Q > 0) || a.alloc.hot[0] || {}).price || 0;
+    save1 = box('Besparingspotentieel verwarming', fmt(Math.max(0, sav)), 'kW', 'hl') +
+      box('Waarde per jaar (≈)', fmt(Math.max(0, sav) * (+state.hours || 0) * price / 1000 + (curC > 0 ? Math.max(0, savC) * (+state.hours || 0) * ((a.alloc.cold[0] || {}).price || 0) / 1000 : 0)), '€', 'hl');
+    if (sav > 1) m.push(`<div class="status-ok">Er gaat nu ca. ${fmt(sav)} kW over de pinch (of wordt boven de pinch gekoeld / onder de pinch verwarmd). Zie het netwerkrooster voor de ontwerpregels.</div>`);
+  }
+  $('msgs').innerHTML = m.join('');
+  $('kpis').innerHTML =
+    box('Minimale verwarming', fmt(pt.QH), 'kW', 'hot') + box('Minimale koeling', fmt(pt.QC), 'kW', 'cold') +
+    box('Warmteterugwinning', fmt(a.recovery), 'kW', 'hl') +
+    box('Terugwinning van de vraag', a.sumCold > 0 ? fmt(100 * a.recovery / a.sumCold, 0) : '–', '%', 'hl') +
+    box('Pinch heet / koud', pt.pinch !== null ? `${pH.toFixed(1)} / ${pC.toFixed(1)}` : 'geen', '°C') +
+    box('Totale vraag verwarming / koeling', `${fmt(a.sumCold)} / ${fmt(a.sumHot)}`, 'kW') +
+    box('Oppervlak (target)', a.area.feasible ? fmt(a.area.A) : '–', 'm²') + box('Min. aantal wisselaars', a.units.total, '') + save1;
+
+  // utilities
+  const hrs = +state.hours || 0;
+  $('allocBody').innerHTML = a.alloc.hot.concat(a.alloc.cold).map(u => `<tr><td><span class="tag ${a.alloc.hot.includes(u) ? 'hot' : 'cold'}">${a.alloc.hot.includes(u) ? 'verw.' : 'koel'}</span> ${esc(u.name)}</td><td class="num">${u.T}</td><td class="num">${fmt(u.Q)}</td><td class="num">${fmt(u.Q * u.price * hrs / 1000)}</td></tr>`).join('') +
+    `<tr><td><b>Totaal energiekosten</b></td><td></td><td></td><td class="num"><b>${fmt(a.eCost)}</b></td></tr>`;
+  $('allocMsg').innerHTML = a.alloc.hot.length > 1 && a.alloc.hot[0].Q > 0 ? `<div class="status-ok">${esc(a.alloc.hot[0].name)} kan ${fmt(a.alloc.hot[0].Q)} kW van de ${fmt(pt.QH)} kW verwarming leveren.</div>` : '';
+  $('ptBody').innerHTML = pt.rows.map(r => `<tr><td class="num">${r.Th.toFixed(1)}</td><td class="num">${r.Tl.toFixed(1)}</td><td class="num">${fmt(r.cpH, 1)}</td><td class="num">${fmt(r.cpC, 1)}</td><td class="num" style="color:${r.surplus >= 0 ? '#22c55e' : '#f87171'}">${fmt(r.surplus)}</td><td class="num"${Math.abs(pt.QH + r.cumOut) < pt.tol * 10 ? ' style="color:var(--accent);font-weight:700"' : ''}>${fmt(pt.QH + r.cumOut)}</td></tr>`).join('');
+
+  $('kpiCost').innerHTML = box('Energiekosten', fmt(a.eCost / 1000, 0), 'k€/jaar', 'hot') + box('Investering wisselaars', a.area.feasible ? fmt(a.capital / 1000, 0) : '–', 'k€') +
+    box('Kapitaallasten', a.area.feasible ? fmt(a.capital * a.af / 1000, 0) : '–', 'k€/jaar') + box('Totaal', isFinite(a.total) ? fmt(a.total / 1000, 0) : '–', 'k€/jaar', 'hl') +
+    box('Wisselaars boven / onder', `${a.units.above} / ${a.units.below}`, '');
+
+  // netwerkrooster
+  const split = Pinch.gridSplit(a.ps, pt.pinch);
+  $('splitBody').innerHTML = split.map(s => `<tr><td>${esc(s.name)}</td><td><span class="tag ${s.hot ? 'hot' : 'cold'}">${s.hot ? 'heet' : 'koud'}</span></td><td class="num">${fmt(s.Q)}</td><td class="num">${fmt(s.Qabove)}</td><td class="num">${fmt(s.Qbelow)}</td></tr>`).join('');
+  $('currentCheck').innerHTML = pt.pinch !== null ? `<div class="status-info" style="margin-top:0.75rem">Pinch bij ${pH.toFixed(1)} °C (hete stromen) en ${pC.toFixed(1)} °C (koude stromen). Boven de pinch is het proces een warmte<i>vrager</i>, onder de pinch een warmte<i>bron</i>.</div>` : '';
+  draw();
+}
+
+function runSweep() {
+  const lo = Math.max(0.5, +$('sw1').value || 2), hi = Math.max(lo + 1, +$('sw2').value || 40);
+  const step = (hi - lo) <= 20 ? 0.5 : 1;
+  lastSweep = Pinch.sweep(streamsKW(), opts(+state.dTmin), lo, hi, step);
+  const b = lastSweep.best;
+  $('btnTakeOpt').disabled = !b;
+  const edge = b && (b.dTmin <= lo + 1e-9 || b.dTmin >= hi - 1e-9) ? ' <b>Let op:</b> het optimum ligt op de rand van het gekozen bereik; verruim het bereik of controleer de kostenparameters.' : '';
+  $('optMsg').innerHTML = b ? `<div class="status-ok">Optimum bij &Delta;T<sub>min</sub> &asymp; ${b.dTmin} K: verwarming ${fmt(b.QH)} kW, oppervlak ${fmt(b.A)} m², ${b.units} wisselaars, totaal ${fmt(b.total / 1000)} k€/jaar. Het minimum is meestal vlak: kies binnen &plusmn;20 % de waarde die praktisch past (bij platenwisselaars voor vloeistoffen vaak 3&ndash;10 K).${edge}</div>` : '<div class="status-warn">Geen haalbaar optimum in dit bereik (controleer de utilitytemperaturen).</div>';
+  draw();
+}
+function takeOptimum() { if (!lastSweep?.best) return; state.dTmin = lastSweep.best.dTmin; $('dTmin').value = state.dTmin; document.querySelectorAll('[data-k=dtc]').forEach(x => x.placeholder = state.dTmin / 2); run(); draw(); }
+
+// ---------- grafieken ----------
+function draw() {
+  if (!last) return;
+  const cc = ThemeManager.getChartColors();
+  const ax = t => ({ title: { display: true, text: t, color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } });
+  const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); };
+  const base = (xt, yt) => ({ responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+    plugins: { legend: { labels: { color: cc.text } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(1)} °C bij ${c.parsed.x.toFixed(0)} kW` } } },
+    scales: { x: { type: 'linear', min: 0, ...ax(xt) }, y: { type: 'linear', ...ax(yt) } } });
+  const a = last, pt = a.pt, dT = a.dTmin;
+  const vis = id => $(id).closest('.tab-content').classList.contains('active');
+  if (vis('chCC')) {
+    const ds = [
+      { label: 'Hete samengestelde curve', data: a.hc.map(p => ({ x: p.H, y: p.T })), borderColor: '#ef4444', backgroundColor: '#ef4444', showLine: true, pointRadius: 2, borderWidth: 2.5 },
+      { label: 'Koude samengestelde curve', data: a.cc.map(p => ({ x: p.H, y: p.T })), borderColor: '#38bdf8', backgroundColor: '#38bdf8', showLine: true, pointRadius: 2, borderWidth: 2.5 }
+    ];
+    if (pt.pinch !== null) {
+      const Hp = interpH(a.hc, pt.pinch + dT / 2);
+      ds.push({ label: 'Pinch', data: [{ x: Hp, y: pt.pinch + dT / 2 }, { x: Hp, y: pt.pinch - dT / 2 }], borderColor: '#e67e22', borderDash: [5, 4], showLine: true, pointRadius: 4, pointBackgroundColor: '#e67e22', borderWidth: 2 });
+    }
+    mk('chCC', { type: 'scatter', data: { datasets: ds }, options: base('Enthalpie (kW)', 'Temperatuur (°C)') });
+  }
+  if (vis('chGCC')) {
+    const ds = [{ label: 'Grand composite curve', data: a.gcc.map(p => ({ x: p.H, y: p.T })), borderColor: '#a855f7', backgroundColor: '#a855f7', showLine: true, pointRadius: 2, borderWidth: 2.5 }];
+    const col = { hot: ['#ef4444', '#f97316'], cold: ['#38bdf8', '#22d3ee'] };
+    let i = 0;
+    a.alloc.hot.slice().sort((x, y) => y.T - x.T).forEach(u => { const S = u.T - dT / 2; ds.push({ label: `${u.name} (${fmt(u.Q)} kW)`, data: [{ x: 0, y: S }, { x: Math.max(u.Q, 0), y: S }], borderColor: col.hot[i++ % 2], borderWidth: 3, showLine: true, pointRadius: 0 }); });
+    i = 0;
+    a.alloc.cold.forEach(u => { const S = u.T + dT / 2; ds.push({ label: `${u.name} (${fmt(u.Q)} kW)`, data: [{ x: 0, y: S }, { x: Math.max(u.Q, 0), y: S }], borderColor: col.cold[i++ % 2], borderWidth: 3, showLine: true, pointRadius: 0 }); });
+    mk('chGCC', { type: 'scatter', data: { datasets: ds }, options: base('Netto warmtestroom (kW)', 'Verschoven temperatuur T* (°C)') });
+  }
+  if (vis('chOpt') && lastSweep) {
+    const r = lastSweep.rows.filter(x => isFinite(x.total));
+    const o = base('ΔTmin (K)', 'k€/jaar'); o.scales.x.min = undefined; o.plugins.tooltip.callbacks.label = c => `${c.dataset.label}: ${c.parsed.y.toFixed(1)} bij ΔTmin ${c.parsed.x} K`;
+    o.scales.y.min = 0;
+    mk('chOpt', { type: 'scatter', data: { datasets: [
+      { label: 'Energie', data: r.map(x => ({ x: x.dTmin, y: x.eCost / 1000 })), borderColor: '#ef4444', showLine: true, pointRadius: 0, borderWidth: 2 },
+      { label: 'Kapitaallasten', data: r.map(x => ({ x: x.dTmin, y: x.capAnn / 1000 })), borderColor: '#38bdf8', showLine: true, pointRadius: 0, borderWidth: 2 },
+      { label: 'Totaal', data: r.map(x => ({ x: x.dTmin, y: x.total / 1000 })), borderColor: '#22c55e', showLine: true, pointRadius: 0, borderWidth: 3 },
+      ...(lastSweep.best ? [{ label: 'Optimum', data: [{ x: lastSweep.best.dTmin, y: lastSweep.best.total / 1000 }], backgroundColor: '#e67e22', pointRadius: 7 }] : []),
+      { label: 'Huidige ΔTmin', data: [{ x: a.dTmin, y: a.total / 1000 }], backgroundColor: '#fff', borderColor: '#e67e22', borderWidth: 2, pointRadius: 6, pointStyle: 'rectRot' }
+    ] }, options: o });
+    const o2 = base('ΔTmin (K)', 'Minimale verwarming (kW)'); o2.scales.x.min = undefined; o2.scales.y.min = 0;
+    o2.scales.y2 = { position: 'right', min: 0, ...ax('Oppervlak (m²)'), grid: { drawOnChartArea: false } };
+    o2.plugins.tooltip.callbacks.label = c => `${c.dataset.label}: ${c.parsed.y.toFixed(0)} bij ΔTmin ${c.parsed.x} K`;
+    mk('chOpt2', { type: 'scatter', data: { datasets: [
+      { label: 'Minimale verwarming (kW)', data: r.map(x => ({ x: x.dTmin, y: x.QH })), borderColor: '#ef4444', showLine: true, pointRadius: 0, borderWidth: 2 },
+      { label: 'Oppervlak (m²)', data: r.map(x => ({ x: x.dTmin, y: x.A })), borderColor: '#a855f7', showLine: true, pointRadius: 0, borderWidth: 2, yAxisID: 'y2' }
+    ] }, options: o2 });
+  }
+  if ($('tab-grid').classList.contains('active')) drawGrid();
+}
+function interpH(curve, T) {
+  for (let i = 0; i < curve.length - 1; i++) { const p = curve[i], q = curve[i + 1]; if (T >= p.T && T <= q.T) return q.T === p.T ? p.H : p.H + (q.H - p.H) * (T - p.T) / (q.T - p.T); }
+  return T < curve[0].T ? curve[0].H : curve[curve.length - 1].H;
+}
+function drawGrid() {
+  const a = last, ps = Pinch.gridSplit(a.ps, a.pt.pinch);
+  if (!ps.length) { $('gridSvg').innerHTML = ''; return; }
+  const cc = ThemeManager.getChartColors();
+  const hot = ps.filter(s => s.hot), cold = ps.filter(s => !s.hot);
+  const rows = hot.concat(cold);
+  const W = Math.max(760, $('gridSvg').clientWidth || 900), L = 230, R = 30, rowH = 34, top = 34, H = top + rows.length * rowH + 30;
+  const Tmax = Math.max(...ps.map(s => s.Shi)), Tmin = Math.min(...ps.map(s => s.Slo));
+  const x = T => L + (Tmax - T) / (Tmax - Tmin || 1) * (W - L - R);
+  let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  svg += `<text x="${L}" y="18" fill="${cc.text}" font-size="11">T* = ${Tmax.toFixed(0)} °C</text><text x="${W - R}" y="18" fill="${cc.text}" font-size="11" text-anchor="end">${Tmin.toFixed(0)} °C</text>`;
+  if (a.pt.pinch !== null) {
+    const xp = x(a.pt.pinch);
+    svg += `<line x1="${xp}" y1="24" x2="${xp}" y2="${H - 20}" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4"/><text x="${xp}" y="${H - 6}" fill="#e67e22" font-size="11" text-anchor="middle" font-weight="700">pinch ${(a.pt.pinch + a.dTmin / 2).toFixed(1)} / ${(a.pt.pinch - a.dTmin / 2).toFixed(1)} °C</text>`;
+  }
+  rows.forEach((s, i) => {
+    const y = top + i * rowH + rowH / 2, col = s.hot ? '#ef4444' : '#38bdf8';
+    const x1 = s.hot ? x(s.Shi) : x(s.Slo), x2 = s.hot ? x(s.Slo) : x(s.Shi);
+    const dir = s.hot ? 1 : -1;
+    svg += `<text x="8" y="${y + 4}" fill="${cc.text}" font-size="12">${esc(s.name).slice(0, 30)}</text>`;
+    svg += `<line x1="${x1}" y1="${y}" x2="${x2 - dir * 8}" y2="${y}" stroke="${col}" stroke-width="3"/>`;
+    svg += `<path d="M ${x2} ${y} l ${-dir * 10} -5 l 0 10 z" fill="${col}"/>`;
+    svg += `<text x="${Math.min(x1, x2)}" y="${y - 6}" fill="${cc.text}" font-size="10">${s.Ts} &rarr; ${s.Tt} °C · CP ${+s.CP.toFixed(2)} kW/K</text>`;
+    const lab = a.pt.pinch !== null ? `${fmt(s.Qabove)} | ${fmt(s.Qbelow)}` : fmt(s.Q);
+    svg += `<text x="${Math.max(x1, x2) + 4}" y="${y + 4}" fill="${col}" font-size="10" ${Math.max(x1, x2) > W - 90 ? `text-anchor="end" dx="-14" dy="-10"` : ''}>${lab}</text>`;
+  });
+  svg += '</svg>';
+  $('gridSvg').innerHTML = svg;
+}
+
+// ---------- CSV ----------
+function exportCSV() {
+  const lines = ['naam;T_begin;T_eind;CP_kW_per_K;h_W_per_m2K;dT_bijdrage'];
+  state.streams.forEach(s => lines.push([String(s.name).replace(/;/g, ','), s.Ts, s.Tt, s.CP, s.h, s.dtc ?? ''].join(';')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })); a.download = 'pinch_stromen.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+function importCSV(inp) {
+  const f = inp.files[0]; if (!f) return;
+  f.text().then(txt => {
+    const lines = txt.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());
+    const sep = lines[0].includes(';') ? ';' : ',';
+    const out = [];
+    lines.forEach(l => {
+      const c = l.split(sep).map(x => x.trim());
+      const n = k => parseFloat((c[k] || '').replace(',', '.'));
+      if (!isFinite(n(1)) || !isFinite(n(2)) || !isFinite(n(3))) return;   // kopregel of onvolledig
+      out.push({ name: c[0] || 'Stroom', Ts: n(1), Tt: n(2), CP: n(3), h: isFinite(n(4)) ? n(4) : 2000, dtc: isFinite(n(5)) ? n(5) : '' });
+    });
+    if (!out.length) { alert('Geen geldige regels gevonden (naam; T_begin; T_eind; CP; h; ΔT-bijdrage).'); return; }
+    state.streams = out; renderEditor(); run(); inp.value = '';
+  });
+}
+
+// ---------- projectlaag ----------
+window.PS_STATE = {
+  storageKey: STORE,
+  get: () => state,
+  set: s => { if (!s || !Array.isArray(s.streams)) return; state = s; state.cost = { ...COST_DEFAULT, ...(state.cost || {}) }; syncInputs(); renderEditor(); renderUtil(); save(); run(); }
+};
+// ---------- start ----------
+(function init() {
+  try { state = JSON.parse(localStorage.getItem(STORE)); } catch (e) { state = null; }
+  if (!state || !Array.isArray(state.streams) || !state.util) state = fromPreset('dairy');
+  state.cost = { ...COST_DEFAULT, ...(state.cost || {}) };
+  syncInputs(); renderEditor(); renderUtil(); run();
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('resize', () => { if ($('tab-grid').classList.contains('active')) drawGrid(); });
+})();
+</script>
+</body>
+</html>

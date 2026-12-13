@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Food Processing Database Explorer</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: var(--accent);
+  --primary-light: var(--accent);
+  --accent: #e67e22;
+  --success: #27ae60;
+  --danger: #e74c3c;
+  --warning: #f39c12;
+  --bg: #f0f4f8;
+  --card: #ffffff;
+  --text: #2c3e50;
+  --muted: #7f8c8d;
+  --border: #dce1e6;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { transition: background 0.3s, color 0.3s; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5; }
+.header { background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%); color:white; padding:18px 24px; }
+.header h1 { font-size:1.5rem; }
+.header p { font-size:0.85rem; opacity:0.85; margin-top:4px; }
+.container { max-width:1400px; margin:0 auto; padding:16px; }
+
+/* Tabs */
+.tab-bar { display:flex; gap:4px; margin-bottom:16px; flex-wrap:wrap; background:var(--card); padding:6px; border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+.tab-btn { padding:9px 16px; border:none; background:transparent; border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--muted); transition:all 0.15s; white-space:nowrap; }
+.tab-btn:hover { background:var(--bg); color:var(--text); }
+.tab-btn.active { background:var(--primary); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* Cards */
+.card { background:var(--card); border-radius:10px; padding:18px; margin-bottom:14px; box-shadow:0 1px 4px rgba(0,0,0,0.06); border:1px solid var(--border); }
+.card h3 { font-size:1rem; color:var(--primary); margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:6px; }
+.card h4 { font-size:0.9rem; color:var(--text); margin:12px 0 8px 0; }
+
+/* Layout */
+.layout { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.layout-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+@media (max-width:1000px) { .layout,.layout-3 { grid-template-columns:1fr; } }
+
+/* Forms */
+.form-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:10px; }
+.form-group { display:flex; flex-direction:column; gap:3px; }
+.form-group label { font-size:0.78rem; font-weight:600; color:var(--muted); text-transform:uppercase; }
+.form-group input,.form-group select { padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:0.88rem; background:white; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--primary-light); box-shadow:0 0 0 2px rgba(41,128,185,0.15); }
+
+/* Buttons */
+.btn { padding:10px 18px; border:none; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.88rem; transition:all 0.15s; }
+.btn-primary { background:linear-gradient(135deg,var(--accent),#d35400); color:white; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 3px 8px rgba(230,126,34,0.3); }
+.btn-secondary { background:var(--bg); color:var(--text); border:1px solid var(--border); font-size:0.8rem; padding:6px 14px; }
+.btn-secondary:hover { background:#e4e8ec; }
+.btn-success { background:var(--success); color:white; font-size:0.8rem; padding:6px 14px; }
+.btn-sm { font-size:0.78rem; padding:5px 12px; }
+
+/* Result boxes */
+.result-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+.result-box { background:linear-gradient(135deg,#f8f9fa,#eef2f7); border-radius:8px; padding:12px; text-align:center; border:1px solid var(--border); }
+.result-box .lbl { font-size:0.7rem; text-transform:uppercase; color:var(--muted); font-weight:600; }
+.result-box .val { font-size:1.3rem; font-weight:800; color:var(--primary); margin:4px 0; }
+.result-box .unit { font-size:0.72rem; color:var(--muted); }
+.result-box.highlight { border-color:var(--accent); background:linear-gradient(135deg,#fef5e7,#fdebd0); }
+.result-box.highlight .val { color:var(--accent); }
+.result-box.success { border-color:var(--success); background:linear-gradient(135deg,#eafaf1,#d5f5e3); }
+.result-box.success .val { color:var(--success); }
+.result-box.warning { border-color:var(--warning); background:linear-gradient(135deg,#fef9e7,#fdebd0); }
+.result-box.warning .val { color:var(--warning); }
+
+/* Data table */
+.data-table-wrap { overflow-x:auto; max-height:500px; overflow-y:auto; }
+.data-table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+.data-table th { background:var(--primary); color:white; padding:8px 6px; text-align:left; font-weight:600; font-size:0.72rem; text-transform:uppercase; position:sticky; top:0; z-index:1; }
+.data-table td { padding:6px; border-bottom:1px solid var(--border); }
+.data-table tr:hover { background: var(--input-bg); }
+.data-table tr.selected { background:#eaf2f8; }
+.data-table tr { cursor:pointer; }
+
+/* Chart */
+.chart-container { position:relative; width:100%; height:320px; }
+.chart-container.tall { height:400px; }
+
+/* Info box */
+.info-box { background:#eaf2f8; border-left:4px solid var(--primary-light); padding:10px 14px; border-radius:0 6px 6px 0; font-size:0.82rem; margin-bottom:12px; }
+.warn-box { background:#fef9e7; border-left:4px solid var(--warning); padding:10px 14px; border-radius:0 6px 6px 0; font-size:0.82rem; margin-bottom:12px; }
+.success-box { background:#eafaf1; border-left:4px solid var(--success); padding:10px 14px; border-radius:0 6px 6px 0; font-size:0.82rem; margin-bottom:12px; }
+
+/* Composition bar */
+.comp-bar { display:flex; height:28px; border-radius:6px; overflow:hidden; margin:10px 0; font-size:0.7rem; font-weight:700; color:white; }
+.comp-bar .seg { display:flex; align-items:center; justify-content:center; transition:width 0.3s; min-width:0; }
+.comp-bar .water { background:#3498db; }
+.comp-bar .fat { background:#f1c40f; color: var(--text-primary); }
+.comp-bar .protein { background:#e74c3c; }
+.comp-bar .carb { background:#2ecc71; }
+.comp-bar .ash { background:#95a5a6; }
+
+/* Search */
+.search-row { display:flex; gap:8px; margin-bottom:10px; align-items:center; }
+.search-row input { flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:6px; font-size:0.88rem; }
+.search-row input:focus { outline:none; border-color:var(--primary-light); }
+.filter-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:10px; }
+
+/* Stats bar */
+.stats-bar { display:flex; gap:16px; font-size:0.8rem; color:var(--muted); margin-bottom:10px; }
+.stats-bar strong { color:var(--primary); }
+
+/* Preset buttons */
+.preset-bar { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.preset-btn { padding:4px 10px; border:1px solid var(--border); border-radius:16px; background:white; cursor:pointer; font-size:0.75rem; transition:all 0.15s; }
+.preset-btn:hover { border-color:var(--primary-light); background:#eaf2f8; }
+
+/* Export bar */
+.export-bar { display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
+
+/* Record detail */
+.detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+.detail-item { padding:8px 12px; background:var(--bg); border-radius:6px; }
+.detail-item .dlbl { font-size:0.7rem; text-transform:uppercase; color:var(--muted); font-weight:600; }
+.detail-item .dval { font-size:0.92rem; font-weight:600; color:var(--text); margin-top:2px; }
+
+.footer { text-align:center; padding:20px; font-size:0.75rem; color:var(--muted); margin-top:20px; }
+
+    /* Thema: zie assets/ps.css (geladen door theme.js) */
+</style>
+</head>
+<body>
+
+<header class="header" style="background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.3s, border-color 0.3s;">
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <h1 style="font-size: 1.3rem; font-weight: 700; color: var(--accent);">Food Processing Database</h1>
+    <span style="font-size: 0.8rem; color: var(--text-secondary);">The Processing Suite</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <button id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; transition: background 0.2s;">&#127769;</button>
+    <a href="index.html" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; text-decoration: none; font-size: 0.85rem; transition: background 0.2s; display: flex; align-items: center; gap: 0.5rem;">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="container">
+
+<!-- Tab bar -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('database')">Database Explorer</button>
+  <button class="tab-btn" onclick="switchTab('thermal')">Thermische Predictie</button>
+  <button class="tab-btn" onclick="switchTab('uvalue')">U-Waarde Predictie</button>
+  <button class="tab-btn" onclick="switchTab('viz')">Visualisatie</button>
+  <button class="tab-btn" onclick="switchTab('compare')">Vergelijking</button>
+</div>
+
+<!-- ==================== TAB 1: DATABASE EXPLORER ==================== -->
+<div id="tab-database" class="tab-content active">
+
+  <div class="card">
+    <h3>Database Selectie &amp; Zoeken</h3>
+    <div class="form-row">
+      <div class="form-group" style="min-width:220px;">
+        <label>Database</label>
+        <select id="dbSelect" onchange="switchDatabase()">
+          <option value="thermal">Thermische Eigenschappen Voedsel</option>
+          <option value="heat_transfer">Warmteoverdrachtscoefficienten</option>
+          <option value="packaging">Verpakkingsdimensies</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex:2;">
+        <label>Zoeken</label>
+        <input type="text" id="globalSearch" placeholder="Zoek in alle velden..." oninput="filterData()">
+      </div>
+    </div>
+    <div id="filterSection" class="filter-row"></div>
+    <div class="stats-bar">
+      <span>Totaal: <strong id="totalRecords">0</strong></span>
+      <span>Gefilterd: <strong id="filteredRecords">0</strong></span>
+      <span>Categorieen: <strong id="categoryCount">0</strong></span>
+      <span style="margin-left:auto;"><button class="btn-secondary btn-sm" onclick="resetFilters()">Reset Filters</button></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Database Records</h3>
+    <div class="data-table-wrap">
+      <table class="data-table" id="dataTable">
+        <thead id="tableHeader"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="export-bar">
+      <button class="btn-success btn-sm" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card" id="recordDetailCard" style="display:none;">
+    <h3>Record Details</h3>
+    <div class="detail-grid" id="recordDetails"></div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: THERMAL PREDICTION ==================== -->
+<div id="tab-thermal" class="tab-content">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h3>Thermische Eigenschappen Predictie</h3>
+        <div class="info-box">
+          <strong>Choi &amp; Okos Correlaties (1986)</strong> — Compositie-gebaseerde voorspelling van thermische eigenschappen op basis van gevalideerde correlaties.
+        </div>
+
+        <h4>Voedselcompositie</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Productnaam (voor het project)</label>
+            <input type="text" id="fpName" value="" placeholder="bijv. Volle melk">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Water (%)</label>
+            <input type="number" id="waterContent" value="70" min="0" max="100" step="0.1" oninput="updateCompBar()">
+          </div>
+          <div class="form-group">
+            <label>Vet (%)</label>
+            <input type="number" id="fatContent" value="5" min="0" max="100" step="0.1" oninput="updateCompBar()">
+          </div>
+          <div class="form-group">
+            <label>Eiwit (%)</label>
+            <input type="number" id="proteinContent" value="15" min="0" max="100" step="0.1" oninput="updateCompBar()">
+          </div>
+          <div class="form-group">
+            <label>Koolhydraten (%)</label>
+            <input type="number" id="carbContent" value="8" min="0" max="100" step="0.1" oninput="updateCompBar()">
+          </div>
+          <div class="form-group">
+            <label>As (%)</label>
+            <input type="number" id="ashContent" value="2" min="0" max="100" step="0.1" oninput="updateCompBar()">
+          </div>
+        </div>
+
+        <div class="comp-bar" id="compBar">
+          <div class="seg water" style="width:70%">70%</div>
+          <div class="seg fat" style="width:5%">5%</div>
+          <div class="seg protein" style="width:15%">15%</div>
+          <div class="seg carb" style="width:8%">8%</div>
+          <div class="seg ash" style="width:2%">2%</div>
+        </div>
+        <div id="compValidation" class="warn-box" style="display:none;">
+          Totale compositie = <strong id="totalComp">100</strong>%. Moet 100% zijn.
+        </div>
+
+        <h4>Temperatuur</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Temperatuur (°C)</label>
+            <input type="number" id="predTemp" value="20" min="-50" max="200" step="0.1">
+          </div>
+        </div>
+
+        <h4>Presets</h4>
+        <div class="preset-bar">
+          <button class="preset-btn" onclick="setThermalPreset(87,0.1,0.4,11.8,0.2,20)">Appelsap</button>
+          <button class="preset-btn" onclick="setThermalPreset(87.5,3.7,3.3,4.8,0.7,20)">Melk (vol)</button>
+          <button class="preset-btn" onclick="setThermalPreset(90.8,0.2,3.4,4.9,0.7,20)">Melk (mager)</button>
+          <button class="preset-btn" onclick="setThermalPreset(75,0.3,1.1,22.8,0.8,20)">Banaan</button>
+          <button class="preset-btn" onclick="setThermalPreset(62,25,13,0,0,20)">Kaas</button>
+          <button class="preset-btn" onclick="setThermalPreset(73,15,12,0,0,20)">Rundvlees</button>
+          <button class="preset-btn" onclick="setThermalPreset(94,0.1,0.9,4.6,0.4,20)">Tomaat</button>
+          <button class="preset-btn" onclick="setThermalPreset(12,0.5,10.5,75,2,20)">Tarwemeel</button>
+        </div>
+
+        <button class="btn btn-primary" onclick="predictThermal()" style="width:100%;">Bereken Thermische Eigenschappen</button>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="thermalResultCard" style="display:none;">
+        <h3>Predictieresultaten</h3>
+        <div class="result-grid" id="thermalResults"></div>
+        <h4>Eigenschappen vs. Temperatuur</h4>
+        <div class="chart-container" id="thermalChartWrap"><canvas id="thermalChart"></canvas></div>
+      </div>
+      <div class="card" id="thermalCompChart" style="display:none;">
+        <h3>Compositie</h3>
+        <div class="chart-container"><canvas id="pieChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 3: U-VALUE PREDICTION ==================== -->
+<div id="tab-uvalue" class="tab-content">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h3>U-Waarde Predictie Model</h3>
+        <div class="info-box">
+          <strong>Nusselt-correlaties + Fouling</strong> — Berekent de overall warmteoverdrachtscoefficient op basis van stromingsparameters en apparaattype.
+        </div>
+
+        <h4>Apparaattype</h4>
+        <div class="form-row">
+          <div class="form-group" style="min-width:250px;">
+            <label>Equipment Type</label>
+            <select id="equipType">
+              <option value="plate_hx">Platenwarmtewisselaar</option>
+              <option value="tubular_hx">Buizenwarmtewisselaar</option>
+              <option value="shell_tube">Shell &amp; Tube</option>
+              <option value="scraped_surface">Scraped Surface</option>
+              <option value="steam_retort">Stoomretort</option>
+              <option value="water_spray_retort">Watersproeretort</option>
+              <option value="jacketed_kettle">Dubbelwandige Ketel</option>
+            </select>
+          </div>
+        </div>
+
+        <h4>Procesparameters</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Stroomsnelheid (m/s)</label>
+            <input type="number" id="uFlowRate" value="1.0" min="0.01" max="10" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Temperatuur (°C)</label>
+            <input type="number" id="uTemp" value="80" min="0" max="200" step="1">
+          </div>
+          <div class="form-group">
+            <label>Karak. lengte (m)</label>
+            <input type="number" id="uCharLen" value="0.05" min="0.001" max="1" step="0.001">
+          </div>
+        </div>
+
+        <h4>Vloeistofeigenschappen</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Viscositeit (Pa·s)</label>
+            <input type="number" id="uVisc" value="0.001" min="0.0001" max="10" step="0.0001">
+          </div>
+          <div class="form-group">
+            <label>Geleidbaarheid (W/m·K)</label>
+            <input type="number" id="uCond" value="0.6" min="0.01" max="2" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Dichtheid (kg/m³)</label>
+            <input type="number" id="uDens" value="1000" min="500" max="2000" step="1">
+          </div>
+          <div class="form-group">
+            <label>Soortelijke warmte (J/kg·K)</label>
+            <input type="number" id="uCp" value="4000" min="1000" max="5000" step="10">
+          </div>
+          <div class="form-group">
+            <label>Druk (bar)</label>
+            <input type="number" id="uPressure" value="2" min="1" max="20" step="0.1">
+          </div>
+        </div>
+
+        <h4>Presets</h4>
+        <div class="preset-bar">
+          <button class="preset-btn" onclick="setUPreset(0.001,0.6,998,4182)">Water (20°C)</button>
+          <button class="preset-btn" onclick="setUPreset(0.00035,0.67,972,4195)">Water (80°C)</button>
+          <button class="preset-btn" onclick="setUPreset(0.0021,0.55,1032,3900)">Melk (20°C)</button>
+          <button class="preset-btn" onclick="setUPreset(0.0008,0.45,1040,3800)">Vruchtensap</button>
+        </div>
+
+        <button class="btn btn-primary" onclick="predictUValue()" style="width:100%;">Bereken U-Waarde</button>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="uResultCard" style="display:none;">
+        <h3>U-Waarde Resultaten</h3>
+        <div class="result-grid" id="uResults"></div>
+        <div id="uInsights"></div>
+        <h4>Clean vs. Fouled U-Waarde</h4>
+        <div class="chart-container"><canvas id="uBarChart"></canvas></div>
+      </div>
+      <div class="card" id="uSweepCard" style="display:none;">
+        <h3>U-Waarde vs. Stroomsnelheid</h3>
+        <div class="chart-container"><canvas id="uSweepChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: VISUALIZATION ==================== -->
+<div id="tab-viz" class="tab-content">
+  <div class="card">
+    <h3>Data Visualisatie</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>X-as</label>
+        <select id="vizX" onchange="updateViz()"></select>
+      </div>
+      <div class="form-group">
+        <label>Y-as</label>
+        <select id="vizY" onchange="updateViz()"></select>
+      </div>
+      <div class="form-group">
+        <label>Kleur op</label>
+        <select id="vizColor" onchange="updateViz()"></select>
+      </div>
+      <div class="form-group">
+        <label>Grafiektype</label>
+        <select id="vizType" onchange="updateViz()">
+          <option value="scatter">Scatter Plot</option>
+          <option value="bar">Staafdiagram</option>
+          <option value="box">Box Plot</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="chart-container tall"><canvas id="mainVizChart"></canvas></div>
+  </div>
+  <div class="layout">
+    <div class="card">
+      <h3>Verdeling</h3>
+      <div class="chart-container"><canvas id="distChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Correlatie Matrix</h3>
+      <div class="chart-container"><canvas id="corrChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 5: COMPARISON ==================== -->
+<div id="tab-compare" class="tab-content">
+  <div class="card">
+    <h3>Product Vergelijking</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Product 1</label>
+        <select id="cmpProd1" onchange="updateComparison()"></select>
+      </div>
+      <div class="form-group">
+        <label>Product 2</label>
+        <select id="cmpProd2" onchange="updateComparison()"></select>
+      </div>
+      <div class="form-group">
+        <label>Product 3 (optioneel)</label>
+        <select id="cmpProd3" onchange="updateComparison()"><option value="">— Geen —</option></select>
+      </div>
+    </div>
+  </div>
+  <div id="cmpResultCard" class="card" style="display:none;">
+    <h3>Vergelijkingsresultaten</h3>
+    <div class="data-table-wrap">
+      <table class="data-table" id="cmpTable">
+        <thead id="cmpHeader"></thead>
+        <tbody id="cmpBody"></tbody>
+      </table>
+    </div>
+    <h4 style="margin-top:14px;">Radar Vergelijking (genormaliseerd)</h4>
+    <div class="chart-container tall"><canvas id="radarChart"></canvas></div>
+  </div>
+</div>
+
+<div class="footer">
+  <strong>Food Processing Database Explorer</strong><br>
+  Food4Innovations Holding b.v. (Wageningen — The Netherlands), 2025<br>
+  Gebaseerd op: Choi &amp; Okos (1986), Engineering Toolbox, Wetenschappelijke Literatuur
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+let thermalData = [], heatTransferData = [], packagingData = [];
+let currentDB = 'thermal';
+let filteredData = [];
+let chartInstances = {};
+
+const CSV_FILES = {
+  thermal: 'data/food_thermal_properties_v2.csv',
+  heat_transfer: 'data/heat_transfer_coefficients.csv',
+  packaging: 'data/packaging_dimensions.csv'
+};
+
+const DB_CONFIG = {
+  thermal: {
+    name: 'Thermische Eigenschappen Voedsel',
+    displayCols: ['Product Name','Category','Thermal Conductivity (W/m·K)','Density (kg/m³)','Specific Heat (J/kg·K)','Water Content (%)','Temperature (°C)'],
+    filterCols: ['Category'],
+    numericCols: ['Thermal Conductivity (W/m·K)','Density (kg/m³)','Specific Heat (J/kg·K)','Water Content (%)','Fat Content (%)','Protein Content (%)','Carbohydrate Content (%)','Ash Content (%)','Temperature (°C)'],
+    nameCol: 'Product Name'
+  },
+  heat_transfer: {
+    name: 'Warmteoverdrachtscoefficienten',
+    displayCols: ['Equipment Type','Application','Heat Transfer Medium','U-value (W/m²·K)','Temperature Range (°C)','Typical Products'],
+    filterCols: ['Equipment Type','Heat Transfer Medium'],
+    numericCols: ['U-value Min (W/m²·K)','U-value Max (W/m²·K)','U-value Avg (W/m²·K)','Flow Rate (m/s)','Pressure (bar)'],
+    nameCol: 'Equipment Type'
+  },
+  packaging: {
+    name: 'Verpakkingsdimensies',
+    displayCols: ['Package Type','Product Name','Shape','Volume (ml)','Material','A/V Ratio (m⁻¹)','Typical Applications'],
+    filterCols: ['Package Type','Material','Shape'],
+    numericCols: ['Diameter (mm)','Height (mm)','Length (mm)','Width (mm)','Thickness (mm)','Volume (ml)','Wall Thickness (mm)','Surface Area (cm²)','A/V Ratio (m⁻¹)'],
+    nameCol: 'Product Name'
+  }
+};
+
+// ============================================================
+// CSV LOADING
+// ============================================================
+async function loadCSV(filename) {
+  try {
+    const r = await fetch(filename);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return parseCSV(await r.text());
+  } catch(e) { console.error('Error loading ' + filename, e); return []; }
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = parseCSVLine(lines[0]);
+  const data = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = parseCSVLine(lines[i]);
+    if (vals.length === headers.length) {
+      const row = {};
+      headers.forEach((h, j) => {
+        const v = vals[j];
+        const n = parseFloat(v);
+        row[h] = (!isNaN(n) && v.trim() !== '') ? n : v;
+      });
+      data.push(row);
+    }
+  }
+  return data;
+}
+
+function parseCSVLine(line) {
+  const result = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') inQ = !inQ;
+    else if (c === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+    else cur += c;
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+// ============================================================
+// CHOI & OKOS CORRELATIONS (1986)
+// ============================================================
+function choiOkos(Xw, Xf, Xp, Xc, Xa, T) {
+  const xw=Xw/100, xf=Xf/100, xp=Xp/100, xc=Xc/100, xa=Xa/100;
+  // Thermal conductivity (W/m·K)
+  const k_w=0.57109+1.7625e-3*T-6.7036e-6*T*T;
+  const k_f=0.18071-2.7604e-4*T-1.7749e-7*T*T;
+  const k_p=0.17881+1.1958e-3*T-2.7178e-6*T*T;
+  const k_c=0.20141+1.3874e-3*T-4.3312e-6*T*T;
+  const k_a=0.32962+1.4011e-3*T-2.9069e-6*T*T;
+  // Specific heat (J/kg·K)
+  const cp_w=4176.2-0.0909*T+5.4731e-3*T*T;
+  const cp_f=1984.2+1.4733*T-4.8008e-3*T*T;
+  const cp_p=2008.2+1.2089*T-1.3129e-3*T*T;
+  const cp_c=1548.8+1.9625*T-5.9399e-3*T*T;
+  const cp_a=1092.6+1.8896*T-3.6817e-3*T*T;
+  const cp = xw*cp_w + xf*cp_f + xp*cp_p + xc*cp_c + xa*cp_a;
+  // Density (kg/m³) — harmonic mean
+  const rho_w=997.18+3.1439e-3*T-3.7574e-3*T*T;
+  const rho_f=925.59-0.41757*T;
+  const rho_p=1329.9-0.5184*T;
+  const rho_c=1599.1-0.31046*T;
+  const rho_a=2423.8-0.28063*T;
+  const vsum = xw/rho_w + xf/rho_f + xp/rho_p + xc/rho_c + xa/rho_a;
+  const rho = 1/vsum;
+  // Choi & Okos (1986): k gewogen met volumefracties x_i·ρ/ρ_i
+  const k = (xw/rho_w*k_w + xf/rho_f*k_f + xp/rho_p*k_p + xc/rho_c*k_c + xa/rho_a*k_a) / vsum;
+  const alpha = k/(rho*cp);
+  return {
+    k: Math.max(0.1, k),
+    cp: Math.max(1000, cp),
+    rho: Math.max(500, rho),
+    alpha: alpha
+  };
+}
+
+// ============================================================
+// U-VALUE PREDICTION
+// ============================================================
+function calcUValue(eqType, v, T, Lc, mu, k, rho, cp, P) {
+  const Re = (rho*v*Lc)/mu;
+  const Pr = (mu*cp)/k;
+  let Nu;
+  if (Re > 2300) {
+    Nu = 0.023 * Math.pow(Re, 0.8) * Math.pow(Pr, 0.4);
+  } else {
+    Nu = 3.66;
+  }
+  const mult = {plate_hx:1.5, tubular_hx:1.0, steam_retort:0.8, water_spray_retort:0.9, scraped_surface:1.2, jacketed_kettle:0.7, shell_tube:0.9};
+  Nu *= (mult[eqType] || 1.0);
+  const h = (Nu*k)/Lc;
+  // Servicezijde (typische filmcoëfficiënt van het verwarmings-/koelmedium) en wanddikte RVS per apparaattype.
+  // (Eerder ontbrak de servicezijde en was de wand altijd 3 mm: U te hoog, vooral bij platen.)
+  const hServ = {plate_hx:6000, tubular_hx:4000, steam_retort:10000, water_spray_retort:3000, scraped_surface:5000, jacketed_kettle:4000, shell_tube:4000}[eqType] || 4000;
+  const wall = {plate_hx:0.0006, tubular_hx:0.0015, steam_retort:0.0003, water_spray_retort:0.0003, scraped_surface:0.004, jacketed_kettle:0.004, shell_tube:0.0015}[eqType] || 0.0015;
+  const Rw = wall/16;   // RVS, λ ≈ 16 W/m·K
+  const Rf_map = {plate_hx:0.0001, tubular_hx:0.0002, steam_retort:0.0003, water_spray_retort:0.0002, scraped_surface:0.0001, jacketed_kettle:0.0003, shell_tube:0.0002};
+  const Rf = Rf_map[eqType] || 0.0002;
+  const U_clean = 1/(1/h + Rw + 1/hServ);
+  const U_fouled = 1/(1/h + Rw + Rf + 1/hServ);
+  return { Re, Pr, Nu, h, hServ, wall, U_clean, U_fouled, regime: Re>2300?'Turbulent':'Laminair' };
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  window.event?.target?.closest?.('button')?.classList.add('active');
+  if (id === 'viz') { updateVizOptions(); setTimeout(updateViz, 100); }
+  if (id === 'compare') updateCompareOptions();
+}
+
+// ============================================================
+// DATABASE SWITCHING & FILTERING
+// ============================================================
+function getCurrentData() {
+  if (currentDB==='thermal') return thermalData;
+  if (currentDB==='heat_transfer') return heatTransferData;
+  return packagingData;
+}
+
+function switchDatabase() {
+  currentDB = document.getElementById('dbSelect').value;
+  buildFilters();
+  filterData();
+  updateVizOptions();
+  updateCompareOptions();
+}
+
+function buildFilters() {
+  const cfg = DB_CONFIG[currentDB];
+  const data = getCurrentData();
+  const sec = document.getElementById('filterSection');
+  sec.innerHTML = '';
+  cfg.filterCols.forEach(col => {
+    const vals = [...new Set(data.map(r => r[col]).filter(v => v !== undefined && v !== ''))].sort();
+    if (vals.length > 0 && vals.length < 50) {
+      const fg = document.createElement('div');
+      fg.className = 'form-group';
+      fg.innerHTML = '<label>' + col.split('(')[0].trim() + '</label><select onchange="filterData()"><option value="">Alle</option>' +
+        vals.map(v => '<option value="'+v+'">'+v+'</option>').join('') + '</select>';
+      fg.querySelector('select').dataset.col = col;
+      sec.appendChild(fg);
+    }
+  });
+}
+
+function filterData() {
+  const data = getCurrentData();
+  const search = document.getElementById('globalSearch').value.toLowerCase();
+  const filterSelects = document.querySelectorAll('#filterSection select');
+  const filters = {};
+  filterSelects.forEach(s => { if (s.value) filters[s.dataset.col] = s.value; });
+
+  filteredData = data.filter(row => {
+    // Search
+    if (search) {
+      const match = Object.values(row).some(v => String(v).toLowerCase().includes(search));
+      if (!match) return false;
+    }
+    // Filters
+    for (const [col, val] of Object.entries(filters)) {
+      if (String(row[col]) !== val) return false;
+    }
+    return true;
+  });
+
+  renderTable();
+  updateStats();
+}
+
+function renderTable() {
+  const cfg = DB_CONFIG[currentDB];
+  const cols = cfg.displayCols.filter(c => filteredData.length > 0 && filteredData[0].hasOwnProperty(c));
+  const thead = document.getElementById('tableHeader');
+  thead.innerHTML = '<tr>' + cols.map(c => '<th>'+c.split('(')[0].trim()+'</th>').join('') + '</tr>';
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = filteredData.map((row, i) =>
+    '<tr onclick="showDetail('+i+')">' + cols.map(c => {
+      const v = row[c];
+      return '<td>' + (typeof v === 'number' ? v.toFixed(v < 1 ? 4 : (v < 100 ? 2 : 0)) : (v || '—')) + '</td>';
+    }).join('') + '</tr>'
+  ).join('');
+}
+
+function showDetail(idx) {
+  const row = filteredData[idx];
+  if (!row) return;
+  document.querySelectorAll('#tableBody tr').forEach((tr, i) => tr.classList.toggle('selected', i===idx));
+  const card = document.getElementById('recordDetailCard');
+  card.style.display = 'block';
+  const div = document.getElementById('recordDetails');
+  div.innerHTML = Object.entries(row).map(([k, v]) =>
+    '<div class="detail-item"><div class="dlbl">'+k+'</div><div class="dval">'+(typeof v==='number'?v.toFixed(4):(v||'—'))+'</div></div>'
+  ).join('');
+}
+
+function updateStats() {
+  const data = getCurrentData();
+  const cfg = DB_CONFIG[currentDB];
+  document.getElementById('totalRecords').textContent = data.length;
+  document.getElementById('filteredRecords').textContent = filteredData.length;
+  const catCol = cfg.filterCols[0];
+  const cats = catCol ? new Set(data.map(r => r[catCol]).filter(v => v)) : new Set();
+  document.getElementById('categoryCount').textContent = cats.size;
+}
+
+function resetFilters() {
+  document.getElementById('globalSearch').value = '';
+  document.querySelectorAll('#filterSection select').forEach(s => s.value = '');
+  filterData();
+}
+
+// ============================================================
+// THERMAL PREDICTION
+// ============================================================
+function setThermalPreset(w, f, p, c, a, t) {
+  const b = window.event && window.event.target && window.event.target.closest && window.event.target.closest('.preset-btn');
+  if (b) document.getElementById('fpName').value = b.textContent.trim();
+  document.getElementById('waterContent').value = w;
+  document.getElementById('fatContent').value = f;
+  document.getElementById('proteinContent').value = p;
+  document.getElementById('carbContent').value = c;
+  document.getElementById('ashContent').value = a;
+  document.getElementById('predTemp').value = t;
+  updateCompBar();
+}
+
+function updateCompBar() {
+  const w = parseFloat(document.getElementById('waterContent').value)||0;
+  const f = parseFloat(document.getElementById('fatContent').value)||0;
+  const p = parseFloat(document.getElementById('proteinContent').value)||0;
+  const c = parseFloat(document.getElementById('carbContent').value)||0;
+  const a = parseFloat(document.getElementById('ashContent').value)||0;
+  const total = w+f+p+c+a;
+  document.getElementById('totalComp').textContent = total.toFixed(1);
+  document.getElementById('compValidation').style.display = Math.abs(total-100)>0.1 ? 'block' : 'none';
+  const bar = document.getElementById('compBar');
+  bar.innerHTML =
+    '<div class="seg water" style="width:'+w+'%">'+(w>5?w.toFixed(0)+'%':'')+'</div>'+
+    '<div class="seg fat" style="width:'+f+'%">'+(f>5?f.toFixed(0)+'%':'')+'</div>'+
+    '<div class="seg protein" style="width:'+p+'%">'+(p>5?p.toFixed(0)+'%':'')+'</div>'+
+    '<div class="seg carb" style="width:'+c+'%">'+(c>5?c.toFixed(0)+'%':'')+'</div>'+
+    '<div class="seg ash" style="width:'+a+'%">'+(a>5?a.toFixed(0)+'%':'')+'</div>';
+}
+
+function predictThermal() {
+  const w = parseFloat(document.getElementById('waterContent').value)||0;
+  const f = parseFloat(document.getElementById('fatContent').value)||0;
+  const p = parseFloat(document.getElementById('proteinContent').value)||0;
+  const c = parseFloat(document.getElementById('carbContent').value)||0;
+  const a = parseFloat(document.getElementById('ashContent').value)||0;
+  const T = parseFloat(document.getElementById('predTemp').value)||20;
+
+  const r = choiOkos(w, f, p, c, a, T);
+
+  document.getElementById('thermalResultCard').style.display = 'block';
+  // Koppeling met het project: eigenschappentabel 0–150 °C voor Warmtewisselaar, Drukval en Reologie
+  if (window.Project) {
+    const name = document.getElementById('fpName').value.trim() || `Product ${w}% water`;
+    const table = [];
+    for (let t = 0; t <= 150; t += 5) { const q = choiOkos(w, f, p, c, a, t); table.push({ T: t, rho: q.rho, cp: q.cp, k: q.k }); }
+    Project.publish('prod:' + name.toLowerCase(), { label: name, props: { name, T, comp: { water: w, fat: f, protein: p, carb: c, ash: a }, table } }, 'thermalResultCard');
+  }
+  document.getElementById('thermalCompChart').style.display = 'block';
+  document.getElementById('thermalResults').innerHTML =
+    rb('Geleidbaarheid', r.k.toFixed(4), 'W/m·K') +
+    rb('Soortelijke warmte', r.cp.toFixed(0), 'J/kg·K') +
+    rb('Dichtheid', r.rho.toFixed(1), 'kg/m³') +
+    rb('Therm. diffusiviteit', (r.alpha*1e7).toFixed(2), '×10⁻⁷ m²/s', 'highlight');
+
+  // Temperature sweep chart
+  const temps = []; const ks = []; const cps = []; const rhos = [];
+  for (let t = -20; t <= 150; t += 5) {
+    const res = choiOkos(w, f, p, c, a, t);
+    temps.push(t); ks.push(res.k); cps.push(res.cp); rhos.push(res.rho);
+  }
+  destroyChart('thermalChart');
+  chartInstances['thermalChart'] = new Chart(document.getElementById('thermalChart'), {
+    type: 'line',
+    data: {
+      labels: temps,
+      datasets: [
+        { label: 'k (W/m·K)', data: ks, borderColor: '#2980b9', backgroundColor: 'rgba(41,128,185,0.1)', yAxisID: 'y', tension: 0.3, pointRadius: 0 },
+        { label: 'cp/1000 (kJ/kg·K)', data: cps.map(v=>v/1000), borderColor: '#e74c3c', backgroundColor: 'rgba(231,76,60,0.1)', yAxisID: 'y', tension: 0.3, pointRadius: 0 },
+        { label: 'rho/1000 (g/cm³)', data: rhos.map(v=>v/1000), borderColor: '#27ae60', backgroundColor: 'rgba(39,174,96,0.1)', yAxisID: 'y', tension: 0.3, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { title: { display: true, text: 'Eigenschappen vs. Temperatuur' } },
+      scales: {
+        x: { title: { display: true, text: 'Temperatuur (°C)' } },
+        y: { title: { display: true, text: 'Waarde (genormaliseerd)' } }
+      },
+      interaction: { mode: 'index', intersect: false }
+    }
+  });
+
+  // Pie chart
+  destroyChart('pieChart');
+  chartInstances['pieChart'] = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Water','Vet','Eiwit','Koolhydraten','As'],
+      datasets: [{ data: [w,f,p,c,a], backgroundColor: ['#3498db','#f1c40f','#e74c3c','#2ecc71','#95a5a6'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Voedselcompositie' } } }
+  });
+}
+
+// ============================================================
+// U-VALUE PREDICTION
+// ============================================================
+function setUPreset(mu, k, rho, cp) {
+  document.getElementById('uVisc').value = mu;
+  document.getElementById('uCond').value = k;
+  document.getElementById('uDens').value = rho;
+  document.getElementById('uCp').value = cp;
+}
+
+function predictUValue() {
+  const eq = document.getElementById('equipType').value;
+  const v = parseFloat(document.getElementById('uFlowRate').value)||1;
+  const T = parseFloat(document.getElementById('uTemp').value)||80;
+  const Lc = parseFloat(document.getElementById('uCharLen').value)||0.05;
+  const mu = parseFloat(document.getElementById('uVisc').value)||0.001;
+  const k = parseFloat(document.getElementById('uCond').value)||0.6;
+  const rho = parseFloat(document.getElementById('uDens').value)||1000;
+  const cp = parseFloat(document.getElementById('uCp').value)||4000;
+  const P = parseFloat(document.getElementById('uPressure').value)||2;
+
+  const r = calcUValue(eq, v, T, Lc, mu, k, rho, cp, P);
+
+  document.getElementById('uResultCard').style.display = 'block';
+  document.getElementById('uSweepCard').style.display = 'block';
+
+  document.getElementById('uResults').innerHTML =
+    rb('U-clean', r.U_clean.toFixed(0), 'W/m²·K', 'success') +
+    rb('U-fouled', r.U_fouled.toFixed(0), 'W/m²·K', 'highlight') +
+    rb('h productzijde', r.h.toFixed(0), 'W/m²·K') +
+    rb('h servicezijde (typisch)', r.hServ.toFixed(0), 'W/m²·K') +
+    rb('Wand RVS', (r.wall*1000).toFixed(1), 'mm') +
+    rb('Reynolds', r.Re.toFixed(0), '—', r.regime==='Turbulent'?'success':'warning') +
+    rb('Prandtl', r.Pr.toFixed(1), '—') +
+    rb('Nusselt', r.Nu.toFixed(1), '—') +
+    rb('Regime', r.regime, '—', r.regime==='Turbulent'?'success':'warning');
+
+  // Insights
+  const foulingPct = ((r.U_clean - r.U_fouled)/r.U_clean*100);
+  let ins = '';
+  if (r.Re > 10000) ins += '<div class="success-box"><strong>Stromingsregime:</strong> Turbulent (Re='+r.Re.toFixed(0)+') — uitstekende warmteoverdracht.</div>';
+  else if (r.Re > 2300) ins += '<div class="info-box"><strong>Stromingsregime:</strong> Turbulent (Re='+r.Re.toFixed(0)+') — goede warmteoverdracht.</div>';
+  else ins += '<div class="warn-box"><strong>Stromingsregime:</strong> Laminair (Re='+r.Re.toFixed(0)+') — overweeg hogere stroomsnelheid.</div>';
+  ins += '<div class="'+(foulingPct>20?'warn-box':'success-box')+'"><strong>Fouling impact:</strong> '+foulingPct.toFixed(1)+'% reductie in U-waarde.</div>';
+  document.getElementById('uInsights').innerHTML = ins;
+
+  // Bar chart
+  destroyChart('uBarChart');
+  chartInstances['uBarChart'] = new Chart(document.getElementById('uBarChart'), {
+    type: 'bar',
+    data: {
+      labels: ['U-clean','U-fouled'],
+      datasets: [{ data: [r.U_clean, r.U_fouled], backgroundColor: ['#27ae60','#e67e22'] }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},title:{display:true,text:'Clean vs. Fouled U-Waarde (W/m²·K)'}}, scales:{y:{beginAtZero:true}} }
+  });
+
+  // Sweep chart: U vs flow rate
+  const flows = []; const uCleans = []; const uFouleds = [];
+  for (let fv = 0.1; fv <= 5; fv += 0.1) {
+    const sr = calcUValue(eq, fv, T, Lc, mu, k, rho, cp, P);
+    flows.push(fv.toFixed(1)); uCleans.push(sr.U_clean); uFouleds.push(sr.U_fouled);
+  }
+  destroyChart('uSweepChart');
+  chartInstances['uSweepChart'] = new Chart(document.getElementById('uSweepChart'), {
+    type: 'line',
+    data: {
+      labels: flows,
+      datasets: [
+        { label: 'U-clean', data: uCleans, borderColor: '#27ae60', tension: 0.3, pointRadius: 0 },
+        { label: 'U-fouled', data: uFouleds, borderColor: '#e67e22', tension: 0.3, pointRadius: 0 }
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{title:{display:true,text:'U-Waarde vs. Stroomsnelheid'}}, scales:{x:{title:{display:true,text:'Stroomsnelheid (m/s)'}},y:{title:{display:true,text:'U (W/m²·K)'},beginAtZero:true}}, interaction:{mode:'index',intersect:false} }
+  });
+}
+
+// ============================================================
+// VISUALIZATION
+// ============================================================
+function updateVizOptions() {
+  const data = getCurrentData();
+  if (data.length === 0) return;
+  const cols = Object.keys(data[0]);
+  const numCols = cols.filter(c => data.some(r => typeof r[c]==='number'));
+  const catCols = cols.filter(c => data.some(r => typeof r[c]==='string' && r[c]));
+
+  const xSel = document.getElementById('vizX');
+  const ySel = document.getElementById('vizY');
+  const cSel = document.getElementById('vizColor');
+  xSel.innerHTML = numCols.map(c => '<option value="'+c+'">'+c+'</option>').join('');
+  ySel.innerHTML = numCols.map((c,i) => '<option value="'+c+'" '+(i===1?'selected':'')+'>'+c+'</option>').join('');
+  cSel.innerHTML = '<option value="">Geen</option>' + catCols.map(c => '<option value="'+c+'">'+c+'</option>').join('');
+}
+
+function updateViz() {
+  const xCol = document.getElementById('vizX').value;
+  const yCol = document.getElementById('vizY').value;
+  const cCol = document.getElementById('vizColor').value;
+  const type = document.getElementById('vizType').value;
+  if (!xCol || !yCol) return;
+  const data = filteredData.length > 0 ? filteredData : getCurrentData();
+
+  // Main chart
+  destroyChart('mainVizChart');
+  if (type === 'scatter') {
+    const datasets = [];
+    if (cCol) {
+      const cats = [...new Set(data.map(r=>r[cCol]).filter(v=>v))];
+      const colors = ['#2980b9','#e74c3c','#27ae60','#e67e22','#9b59b6','#1abc9c','#f39c12','#34495e','#e91e63','#00bcd4'];
+      cats.forEach((cat, i) => {
+        const cd = data.filter(r=>r[cCol]===cat);
+        datasets.push({ label:cat, data:cd.map(r=>({x:r[xCol],y:r[yCol]})), backgroundColor:colors[i%colors.length], pointRadius:5 });
+      });
+    } else {
+      datasets.push({ label:yCol, data:data.map(r=>({x:r[xCol],y:r[yCol]})), backgroundColor:'#2980b9', pointRadius:5 });
+    }
+    chartInstances['mainVizChart'] = new Chart(document.getElementById('mainVizChart'), {
+      type:'scatter', data:{datasets},
+      options:{ responsive:true, maintainAspectRatio:false, scales:{x:{title:{display:true,text:xCol}},y:{title:{display:true,text:yCol}}}, plugins:{title:{display:true,text:yCol+' vs '+xCol}} }
+    });
+  } else if (type === 'bar') {
+    const groups = {};
+    data.forEach(r => { const k=r[xCol]; if(k!==undefined){if(!groups[k])groups[k]=[]; if(typeof r[yCol]==='number')groups[k].push(r[yCol]);} });
+    const labels = Object.keys(groups);
+    const vals = labels.map(k => { const v=groups[k]; return v.length>0?v.reduce((a,b)=>a+b,0)/v.length:0; });
+    chartInstances['mainVizChart'] = new Chart(document.getElementById('mainVizChart'), {
+      type:'bar', data:{labels, datasets:[{label:'Gem. '+yCol, data:vals, backgroundColor:'#2980b9'}]},
+      options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,title:{display:true,text:yCol}}}, plugins:{title:{display:true,text:'Gemiddelde '+yCol+' per '+xCol}} }
+    });
+  } else if (type === 'box') {
+    // Simulate box plot with bar + error bars
+    const groupCol = cCol || xCol;
+    const cats = [...new Set(data.map(r=>r[groupCol]).filter(v=>v))];
+    const labels = cats;
+    const medians = []; const q1s = []; const q3s = [];
+    cats.forEach(cat => {
+      const vals = data.filter(r=>r[groupCol]===cat).map(r=>r[yCol]).filter(v=>typeof v==='number').sort((a,b)=>a-b);
+      if (vals.length > 0) {
+        medians.push(vals[Math.floor(vals.length/2)]);
+        q1s.push(vals[Math.floor(vals.length*0.25)]);
+        q3s.push(vals[Math.floor(vals.length*0.75)]);
+      } else { medians.push(0); q1s.push(0); q3s.push(0); }
+    });
+    chartInstances['mainVizChart'] = new Chart(document.getElementById('mainVizChart'), {
+      type:'bar', data:{labels, datasets:[
+        {label:'Q1', data:q1s, backgroundColor:'rgba(41,128,185,0.3)'},
+        {label:'Mediaan', data:medians, backgroundColor:'#2980b9'},
+        {label:'Q3', data:q3s, backgroundColor:'rgba(41,128,185,0.5)'}
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false, scales:{y:{title:{display:true,text:yCol}}}, plugins:{title:{display:true,text:'Verdeling '+yCol+' per '+groupCol}} }
+    });
+  }
+
+  // Distribution chart
+  destroyChart('distChart');
+  const distVals = data.map(r=>r[yCol]).filter(v=>typeof v==='number');
+  if (distVals.length > 0) {
+    const min = Math.min(...distVals), max = Math.max(...distVals);
+    const bins = 15; const bw = (max-min)/bins || 1;
+    const counts = new Array(bins).fill(0);
+    const labels = [];
+    for (let i=0; i<bins; i++) { labels.push((min+i*bw).toFixed(2)); distVals.forEach(v=>{if(v>=min+i*bw && v<min+(i+1)*bw)counts[i]++;}); }
+    chartInstances['distChart'] = new Chart(document.getElementById('distChart'), {
+      type:'bar', data:{labels, datasets:[{label:'Frequentie', data:counts, backgroundColor:'rgba(41,128,185,0.6)'}]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{title:{display:true,text:'Verdeling: '+yCol},legend:{display:false}}, scales:{x:{title:{display:true,text:yCol}},y:{title:{display:true,text:'Frequentie'}}} }
+    });
+  }
+
+  // Correlation matrix (thermal only)
+  destroyChart('corrChart');
+  if (currentDB === 'thermal') {
+    const numCols = ['Thermal Conductivity (W/m·K)','Density (kg/m³)','Specific Heat (J/kg·K)','Water Content (%)'];
+    const avail = numCols.filter(c => data.some(r=>typeof r[c]==='number'));
+    if (avail.length >= 2) {
+      const n = avail.length;
+      const matrix = [];
+      for (let i=0; i<n; i++) {
+        for (let j=0; j<n; j++) {
+          const v1 = data.map(r=>r[avail[i]]).filter(v=>typeof v==='number');
+          const v2 = data.map(r=>r[avail[j]]).filter(v=>typeof v==='number');
+          matrix.push({x:j, y:i, v:calcCorr(v1,v2)});
+        }
+      }
+      // Use a simple heatmap-like bar chart
+      const shortLabels = avail.map(c=>c.split('(')[0].trim().substring(0,12));
+      const datasets = [];
+      for (let i=0; i<n; i++) {
+        const row = matrix.filter(m=>m.y===i).map(m=>m.v);
+        datasets.push({ label:shortLabels[i], data:row, backgroundColor:row.map(v=>v>0?'rgba(39,174,96,'+(0.2+Math.abs(v)*0.8)+')':'rgba(231,76,60,'+(0.2+Math.abs(v)*0.8)+')') });
+      }
+      chartInstances['corrChart'] = new Chart(document.getElementById('corrChart'), {
+        type:'bar', data:{labels:shortLabels, datasets},
+        options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{title:{display:true,text:'Correlatie Matrix'}}, scales:{x:{min:-1,max:1}} }
+      });
+    }
+  }
+}
+
+function calcCorr(x, y) {
+  const n = Math.min(x.length, y.length);
+  if (n<2) return 0;
+  const mx = x.slice(0,n).reduce((a,b)=>a+b,0)/n;
+  const my = y.slice(0,n).reduce((a,b)=>a+b,0)/n;
+  let num=0, dx2=0, dy2=0;
+  for (let i=0; i<n; i++) { const dx=x[i]-mx, dy=y[i]-my; num+=dx*dy; dx2+=dx*dx; dy2+=dy*dy; }
+  const den = Math.sqrt(dx2*dy2);
+  return den===0?0:num/den;
+}
+
+// ============================================================
+// COMPARISON
+// ============================================================
+function updateCompareOptions() {
+  const data = getCurrentData();
+  const cfg = DB_CONFIG[currentDB];
+  const nameCol = cfg.nameCol;
+  const names = [...new Set(data.map(r=>r[nameCol]).filter(v=>v))].sort();
+  ['cmpProd1','cmpProd2','cmpProd3'].forEach((id, idx) => {
+    const sel = document.getElementById(id);
+    const hasNone = id === 'cmpProd3';
+    sel.innerHTML = (hasNone?'<option value="">— Geen —</option>':'') +
+      names.map((n,i) => '<option value="'+n+'" '+(!hasNone&&i===idx?'selected':'')+'>'+n+'</option>').join('');
+  });
+}
+
+function updateComparison() {
+  const cfg = DB_CONFIG[currentDB];
+  const data = getCurrentData();
+  const nameCol = cfg.nameCol;
+  const p1 = document.getElementById('cmpProd1').value;
+  const p2 = document.getElementById('cmpProd2').value;
+  const p3 = document.getElementById('cmpProd3').value;
+  if (!p1 || !p2) return;
+  const products = [p1, p2]; if (p3) products.push(p3);
+  const records = products.map(n => data.find(r=>r[nameCol]===n)).filter(r=>r);
+  if (records.length < 2) return;
+
+  document.getElementById('cmpResultCard').style.display = 'block';
+
+  const numCols = cfg.numericCols.filter(c => records.some(r=>typeof r[c]==='number'));
+  document.getElementById('cmpHeader').innerHTML = '<tr><th>Eigenschap</th>'+products.map(p=>'<th>'+p+'</th>').join('')+'</tr>';
+  document.getElementById('cmpBody').innerHTML = numCols.map(c =>
+    '<tr><td><strong>'+c+'</strong></td>'+records.map(r=>'<td>'+(typeof r[c]==='number'?r[c].toFixed(2):(r[c]||'—'))+'</td>').join('')+'</tr>'
+  ).join('');
+
+  // Radar chart
+  destroyChart('radarChart');
+  const radarCols = numCols.slice(0, 6);
+  const radarLabels = radarCols.map(c=>c.split('(')[0].trim().substring(0,15));
+  const colors = ['#2980b9','#e74c3c','#27ae60'];
+  const bgColors = ['rgba(41,128,185,0.15)','rgba(231,76,60,0.15)','rgba(39,174,96,0.15)'];
+  const datasets = records.map((rec, i) => {
+    const vals = radarCols.map(c => {
+      const v = rec[c];
+      const allV = data.map(r=>r[c]).filter(v=>typeof v==='number');
+      const mx = Math.max(...allV);
+      return typeof v==='number'&&mx>0?(v/mx)*100:0;
+    });
+    return { label:products[i], data:vals, borderColor:colors[i], backgroundColor:bgColors[i], pointRadius:4 };
+  });
+  chartInstances['radarChart'] = new Chart(document.getElementById('radarChart'), {
+    type:'radar', data:{labels:radarLabels, datasets},
+    options:{ responsive:true, maintainAspectRatio:false, scales:{r:{beginAtZero:true,max:100}}, plugins:{title:{display:true,text:'Product Vergelijking (genormaliseerd %)'}} }
+  });
+}
+
+// ============================================================
+// CSV EXPORT
+// ============================================================
+function exportCSV() {
+  const data = filteredData.length > 0 ? filteredData : getCurrentData();
+  if (data.length === 0) { alert('Geen data om te exporteren.'); return; }
+  const headers = Object.keys(data[0]);
+  const csv = [headers.join(','), ...data.map(r => headers.map(h => {
+    let v = r[h]; if (typeof v==='string'&&v.includes(',')) v='"'+v+'"'; return v!==undefined&&v!==null?v:'';
+  }).join(','))].join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = DB_CONFIG[currentDB].name.replace(/ /g,'_')+'_export.csv';
+  a.click();
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function rb(label, value, unit, cls) {
+  return '<div class="result-box '+(cls||'')+'"><div class="lbl">'+label+'</div><div class="val">'+value+'</div><div class="unit">'+unit+'</div></div>';
+}
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  thermalData = await loadCSV(CSV_FILES.thermal);
+  heatTransferData = await loadCSV(CSV_FILES.heat_transfer);
+  packagingData = await loadCSV(CSV_FILES.packaging);
+  switchDatabase();
+  updateCompBar();
+}
+
+window.onload = init;
+</script>
+</body>
+</html>

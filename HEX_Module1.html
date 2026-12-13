@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Warmtewisselaar Rekentool v2.0</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: var(--accent);
+  --primary-light: var(--accent);
+  --accent: #e67e22;
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --text: #2c3e50;
+  --text-light: var(--text-secondary);
+  --border-local: var(--border);
+  --success: #27ae60;
+  --warning: #f39c12;
+  --danger: #e74c3c;
+  --radius: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { transition: background 0.3s, color 0.3s;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh;
+}
+header {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: white; padding: 1.5rem 2rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+header h1 { font-size: 1.6rem; font-weight: 700; }
+header p { font-size: 0.9rem; opacity: 0.85; margin-top: 0.25rem; }
+.container { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.card h2 {
+  font-size: 1.15rem; color: var(--accent);
+  border-bottom: 2px solid var(--primary-light); padding-bottom: 0.5rem; margin-bottom: 1rem;
+}
+.card h3 { font-size: 0.95rem; color: var(--accent); margin: 1rem 0 0.5rem; }
+.form-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.5rem; }
+.form-group.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-group.full { grid-template-columns: 1fr; }
+.field { display: flex; flex-direction: column; }
+.field label { font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 0.2rem; }
+.field .unit { font-size: 0.75rem; color: var(--text-secondary); font-weight: 400; }
+.field input, .field select {
+  padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 4px;
+  font-size: 0.9rem; transition: border-color 0.2s; width: 100%;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(41,128,185,0.15);
+}
+.field input[type="number"] { -moz-appearance: textfield; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0.7rem 2rem; border: none; border-radius: var(--radius);
+  font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #d35400);
+  color: white; width: 100%; margin-top: 1rem;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(230,126,34,0.4); }
+.btn-secondary { background: var(--accent); color: white; padding: 0.5rem 1rem; font-size: 0.85rem; }
+.btn-secondary:hover { background: var(--accent); }
+.btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+.btn-success { background: var(--success); color: white; padding: 0.5rem 1rem; font-size: 0.85rem; }
+.btn-success:hover { background: #219a52; }
+.results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 1rem; }
+.result-box {
+  background: var(--bg-card);
+  border-left: 4px solid var(--accent); border-radius: 4px; padding: 0.9rem; text-align: center;
+}
+.result-box .label { font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+.result-box .value { font-size: 1.4rem; font-weight: 700; color: var(--accent); margin: 0.2rem 0; }
+.result-box .unit-label { font-size: 0.78rem; color: var(--text-secondary); }
+.result-box.warn { border-left-color: var(--warning); }
+.result-box.warn .value { color: var(--warning); }
+.detail-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 0.5rem; }
+.detail-table th, .detail-table td { padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+.detail-table th { background: var(--bg-primary); font-weight: 600; color: var(--accent); }
+.detail-table tr:hover { background: var(--bg-card); }
+.detail-table .sep td { height: 6px; border: none; }
+.chart-container { position: relative; width: 100%; height: 400px; margin-top: 1rem; }
+.hidden { display: none !important; }
+.tab-bar { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.tab-btn {
+  padding: 0.5rem 1rem; border: 2px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-card); cursor: pointer; font-size: 0.85rem; font-weight: 600;
+  color: var(--text-secondary); transition: all 0.2s;
+}
+.tab-btn.active { border-color: var(--accent); color: var(--accent); background: var(--input-bg); }
+.tab-btn:hover { border-color: var(--accent); }
+.info-box {
+  background: var(--input-bg); border-left: 4px solid var(--accent);
+  padding: 0.75rem 1rem; border-radius: 0 4px 4px 0; font-size: 0.82rem; margin-bottom: 1rem; color: var(--accent);
+}
+.warn-box {
+  background: var(--accent-light); border-left: 4px solid var(--warning);
+  padding: 0.75rem 1rem; border-radius: 0 4px 4px 0; font-size: 0.82rem; margin-bottom: 1rem; color: #7d6608;
+}
+.success-box {
+  background: var(--status-success-bg); border-left: 4px solid var(--success);
+  padding: 0.75rem 1rem; border-radius: 0 4px 4px 0; font-size: 0.82rem; margin-bottom: 1rem; color: #1e8449;
+}
+.scenario-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.5rem; }
+.scenario-bar input[type="text"] {
+  padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 4px;
+  font-size: 0.85rem; flex: 1; min-width: 150px;
+}
+.scenario-list { max-height: 200px; overflow-y: auto; margin-top: 0.5rem; }
+.scenario-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border);
+  font-size: 0.82rem; cursor: pointer; transition: background 0.15s;
+}
+.scenario-item:hover { background: var(--bg-primary); }
+.scenario-item .meta { color: var(--text-secondary); font-size: 0.75rem; }
+.scenario-item .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-weight: 700; font-size: 1rem; }
+.mc-controls {
+  display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;
+  margin-top: 0.75rem; padding: 0.75rem; background: var(--bg-primary);
+  border-radius: var(--radius); font-size: 0.82rem;
+}
+.mc-controls label { font-weight: 600; white-space: nowrap; }
+.mc-controls input[type="number"] { width: 70px; padding: 0.3rem 0.4rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.82rem; }
+footer { text-align: center; padding: 1.5rem; color: var(--text-secondary); font-size: 0.8rem; }
+.collapsible-header { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 0.5rem; }
+.collapsible-header::before { content: '\25B6'; font-size: 0.7rem; transition: transform 0.2s; }
+.collapsible-header.open::before { transform: rotate(90deg); }
+.mode-toggle { display: flex; gap: 0; margin-bottom: 1rem; }
+.mode-toggle button {
+  padding: 0.6rem 1.5rem; border: 2px solid var(--primary-light); background: var(--bg-card);
+  font-size: 0.9rem; font-weight: 600; cursor: pointer; color: var(--accent); transition: all 0.2s;
+}
+.mode-toggle button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.mode-toggle button:last-child { border-radius: 0 var(--radius) var(--radius) 0; border-left: none; }
+.mode-toggle button.active { background: var(--accent); color: white; }
+.section-divider { border: none; border-top: 2px dashed var(--border); margin: 1.5rem 0; }
+.pasteur-section { border: 2px solid var(--primary-light); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; background: #fafcfe; }
+.pasteur-section h4 { color: var(--accent); font-size: 0.95rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+.pasteur-section h4 .badge {
+  background: var(--accent); color: white; padding: 0.15rem 0.5rem;
+  border-radius: 10px; font-size: 0.72rem; font-weight: 700;
+}
+.validation-msg { font-size: 0.78rem; padding: 0.3rem 0.5rem; border-radius: 4px; margin-top: 0.3rem; }
+.validation-msg.error { background: #fdedec; color: var(--danger); }
+.validation-msg.warning { background: var(--accent-light); color: #7d6608; }
+
+    /* Thema: zie assets/ps.css (geladen door theme.js) */
+</style>
+</head>
+<body>
+
+<header class="header" style="background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.3s, border-color 0.3s;">
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <h1 style="font-size: 1.3rem; font-weight: 700; color: var(--accent);">Warmtewisselaar Rekentool v2.0</h1>
+    <span style="font-size: 0.8rem; color: var(--text-secondary);">The Processing Suite</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <button id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; transition: background 0.2s;">&#127769;</button>
+    <a href="index.html" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; text-decoration: none; font-size: 0.85rem; transition: background 0.2s; display: flex; align-items: center; gap: 0.5rem;">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="container">
+
+<div id="hexViewBar">
+  <button class="active" data-view="hex" onclick="setHexView('hex')">&#x1f525; Warmtewisselaar</button>
+  <button data-view="fb" onclick="setHexView('fb')">&#x1f32a;&#xfe0f; Wervelbed (fluid bed)</button>
+</div>
+
+<!-- MODUS SELECTIE -->
+<div class="card">
+  <h2>1. Berekeningswijze</h2>
+  <div class="mode-toggle" id="modeToggle">
+    <button class="active" onclick="setMode('design')">&#x1f4d0; Design modus</button>
+    <button onclick="setMode('rating')">&#x2699;&#xfe0f; Rating modus</button>
+  </div>
+  <div id="modeDesignInfo" class="info-box">
+    <strong>Design modus:</strong> Bereken het benodigde warmtewisselend oppervlak op basis van een gewenst opwarmtraject. Resultaat: benodigd oppervlak, aantal platen of buislengte.
+  </div>
+  <div id="modeRatingInfo" class="info-box hidden">
+    <strong>Rating modus:</strong> Evalueer de prestaties van een bestaande warmtewisselaar met een vaste geometrie. Resultaat: haalbare uitgangstemperatuur product, werkelijk vermogen.
+  </div>
+
+  <div class="tab-bar" id="hxTypeBar">
+    <button class="tab-btn active" data-type="plate" onclick="selectHxType('plate')">Platenwarmtewisselaar</button>
+    <button class="tab-btn" data-type="monotube" onclick="selectHxType('monotube')">Buizenwisselaar &mdash; Monotube</button>
+    <button class="tab-btn" data-type="multitube" onclick="selectHxType('multitube')">Buizenwisselaar &mdash; Multitube</button>
+    <button class="tab-btn" data-type="pasteur" onclick="selectHxType('pasteur')">&#x1f37c; Multi-sectie Pasteurisatie</button>
+  </div>
+  <div class="form-group">
+    <div class="field">
+      <label>Stromingsprincipe</label>
+      <select id="flowType">
+        <option value="counter">Tegenstroom (counter-current)</option>
+        <option value="parallel">Meestroom (co-current)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>U-waarde bepaling</label>
+      <select id="uMethod" onchange="toggleUMethod()">
+        <option value="nusselt">Via Nusselt-correlatie (berekend)</option>
+        <option value="manual">Handmatig invoeren (tabelwaarde)</option>
+      </select>
+    </div>
+  </div>
+  <div id="manualUBox" class="hidden" style="margin-top:0.5rem;">
+    <div class="form-group">
+      <div class="field">
+        <label>Overall U-waarde <span class="unit">(W/m&sup2;K)</span></label>
+        <input type="number" id="manual_U" value="2000" step="50">
+      </div>
+    </div>
+    <div class="info-box">Typische waarden: Plaat vloeistof-vloeistof 1000&ndash;4000 W/m&sup2;K &bull; Buizen vloeistof-vloeistof 150&ndash;1200 W/m&sup2;K</div>
+  </div>
+  <div id="tempDepBox" class="form-group" style="margin-top:0.5rem;">
+    <div class="field">
+      <label><input type="checkbox" id="useTempDep" checked> Temperatuurafhankelijke stofeigenschappen</label>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+
+<!-- LINKER KOLOM: INVOER -->
+<div>
+
+  <!-- VLOEISTOFFEN -->
+  <div class="card">
+    <h2>2. Vloeistofeigenschappen</h2>
+    <h3>Productzijde (koude zijde &mdash; wordt verwarmd)</h3>
+    <div class="form-group full">
+      <div class="field">
+        <label>Vloeistof preset</label>
+        <select id="productPreset" onchange="applyPreset('product')">
+          <option value="milk">Melk</option>
+          <option value="juice">Vruchtensap (sinaasappel)</option>
+          <option value="apple_juice">Appelsap</option>
+          <option value="water">Water</option>
+          <option value="cream">Room (40% vet)</option>
+          <option value="custom">Handmatig invoeren</option>
+        </select>
+        <button type="button" class="ps-from-proj" onclick="pickFoodProps(this)" title="Dichtheid, cp en warmtegeleiding van een product uit Food Properties (in dit project)">&#8681; Uit Food Properties</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="field"><label>Dichtheid &rho; <span class="unit">(kg/m&sup3;)</span></label><input type="number" id="prod_rho" value="1030" step="1"></div>
+      <div class="field"><label>Viscositeit &mu; <span class="unit">(Pa&middot;s)</span></label><input type="number" id="prod_mu" value="0.0021" step="0.0001"><button type="button" class="ps-from-proj" onclick="pickRheoVisc(this)" title="Schijnbare viscositeit van een vloeimodel uit Reologie (in dit project), bij de stroming in dit apparaat">&#8681; Uit Reologie</button></div>
+    </div>
+    <div class="form-group">
+      <div class="field"><label>Soortelijke warmte C<sub>p</sub> <span class="unit">(J/kg&middot;K)</span></label><input type="number" id="prod_cp" value="3900" step="10"></div>
+      <div class="field"><label>Thermische geleidb. &lambda; <span class="unit">(W/m&middot;K)</span></label><input type="number" id="prod_lambda" value="0.53" step="0.01"></div>
+    </div>
+
+    <h3>Servicezijde (warme zijde &mdash; geeft warmte af)</h3>
+    <div class="form-group full">
+      <div class="field">
+        <label>Vloeistof preset</label>
+        <select id="servicePreset" onchange="applyPreset('service')">
+          <option value="water">Water</option>
+          <option value="milk">Melk</option>
+          <option value="juice">Vruchtensap (sinaasappel)</option>
+          <option value="steam_condensate">Stoomcondensaat</option>
+          <option value="custom">Handmatig invoeren</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="field"><label>Dichtheid &rho; <span class="unit">(kg/m&sup3;)</span></label><input type="number" id="serv_rho" value="998" step="1"></div>
+      <div class="field"><label>Viscositeit &mu; <span class="unit">(Pa&middot;s)</span></label><input type="number" id="serv_mu" value="0.001" step="0.0001"></div>
+    </div>
+    <div class="form-group">
+      <div class="field"><label>Soortelijke warmte C<sub>p</sub> <span class="unit">(J/kg&middot;K)</span></label><input type="number" id="serv_cp" value="4182" step="10"></div>
+      <div class="field"><label>Thermische geleidb. &lambda; <span class="unit">(W/m&middot;K)</span></label><input type="number" id="serv_lambda" value="0.60" step="0.01"></div>
+    </div>
+  </div>
+
+  <!-- PROCESPARAMETERS -->
+  <div class="card">
+    <h2>3. Procesparameters</h2>
+    <h3>Productzijde</h3>
+    <div class="form-group cols3">
+      <div class="field"><label>T<sub>in</sub> product <span class="unit">(&deg;C)</span></label><input type="number" id="prod_T_in" value="4" step="1"></div>
+      <div class="field" id="prodToutField"><label>T<sub>uit</sub> product <span class="unit">(&deg;C)</span></label><input type="number" id="prod_T_out" value="72" step="1"></div>
+      <div class="field"><label>Massastroom <span class="unit">(kg/s)</span></label><input type="number" id="prod_m" value="0.5" step="0.01"></div>
+    </div>
+    <h3>Servicezijde</h3>
+    <div class="form-group">
+      <div class="field"><label>T<sub>in</sub> service <span class="unit">(&deg;C)</span></label><input type="number" id="serv_T_in" value="85" step="1"></div>
+      <div class="field"><label>Massastroom <span class="unit">(kg/s)</span></label><input type="number" id="serv_m" value="0.8" step="0.01"></div>
+    </div>
+  </div>
+
+  <!-- GEOMETRIE -->
+  <div class="card" id="geomCard">
+    <h2>4. Geometrie &amp; Materiaal</h2>
+
+    <!-- Plate geometry -->
+    <div id="geom_plate">
+      <h3>Plaatgeometrie</h3>
+      <div class="form-group cols3">
+        <div class="field"><label>Plaatbreedte <span class="unit">(m)</span></label><input type="number" id="plate_width" value="0.3" step="0.01"></div>
+        <div class="field"><label>Plaatlengte <span class="unit">(m)</span></label><input type="number" id="plate_length" value="0.8" step="0.01"></div>
+        <div class="field"><label>Plaat-gap <span class="unit">(mm)</span></label><input type="number" id="plate_gap" value="3" step="0.1"></div>
+      </div>
+      <div class="form-group">
+        <div class="field"><label>Corrugatiehoek</label>
+          <select id="plate_angle"><option value="30">30&deg;</option><option value="45">45&deg;</option><option value="50">50&deg;</option><option value="60" selected>60&deg;</option><option value="65">65&deg; of meer</option></select>
+        </div>
+        <div class="field"><label>Kanalen per zijde</label><input type="number" id="plate_channels" value="10" step="1" min="1"></div>
+      </div>
+      <div class="form-group" id="ratingPlateField" style="display:none;">
+        <div class="field"><label>Aantal platen (vast) <span class="unit">(rating modus)</span></label><input type="number" id="rating_nPlates" value="22" step="1" min="3"></div>
+      </div>
+    </div>
+
+    <!-- Tube geometry -->
+    <div id="geom_tube" class="hidden">
+      <h3>Buisgeometrie (product stroomt door de buizen)</h3>
+      <div class="form-group">
+        <div class="field"><label>Binnendiameter buis d<sub>i</sub> <span class="unit">(mm)</span></label><input type="number" id="tube_di" value="25" step="0.5"></div>
+        <div class="field"><label>Buitendiameter buis d<sub>o</sub> <span class="unit">(mm)</span></label><input type="number" id="tube_do" value="30" step="0.5"></div>
+        <div class="field"><label>Buislengte <span class="unit">(m)</span></label><input type="number" id="tube_length" value="3" step="0.1"></div>
+      </div>
+      <div id="geom_monotube_extra">
+        <div class="form-group">
+          <div class="field"><label>Binnendiameter mantelbuis <span class="unit">(mm)</span></label><input type="number" id="annulus_Di" value="50" step="1"></div>
+        </div>
+      </div>
+      <div id="geom_multitube_extra" class="hidden">
+        <div class="form-group cols3">
+          <div class="field"><label>Aantal buizen N<sub>t</sub></label><input type="number" id="tube_count" value="19" step="1" min="1"></div>
+          <div class="field"><label>Aantal passages (passes)</label><input type="number" id="tube_passes" value="1" step="1" min="1"></div>
+          <div class="field"><label>Manteldiameter (binnen) D<sub>s</sub> <span class="unit">(mm)</span></label><input type="number" id="shell_di" value="200" step="1"></div>
+        </div>
+      </div>
+      <div class="form-group" id="ratingTubeField" style="display:none;">
+        <div class="field"><label>Vaste buislengte (rating) <span class="unit">(m)</span></label><input type="number" id="rating_tubeLength" value="6" step="0.1"></div>
+      </div>
+    </div>
+
+    <!-- Pasteurisatie sectie invoer -->
+    <div id="geom_pasteur" class="hidden">
+      <div class="info-box">
+        <strong>Multi-sectie Pasteurisatie:</strong> Ontwerp een compleet HTST-pasteurisatiesysteem met regeneratie-, verwarmings- en koelsecties. De tool berekent elke sectie afzonderlijk en toont de totale energiebesparing door regeneratie.
+      </div>
+      <div class="form-group cols3">
+        <div class="field"><label>Regeneratie-effici&euml;ntie <span class="unit">(%)</span></label><input type="number" id="regen_eff" value="85" step="1" min="0" max="99"></div>
+        <div class="field"><label>T<sub>pasteurisatie</sub> <span class="unit">(&deg;C)</span></label><input type="number" id="pasteur_T" value="72" step="1"></div>
+        <div class="field"><label>T<sub>koeling doel</sub> <span class="unit">(&deg;C)</span></label><input type="number" id="cool_T" value="4" step="1"></div>
+      </div>
+      <div class="form-group">
+        <div class="field"><label>T<sub>in</sub> koelwater <span class="unit">(&deg;C)</span></label><input type="number" id="coolwater_T_in" value="1" step="1"></div>
+        <div class="field"><label>Massastroom koelwater <span class="unit">(kg/s)</span></label><input type="number" id="coolwater_m" value="1.0" step="0.1"></div>
+      </div>
+      <h3>Holding Tube</h3>
+      <div class="form-group cols3">
+        <div class="field"><label>Vereiste houdtijd <span class="unit">(s)</span></label><input type="number" id="hold_time" value="15" step="1"></div>
+        <div class="field"><label>Binnendiameter holding tube <span class="unit">(mm)</span></label><input type="number" id="hold_di" value="48.5" step="0.5"></div>
+        <div class="field"><label>Effici&euml;ntiefactor <span class="unit">(0.8-0.9)</span></label><input type="number" id="hold_eff" value="0.85" step="0.01" min="0.5" max="1.0"></div>
+      </div>
+    </div>
+
+    <div id="nusseltGeomSection">
+      <h3>Materiaal &amp; Vervuiling</h3>
+      <div class="form-group cols3">
+        <div class="field"><label>Wandmateriaal</label>
+          <select id="wallMaterial" onchange="applyMaterial()">
+            <option value="ss316">RVS 316 (&lambda;=16.3 W/mK)</option>
+            <option value="ss304">RVS 304 (&lambda;=16.2 W/mK)</option>
+            <option value="titanium">Titanium (&lambda;=21.9 W/mK)</option>
+            <option value="copper">Koper (&lambda;=385 W/mK)</option>
+            <option value="custom">Handmatig</option>
+          </select>
+        </div>
+        <div class="field"><label>&lambda;<sub>wand</sub> <span class="unit">(W/m&middot;K)</span></label><input type="number" id="wall_lambda" value="16.3" step="0.1"></div>
+        <div class="field"><label>Wanddikte <span class="unit">(mm)</span></label><input type="number" id="wall_thickness" value="0.6" step="0.1"></div>
+      </div>
+      <div class="form-group">
+        <div class="field"><label>R<sub>f</sub> productzijde <span class="unit">(m&sup2;K/W)</span></label><input type="number" id="Rf_product" value="0.0003" step="0.0001"></div>
+        <div class="field"><label>R<sub>f</sub> servicezijde <span class="unit">(m&sup2;K/W)</span></label><input type="number" id="Rf_service" value="0.0002" step="0.0001"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="calculate()">&#x1f4ca; Bereken Warmtewisselaar</button>
+  </div>
+
+  <!-- SCENARIO OPSLAG -->
+  <div class="card">
+    <h2>Scenario&rsquo;s Opslaan &amp; Laden</h2>
+    <div class="scenario-bar">
+      <input type="text" id="scenarioTitle" placeholder="Titel voor dit scenario...">
+      <button class="btn btn-secondary btn-sm" onclick="saveScenario()">Opslaan</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportScenarios()">Export JSON</button>
+      <label class="btn btn-secondary btn-sm" style="margin:0;">Import <input type="file" accept=".json" onchange="importScenarios(event)" style="display:none;"></label>
+    </div>
+    <div class="scenario-list" id="scenarioList"></div>
+  </div>
+
+</div>
+
+<!-- RECHTER KOLOM: RESULTATEN -->
+<div>
+
+  <div class="card" id="resultsCard" style="display:none;">
+    <h2>5. Resultaten</h2>
+    <div id="validationMessages"></div>
+    <div class="results-grid" id="mainResults"></div>
+
+    <h3 class="collapsible-header open" onclick="toggleCollapsible(this)" style="margin-top:1.5rem;">Gedetailleerde Berekening</h3>
+    <div class="collapsible-content">
+      <table class="detail-table" id="detailTable">
+        <thead><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr></thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div>
+
+    <h3 class="collapsible-header open" onclick="toggleCollapsible(this)" style="margin-top:1rem;">Drukval &amp; Pompvermogen</h3>
+    <div class="collapsible-content">
+      <table class="detail-table" id="pressureTable">
+        <thead><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr></thead>
+        <tbody id="pressureBody"></tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:1rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button class="btn btn-success btn-sm" onclick="exportCSV()">&#x1f4be; Export CSV</button>
+      <button class="btn btn-success btn-sm" onclick="exportPrintReport()">&#x1f5a8; Print Rapport</button>
+    </div>
+  </div>
+
+  <!-- PASTEURISATIE RESULTATEN -->
+  <div class="card" id="pasteurResultsCard" style="display:none;">
+    <h2>5b. Multi-sectie Pasteurisatie Resultaten</h2>
+    <div id="pasteurSummary"></div>
+    <div id="pasteurSections"></div>
+  </div>
+
+  <div class="card" id="chartCard" style="display:none;">
+    <h2>6. Temperatuurverloop</h2>
+    <div class="info-box">De grafiek toont het temperatuurverloop van product- en servicevloeistof over de lengte van de warmtewisselaar.</div>
+    <div class="chart-container"><canvas id="tempChart"></canvas></div>
+  </div>
+
+  <div class="card" id="mcCard" style="display:none;">
+    <h2>7. Gevoeligheidsanalyse (Monte Carlo)</h2>
+    <div class="info-box">Voer een Monte Carlo simulatie uit om de spreiding in het benodigde oppervlak te visualiseren bij onzekerheid in de invoerparameters.</div>
+    <div class="mc-controls">
+      <label>Aantal runs:</label><input type="number" id="mcRuns" value="500" min="50" max="5000" step="50">
+      <label>Spreiding (%):</label><input type="number" id="mcSpread" value="10" min="1" max="30" step="1">
+      <button class="btn btn-secondary btn-sm" onclick="runMonteCarlo()">Start Simulatie</button>
+    </div>
+    <div class="chart-container" style="height:350px;"><canvas id="mcChart"></canvas></div>
+    <div id="mcStats" style="margin-top:0.5rem; font-size:0.82rem;"></div>
+  </div>
+
+  <!-- HOLDING TUBE RESULTATEN -->
+  <div class="card" id="holdingCard" style="display:none;">
+    <h2>8. Holding Tube Calculator</h2>
+    <div id="holdingResults"></div>
+  </div>
+
+</div>
+
+</div><!-- /grid -->
+
+<!-- WERVELBED -->
+<div id="fbPanel" style="display:none;">
+<div class="grid">
+<div>
+  <div class="card">
+    <h2>Wervelbed: fluïdisatie en warmteoverdracht</h2>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+      <button class="btn btn-secondary btn-sm" onclick="fbPreset('sugar')">Suikerkristallen drogen</button>
+      <button class="btn btn-secondary btn-sm" onclick="fbPreset('powder')">Melkpoeder nadrogen</button>
+      <button class="btn btn-secondary btn-sm" onclick="fbPreset('peas')">Erwten IQF-vriezen</button>
+      <button class="btn btn-secondary btn-sm" onclick="fbPreset('starch')">Fijn zetmeel</button>
+    </div>
+    <h3>Deeltjes</h3>
+    <div class="fb-grid">
+      <div class="field"><label>Deeltjesdiameter <span class="unit">(µm)</span></label><input type="number" id="fb_dp" step="any"></div>
+      <div class="field"><label>Deeltjesdichtheid <span class="unit">(kg/m³)</span></label><input type="number" id="fb_rhoP" step="any"></div>
+      <div class="field"><label>c<sub>p</sub> deeltje <span class="unit">(kJ/kg·K)</span></label><input type="number" id="fb_cpP" step="any"></div>
+      <div class="field"><label>Sfericiteit φ <span class="unit">(–)</span></label><input type="number" id="fb_phi" step="any"></div>
+      <div class="field"><label>ε<sub>mf</sub> <span class="unit">(–)</span></label><input type="number" id="fb_emf" step="any"></div>
+    </div>
+    <h3>Gas en bed</h3>
+    <div class="fb-grid">
+      <div class="field"><label>Gastemperatuur <span class="unit">(°C)</span></label><input type="number" id="fb_Tg" step="any"></div>
+      <div class="field"><label>Superficiële snelheid U <span class="unit">(m/s)</span></label><input type="number" id="fb_U" step="any"></div>
+      <div class="field"><label>Bedhoogte bij U<sub>mf</sub> <span class="unit">(m)</span></label><input type="number" id="fb_Hmf" step="any"></div>
+      <div class="field"><label>Bedoppervlak <span class="unit">(m²)</span></label><input type="number" id="fb_Abed" step="any"></div>
+    </div>
+    <h3>Ingebouwde warmtewisselaar (optioneel)</h3>
+    <div class="fb-grid">
+      <div class="field"><label>Buisoppervlak in bed <span class="unit">(m²)</span></label><input type="number" id="fb_Atube" step="any"></div>
+      <div class="field"><label>h binnenzijde <span class="unit">(W/m²K)</span></label><input type="number" id="fb_hi" step="any"></div>
+      <div class="field"><label>T medium in buis <span class="unit">(°C)</span></label><input type="number" id="fb_Tm" step="any"></div>
+      <div class="field"><label>T bed <span class="unit">(°C)</span></label><input type="number" id="fb_Tbed" step="any"></div>
+    </div>
+    <div style="margin-top:1rem;"><button class="btn btn-primary" onclick="fbRun()">Bereken wervelbed</button></div>
+    <div class="info-box" style="margin-top:1rem;font-size:0.8rem;line-height:1.7;">
+      Ar = ρ<sub>g</sub>(ρ<sub>p</sub>−ρ<sub>g</sub>)g·d<sub>p</sub>³/μ² &nbsp;·&nbsp; Re<sub>mf</sub> = √(33,7² + 0,0408·Ar) − 33,7 (Wen &amp; Yu)<br>
+      U<sub>t</sub>: Haider &amp; Levenspiel &nbsp;·&nbsp; porositeit: Richardson–Zaki (n volgens Rowe)<br>
+      Nu<sub>p</sub> = (7 − 10ε + 5ε²)(1 + 0,7Re<sup>0,2</sup>Pr<sup>⅓</sup>) + (1,33 − 2,4ε + 1,2ε²)Re<sup>0,7</sup>Pr<sup>⅓</sup> (Gunn)<br>
+      h<sub>max</sub> bed–wand = 35,8·ρ<sub>p</sub><sup>0,2</sup>·k<sub>g</sub><sup>0,6</sup>·d<sub>p</sub><sup>−0,36</sup> (Zabrodsky); ontwerp ≈ 0,8·h<sub>max</sub> bij U/U<sub>mf</sub> 1,5–8<br>
+      Δp<sub>bed</sub> = (1 − ε<sub>mf</sub>)(ρ<sub>p</sub> − ρ<sub>g</sub>)·g·H<sub>mf</sub>; onder U<sub>mf</sub>: Ergun. Verdeelplaat: 30 % van Δp<sub>bed</sub> (min. 1 kPa)
+    </div>
+  </div>
+</div>
+<div>
+  <div class="card">
+    <h2>Resultaten</h2>
+    <div id="fb_msg"></div>
+    <div class="results-grid" id="fb_grid" style="margin-top:0.75rem;"></div>
+    <table class="detail-table" style="margin-top:1rem;"><thead><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr></thead><tbody id="fb_body"></tbody></table>
+  </div>
+  <div class="card">
+    <h2>Fluïdisatiecurve</h2>
+    <div style="position:relative;height:340px;"><canvas id="fb_chart"></canvas></div>
+  </div>
+</div>
+</div>
+</div>
+
+</div><!-- /container -->
+
+<footer>
+  Warmtewisselaar Rekentool v2.0 &mdash; Nusselt-correlaties: Kakac/Aydin (plaat), Sieder-Tate, Gnielinski &amp; Dittus-Boelter (buiszijde), Kern (mantelzijde). Drukvalberekening via Fanning/Darcy-Weisbach. Resultaten zijn indicatief; raadpleeg altijd een specialist voor definitief ontwerp.
+</footer>
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+let currentHxType = 'plate';
+let currentMode = 'design';
+let tempChart = null;
+let mcChart = null;
+let lastResult = null;
+
+// Fluid presets at reference temperature (20°C)
+const PRESETS = {
+  milk:             { rho: 1030, mu: 0.0021, cp: 3900, lambda: 0.53 },
+  juice:            { rho: 1045, mu: 0.0015, cp: 3850, lambda: 0.55 },
+  apple_juice:      { rho: 1050, mu: 0.0020, cp: 3800, lambda: 0.54 },
+  water:            { rho: 998,  mu: 0.0010, cp: 4182, lambda: 0.60 },
+  cream:            { rho: 994,  mu: 0.0048, cp: 3350, lambda: 0.38 },
+  steam_condensate: { rho: 958,  mu: 0.0003, cp: 4216, lambda: 0.68 },
+};
+
+const MATERIALS = { ss316: 16.3, ss304: 16.2, titanium: 21.9, copper: 385 };
+
+// Nusselt coefficients for plate HX [Kakac/Aydin]
+const PLATE_NU_TABLE = [
+  { angle: 30, ranges: [{ reMax: 10, a: 0.718, b: 0.349 }, { reMax: 1e9, a: 0.348, b: 0.663 }] },
+  { angle: 45, ranges: [{ reMax: 10, a: 0.718, b: 0.349 }, { reMax: 100, a: 0.400, b: 0.598 }, { reMax: 1e9, a: 0.300, b: 0.663 }] },
+  { angle: 50, ranges: [{ reMax: 20, a: 0.630, b: 0.333 }, { reMax: 300, a: 0.291, b: 0.591 }, { reMax: 1e9, a: 0.130, b: 0.732 }] },
+  { angle: 60, ranges: [{ reMax: 20, a: 0.562, b: 0.326 }, { reMax: 400, a: 0.306, b: 0.529 }, { reMax: 1e9, a: 0.108, b: 0.703 }] },
+  { angle: 65, ranges: [{ reMax: 20, a: 0.562, b: 0.326 }, { reMax: 500, a: 0.331, b: 0.503 }, { reMax: 1e9, a: 0.087, b: 0.718 }] },
+];
+
+// ============================================================
+// TEMPERATURE-DEPENDENT FLUID PROPERTIES
+// ============================================================
+// Water properties as function of temperature (°C), valid 0-100°C
+function waterProps(T) {
+  const t = Math.max(0, Math.min(100, T));
+  return {
+    rho: 999.85 + 0.05332*t - 0.007564*t*t + 0.00004323*t*t*t - 1.673e-7*t*t*t*t,
+    mu: 2.414e-5 * Math.pow(10, 247.8 / (t + 273.15 - 140)),   // Vogel; ±1 % t.o.v. IAPWS 0–100 °C
+    cp: 4217.6 - 3.656*t + 0.1059*t*t - 0.001313*t*t*t + 6.93e-6*t*t*t*t,
+    lambda: 0.5636 + 0.001946*t - 8.69e-6*t*t,
+  };
+}
+
+// Milk properties as function of temperature (°C)
+function milkProps(T) {
+  const t = Math.max(0, Math.min(100, T));
+  const w = waterProps(t);
+  return {
+    rho: 1033.7 - 0.2308*t - 0.002463*t*t,
+    mu: w.mu * 2.0,  // volle melk ≈ 2× water (2,0 mPa·s bij 20 °C; Fox & McSweeney); vet + eiwit samen
+    cp: 3864 + 1.078*t,
+    lambda: 0.5280 + 0.000913*t,
+  };
+}
+
+// Juice properties (approximation based on sugar content ~12 Brix)
+function juiceProps(T) {
+  const t = Math.max(0, Math.min(100, T));
+  const w = waterProps(t);
+  return {
+    rho: 1048.3 - 0.35*t,
+    mu: w.mu * 1.45,
+    cp: 3810 + 0.9*t,
+    lambda: 0.540 + 0.0012*t,
+  };
+}
+
+// Cream properties (~40% fat)
+function creamProps(T) {
+  const t = Math.max(0, Math.min(100, T));
+  const w = waterProps(t);
+  return {
+    rho: 1005 - 0.5*t,
+    mu: w.mu * (1 + 2.5*0.40 + 6.2*0.40*0.40),  // Batchelor eq for concentrated
+    cp: 3280 + 1.5*t,
+    lambda: 0.360 + 0.0008*t,
+  };
+}
+
+// Product uit Food Properties (projectkoppeling): eigenschappen uit de Choi–Okos-tabel, viscositeit uit het invoerveld
+let fpProduct = null;   // { name, table }
+function installFpOption() {
+  const sel = document.getElementById('productPreset');
+  let o = sel.querySelector('option[value="fp"]');
+  if (!fpProduct) { if (o) o.remove(); return; }
+  if (!o) { o = document.createElement('option'); o.value = 'fp'; sel.insertBefore(o, sel.querySelector('option[value="custom"]')); }
+  o.textContent = `${fpProduct.name} (Food Properties)`;
+}
+function pickFoodProps(btn) {
+  Project.pickProps(btn, {
+    T: () => (getVal('prod_T_in') + getVal('prod_T_out')) / 2,
+    note: 'Wordt een eigen keuze in de lijst; met temperatuurafhankelijke eigenschappen aan rekent de module met de hele tabel. De viscositeit komt niet uit Food Properties: controleer die.',
+    onPick: p => {
+      fpProduct = { name: p.name, table: p.table }; installFpOption();
+      document.getElementById('productPreset').value = 'fp';
+      document.getElementById('prod_rho').value = p.rho.toFixed(1);
+      document.getElementById('prod_cp').value = p.cp.toFixed(0);
+      document.getElementById('prod_lambda').value = p.k.toFixed(4);
+      calculate();
+    }
+  });
+}
+// Viscositeit uit Reologie: schijnbare viscositeit bij de productsnelheid in het kanaal of de buis
+function prodFlowGeom() {
+  const m = getVal('prod_m'), rho = getVal('prod_rho');
+  if (currentHxType === 'monotube' || currentHxType === 'multitube') {
+    const di = getVal('tube_di') / 1000; let Nt = 1, nt = 1;
+    if (currentHxType === 'multitube') { Nt = getVal('tube_count'); nt = getVal('tube_passes'); }
+    return { v: m / (rho * (Nt / nt) * Math.PI * di * di / 4), D: di };
+  }
+  const w = getVal('plate_width'), gap = getVal('plate_gap') / 1000, nCh = Math.max(1, getVal('plate_channels'));
+  return { v: m / (rho * w * gap * nCh), D: (4 * w * gap) / (2 * (w + gap)) };
+}
+function pickRheoVisc(btn) {
+  const g = prodFlowGeom();
+  Project.pickVisc(btn, { v: g.v, D: g.D,
+    note: 'Metzner–Reed-viscositeit bij de productsnelheid en hydraulische diameter van dit apparaat (spleet als buis benaderd). Het vloeimodel geldt bij de meettemperatuur; bij sterke opwarming daalt de viscositeit in werkelijkheid.',
+    onPick: mu => {
+      const sel = document.getElementById('productPreset');
+      if (document.getElementById('useTempDep').checked && !['fp', 'custom'].includes(sel.value)) sel.value = 'custom';   // anders overschrijft de ingebouwde tabel de viscositeit
+      document.getElementById('prod_mu').value = +mu.toPrecision(4);
+      calculate();
+    } });
+}
+window.PS_STATE = {
+  get: () => ({ fpProduct }),
+  set: o => { fpProduct = o && o.fpProduct && Array.isArray(o.fpProduct.table) ? o.fpProduct : null; installFpOption(); }
+};
+
+function getFluidProps(presetName, T) {
+  if (presetName === 'fp' && fpProduct && window.Project) {
+    const p = Project.propsAt(fpProduct.table, T);
+    return { rho: p.rho, cp: p.cp, lambda: p.k, mu: getVal('prod_mu') };
+  }
+  switch(presetName) {
+    case 'water': case 'steam_condensate': return waterProps(T);
+    case 'milk': return milkProps(T);
+    case 'juice': case 'apple_juice': return juiceProps(T);
+    case 'cream': return creamProps(T);
+    default: return null;
+  }
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('#modeToggle button').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && mode === 'design') || (i === 1 && mode === 'rating'));
+  });
+  document.getElementById('modeDesignInfo').classList.toggle('hidden', mode !== 'design');
+  document.getElementById('modeRatingInfo').classList.toggle('hidden', mode !== 'rating');
+  // In rating mode, hide T_out product (it will be calculated)
+  const showRating = mode === 'rating';
+  document.getElementById('prodToutField').style.display = showRating ? 'none' : '';
+  document.getElementById('ratingPlateField').style.display = (showRating && currentHxType === 'plate') ? '' : 'none';
+  document.getElementById('ratingTubeField').style.display = (showRating && (currentHxType === 'monotube' || currentHxType === 'multitube')) ? '' : 'none';
+}
+
+function selectHxType(type) {
+  currentHxType = type;
+  document.querySelectorAll('#hxTypeBar .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  const isPasteur = type === 'pasteur';
+  const isPlate = type === 'plate' || isPasteur;
+  const isTube = type === 'monotube' || type === 'multitube';
+  document.getElementById('geom_plate').classList.toggle('hidden', !isPlate);
+  document.getElementById('geom_tube').classList.toggle('hidden', isPlate);
+  document.getElementById('geom_monotube_extra').classList.toggle('hidden', type !== 'monotube');
+  document.getElementById('geom_multitube_extra').classList.toggle('hidden', type !== 'multitube');
+  document.getElementById('geom_pasteur').classList.toggle('hidden', !isPasteur);
+  // Rating fields
+  const showRating = currentMode === 'rating';
+  document.getElementById('ratingPlateField').style.display = (showRating && isPlate) ? '' : 'none';
+  document.getElementById('ratingTubeField').style.display = (showRating && isTube) ? '' : 'none';
+}
+
+function toggleUMethod() {
+  const method = document.getElementById('uMethod').value;
+  document.getElementById('manualUBox').classList.toggle('hidden', method !== 'manual');
+  document.getElementById('nusseltGeomSection').classList.toggle('hidden', method === 'manual');
+}
+
+function applyPreset(side) {
+  const prefix = side === 'product' ? 'prod' : 'serv';
+  const sel = document.getElementById(side === 'product' ? 'productPreset' : 'servicePreset');
+  if (sel.value === 'custom') return;
+  if (sel.value === 'fp' && fpProduct && window.Project) {
+    const q = Project.propsAt(fpProduct.table, (getVal('prod_T_in') + getVal('prod_T_out')) / 2);
+    document.getElementById('prod_rho').value = q.rho.toFixed(1); document.getElementById('prod_cp').value = q.cp.toFixed(0); document.getElementById('prod_lambda').value = q.k.toFixed(4);
+    return;
+  }
+  const p = PRESETS[sel.value];
+  if (!p) return;
+  document.getElementById(prefix + '_rho').value = p.rho;
+  document.getElementById(prefix + '_mu').value = p.mu;
+  document.getElementById(prefix + '_cp').value = p.cp;
+  document.getElementById(prefix + '_lambda').value = p.lambda;
+}
+
+function applyMaterial() {
+  const sel = document.getElementById('wallMaterial');
+  if (sel.value !== 'custom') document.getElementById('wall_lambda').value = MATERIALS[sel.value];
+}
+
+function toggleCollapsible(el) {
+  el.classList.toggle('open');
+  const content = el.nextElementSibling;
+  content.style.display = el.classList.contains('open') ? '' : 'none';
+}
+
+function getVal(id) { return parseFloat(document.getElementById(id).value); }
+function fmt(v, d = 1) {
+  if (v === null || v === undefined || isNaN(v)) return '-';
+  if (Math.abs(v) >= 10000) return v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return v.toFixed(d);
+}
+
+// ============================================================
+// NUSSELT CORRELATIONS
+// ============================================================
+function getNuPlate(Re, Pr, angleVal) {
+  let angle = parseInt(angleVal);
+  let group = PLATE_NU_TABLE.find(g => angle <= g.angle) || PLATE_NU_TABLE[PLATE_NU_TABLE.length - 1];
+  let coeff = group.ranges.find(r => Re <= r.reMax) || group.ranges[group.ranges.length - 1];
+  return { Nu: coeff.a * Math.pow(Math.max(Re, 0.1), coeff.b) * Math.pow(Math.max(Pr, 0.1), 1/3), a: coeff.a, b: coeff.b, correlation: `Kakac/Aydin (${angle}\u00b0 plaat)` };
+}
+
+function getNuTube(Re, Pr, di, L) {
+  // Laminair: Sieder-Tate (ontwikkelend), min. 3.66 (volledig ontwikkeld).
+  const nuLam = r => Math.max(1.86 * Math.pow(Math.max(r, 0.1), 1/3) * Math.pow(Math.max(Pr, 0.1), 1/3) * Math.pow(di / L, 1/3), 3.66);
+  // Gnielinski (Petukhov f), geldig 3000 < Re < 5e6, 0.5 < Pr < 2000.
+  const nuGn = r => { const f = Math.pow(0.790 * Math.log(r) - 1.64, -2);
+    return (f / 8) * (r - 1000) * Pr / (1 + 12.7 * Math.sqrt(f / 8) * (Math.pow(Pr, 2/3) - 1)); };
+  if (Re <= 2300) return { Nu: nuLam(Re), correlation: 'Sieder-Tate (laminair)' };
+  if (Re < 4000) {
+    // Overgangsgebied: lineaire interpolatie (Gnielinski 2013) tussen Re = 2300 en 4000
+    const g = (Re - 2300) / 1700;
+    return { Nu: (1 - g) * nuLam(2300) + g * nuGn(4000), correlation: 'Interpolatie laminair–Gnielinski (transitie)' };
+  }
+  return { Nu: nuGn(Re), correlation: 'Gnielinski (turbulent)' };
+}
+
+// LMTD-correctiefactor F voor 1 mantelpassage en 2, 4, ... buispassages.
+// P = thermisch rendement koude zijde, R = verhouding warmtecapaciteitsstromen.
+function lmtdCorrection1Shell(P, R) {
+  if (!(P > 0 && P < 1) || !(R > 0) || !isFinite(R)) return 1.0;
+  const S = Math.sqrt(R * R + 1);
+  let F;
+  if (Math.abs(R - 1) < 1e-6) {
+    const den = Math.log((2 - P * (2 - S)) / (2 - P * (2 + S)));
+    F = (P * S / (1 - P)) / den;
+  } else {
+    const arg = (2 - P * (R + 1 - S)) / (2 - P * (R + 1 + S));
+    if (arg <= 0) return NaN; // niet haalbaar met één mantelpassage
+    F = (S / (R - 1)) * Math.log((1 - P) / (1 - P * R)) / Math.log(arg);
+  }
+  return isFinite(F) && F > 0 ? Math.min(F, 1.0) : NaN;
+}
+
+function getNuShell(Re, Pr) {
+  if (Re < 2100) {
+    return { Nu: Math.max(0.36 * Math.pow(Math.max(Re, 0.1), 0.55) * Math.pow(Math.max(Pr, 0.1), 1/3), 3.66), correlation: 'Kern (laminair, mantelzijde)' };
+  } else {
+    return { Nu: 0.36 * Math.pow(Re, 0.55) * Math.pow(Pr, 1/3), correlation: 'Kern (turbulent, mantelzijde)' };
+  }
+}
+
+// ============================================================
+// PRESSURE DROP CALCULATIONS
+// ============================================================
+// Fanning-wrijvingsfactor plaatkanaal, Kumar (Kakaç & Liu, tabel 10.3): f = Kp / Re^m per chevronhoek
+const PLATE_F_TABLE = [
+  { angle: 30, ranges: [{ reMax: 10, K: 50.0, m: 1.0 }, { reMax: 100, K: 19.40, m: 0.589 }, { reMax: 1e9, K: 2.990, m: 0.183 }] },
+  { angle: 45, ranges: [{ reMax: 15, K: 47.0, m: 1.0 }, { reMax: 300, K: 18.29, m: 0.652 }, { reMax: 1e9, K: 1.441, m: 0.206 }] },
+  { angle: 50, ranges: [{ reMax: 20, K: 34.0, m: 1.0 }, { reMax: 300, K: 11.25, m: 0.631 }, { reMax: 1e9, K: 0.772, m: 0.161 }] },
+  { angle: 60, ranges: [{ reMax: 40, K: 24.0, m: 1.0 }, { reMax: 400, K: 3.24, m: 0.457 }, { reMax: 1e9, K: 0.760, m: 0.215 }] },
+  { angle: 65, ranges: [{ reMax: 50, K: 24.0, m: 1.0 }, { reMax: 500, K: 2.80, m: 0.451 }, { reMax: 1e9, K: 0.639, m: 0.213 }] },
+];
+function calcPressureDropPlate(Re, rho, u, L, Dh, nChannels) {
+  const angle = parseInt(document.getElementById('plate_angle').value);
+  const g = PLATE_F_TABLE.find(x => angle <= x.angle) || PLATE_F_TABLE[PLATE_F_TABLE.length - 1];
+  const c = g.ranges.find(r => Re <= r.reMax) || g.ranges[g.ranges.length - 1];
+  const f = c.K / Math.pow(Math.max(Re, 0.1), c.m);
+
+  const dP_channel = 4 * f * (L / Dh) * 0.5 * rho * u * u;
+  const dP_port = 1.3 * 0.5 * rho * u * u;  // port losses (approx)
+  return { dP_channel, dP_port, dP_total: dP_channel + dP_port, f, regime: Re < 2100 ? 'Laminair' : 'Turbulent' };
+}
+
+function calcPressureDropTube(Re, rho, u, L, D) {
+  // Darcy-wrijvingsfactor, gladde buis (RVS levensmiddelenleiding)
+  const fTurb = r => Math.pow(0.790 * Math.log(r) - 1.64, -2); // Petukhov, 3000 < Re < 5e6
+  let f;
+  if (Re < 2300) {
+    f = 64 / Math.max(Re, 1);
+  } else if (Re < 4000) {
+    const frac = (Re - 2300) / 1700;
+    f = 64 / 2300 + frac * (fTurb(4000) - 64 / 2300);
+  } else {
+    f = fTurb(Re);
+  }
+
+  const dP = f * (L / D) * 0.5 * rho * u * u;
+  return { dP, f, regime: Re < 2300 ? 'Laminair' : Re < 4000 ? 'Transitie' : 'Turbulent' };
+}
+
+function calcPumpPower(dP, m, rho, eta_pump = 0.65) {
+  // Hydraulic pump power in Watts
+  const Q_vol = m / rho;  // volumetric flow rate m³/s
+  return Q_vol * dP / eta_pump;
+}
+
+// ============================================================
+// MAIN CALCULATION
+// ============================================================
+function calculate() {
+  try {
+    if (currentHxType === 'pasteur') {
+      calculatePasteurisation();
+      return;
+    }
+    const result = doCalculation();
+    lastResult = result;
+    displayResults(result);
+    drawChart(result);
+    document.getElementById('resultsCard').style.display = '';
+    document.getElementById('chartCard').style.display = '';
+    document.getElementById('mcCard').style.display = '';
+    document.getElementById('pasteurResultsCard').style.display = 'none';
+    document.getElementById('holdingCard').style.display = 'none';
+    publishHex(result);
+    document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    alert('Fout in berekening: ' + e.message);
+    console.error(e);
+  }
+}
+
+function doCalculation(overrides) {
+  const o = overrides || {};
+  const flowType = document.getElementById('flowType').value;
+  const uMethod = document.getElementById('uMethod').value;
+  const useTempDep = document.getElementById('useTempDep').checked && !overrides;
+
+  // Product (cold side) - base properties
+  const prod = {
+    rho: o.prod_rho ?? getVal('prod_rho'),
+    mu: o.prod_mu ?? getVal('prod_mu'),
+    cp: o.prod_cp ?? getVal('prod_cp'),
+    lambda: o.prod_lambda ?? getVal('prod_lambda'),
+    T_in: o.prod_T_in ?? getVal('prod_T_in'),
+    T_out: o.prod_T_out ?? (currentMode === 'rating' ? null : getVal('prod_T_out')),
+    m: o.prod_m ?? getVal('prod_m'),
+  };
+
+  // Service (hot side)
+  const serv = {
+    rho: o.serv_rho ?? getVal('serv_rho'),
+    mu: o.serv_mu ?? getVal('serv_mu'),
+    cp: o.serv_cp ?? getVal('serv_cp'),
+    lambda: o.serv_lambda ?? getVal('serv_lambda'),
+    T_in: o.serv_T_in ?? getVal('serv_T_in'),
+    m: o.serv_m ?? getVal('serv_m'),
+  };
+
+  // Temperature-dependent properties: evaluate at mean temperature
+  if (useTempDep) {
+    const prodPreset = document.getElementById('productPreset').value;
+    const servPreset = document.getElementById('servicePreset').value;
+    const T_prod_mean = prod.T_out !== null ? (prod.T_in + prod.T_out) / 2 : (prod.T_in + serv.T_in) / 2;
+    const T_serv_mean = (serv.T_in + (prod.T_out !== null ? (serv.T_in - prod.m * prod.cp * ((prod.T_out || 50) - prod.T_in) / (serv.m * serv.cp)) : prod.T_in)) / 2;
+
+    const prodTD = getFluidProps(prodPreset, T_prod_mean);
+    if (prodTD) { prod.rho = prodTD.rho; prod.mu = prodTD.mu; prod.cp = prodTD.cp; prod.lambda = prodTD.lambda; }
+    const servTD = getFluidProps(servPreset, Math.max(T_serv_mean, 20));
+    if (servTD) { serv.rho = servTD.rho; serv.mu = servTD.mu; serv.cp = servTD.cp; serv.lambda = servTD.lambda; }
+  }
+
+  prod.Pr = prod.mu * prod.cp / prod.lambda;
+  serv.Pr = serv.mu * serv.cp / serv.lambda;
+
+  // Wall
+  const wall_lambda = o.wall_lambda ?? getVal('wall_lambda');
+  const wall_t = (o.wall_thickness ?? getVal('wall_thickness')) / 1000;
+  const Rf_prod = o.Rf_product ?? getVal('Rf_product');
+  const Rf_serv = o.Rf_service ?? getVal('Rf_service');
+
+  // Rating mode: iterative calculation
+  if (currentMode === 'rating' && !overrides) {
+    return doRatingCalculation(prod, serv, wall_lambda, wall_t, Rf_prod, Rf_serv, flowType, uMethod, useTempDep);
+  }
+
+  // Energy balance (design mode)
+  const Q = prod.m * prod.cp * (prod.T_out - prod.T_in);
+  serv.T_out = serv.T_in - Q / (serv.m * serv.cp);
+
+  if (serv.T_out <= prod.T_in) throw new Error('T_uit service \u2264 T_in product. Verhoog massastroom of temperatuur servicevloeistof.');
+
+  // LMTD
+  let dT1, dT2;
+  if (flowType === 'counter') { dT1 = serv.T_in - prod.T_out; dT2 = serv.T_out - prod.T_in; }
+  else { dT1 = serv.T_in - prod.T_in; dT2 = serv.T_out - prod.T_out; }
+  if (dT1 <= 0 || dT2 <= 0) throw new Error('Temperatuurkruising. Controleer temperaturen en massastromen.');
+  let LMTD = Math.abs(dT1 - dT2) < 0.001 ? dT1 : (dT1 - dT2) / Math.log(dT1 / dT2);
+
+  // F correction
+  let F = 1.0;
+  if (currentHxType === 'multitube') {
+    const passes = getVal('tube_passes');
+    if (passes > 1) {
+      // 1 mantelpassage, 2+ buispassages (Bowman/TEMA). F hangt niet af van het aantal buispassages.
+      F = lmtdCorrection1Shell((prod.T_out - prod.T_in) / (serv.T_in - prod.T_in),
+                               (serv.T_in - serv.T_out) / (prod.T_out - prod.T_in));
+      if (!isFinite(F)) throw new Error('Temperatuurkruising: met 1 mantelpassage en meerdere buispassages is deze temperatuurwinst niet haalbaar. Kies tegenstroom (1 passage) of verlaag de uitlaattemperatuur.');
+    }
+  }
+  const LMTD_eff = F * LMTD;
+
+  // U-value and geometry
+  let U, h_prod = 0, h_serv = 0, Re_prod = 0, Re_serv = 0;
+  let Nu_prod_info = { Nu: 0, correlation: '-' };
+  let Nu_serv_info = { Nu: 0, correlation: '-' };
+  let geomDetails = {};
+  let pressureDrop = { prod: null, serv: null };
+
+  if (uMethod === 'manual') {
+    U = o.manual_U ?? getVal('manual_U');
+    geomDetails.type = currentHxType === 'plate' ? 'Platenwarmtewisselaar' : currentHxType === 'monotube' ? 'Buizenwisselaar (Monotube)' : 'Buizenwisselaar (Multitube)';
+    Nu_prod_info.correlation = 'Handmatig (tabelwaarde)';
+    Nu_serv_info.correlation = 'Handmatig (tabelwaarde)';
+  } else {
+    if (currentHxType === 'plate') {
+      const w = getVal('plate_width');
+      const L = getVal('plate_length');
+      const gap = getVal('plate_gap') / 1000;
+      const angle = document.getElementById('plate_angle').value;
+      const nChannels = Math.max(1, getVal('plate_channels'));
+      const Dh = (4 * w * gap) / (2 * (w + gap));
+      const A_channel = w * gap;
+      const u_prod = prod.m / (prod.rho * A_channel * nChannels);
+      const u_serv = serv.m / (serv.rho * A_channel * nChannels);
+      Re_prod = prod.rho * u_prod * Dh / prod.mu;
+      Re_serv = serv.rho * u_serv * Dh / serv.mu;
+      Nu_prod_info = getNuPlate(Re_prod, prod.Pr, angle);
+      Nu_serv_info = getNuPlate(Re_serv, serv.Pr, angle);
+      h_prod = Nu_prod_info.Nu * prod.lambda / Dh;
+      h_serv = Nu_serv_info.Nu * serv.lambda / Dh;
+      geomDetails = { type: 'Platenwarmtewisselaar', Dh, u_prod, u_serv, corrAngle: angle + '\u00b0', plateArea: w * L, nChannels };
+      // Pressure drop
+      pressureDrop.prod = calcPressureDropPlate(Re_prod, prod.rho, u_prod, L, Dh, nChannels);
+      pressureDrop.serv = calcPressureDropPlate(Re_serv, serv.rho, u_serv, L, Dh, nChannels);
+    } else {
+      const di = getVal('tube_di') / 1000;
+      const do_tube = getVal('tube_do') / 1000;
+      const L = getVal('tube_length');
+      let Nt = 1, nt = 1;
+      if (currentHxType === 'multitube') { Nt = getVal('tube_count'); nt = getVal('tube_passes'); }
+      const A_tube = Math.PI * di * di / 4;
+      const G_prod = prod.m / ((Nt / nt) * A_tube);
+      const u_prod = G_prod / prod.rho;
+      Re_prod = G_prod * di / prod.mu;
+      Nu_prod_info = getNuTube(Re_prod, prod.Pr, di, L);
+      h_prod = Nu_prod_info.Nu * prod.lambda / di;
+      // Pressure drop tube side
+      pressureDrop.prod = calcPressureDropTube(Re_prod, prod.rho, u_prod, L * nt, di);
+
+      let De, u_serv, A_flow_serv;
+      if (currentHxType === 'monotube') {
+        const Di_annulus = getVal('annulus_Di') / 1000;
+        De = Di_annulus - do_tube;
+        A_flow_serv = Math.PI / 4 * (Di_annulus * Di_annulus - do_tube * do_tube);
+        u_serv = serv.m / (serv.rho * Math.max(A_flow_serv, 1e-8));
+        Re_serv = serv.rho * u_serv * De / serv.mu;
+        Nu_serv_info = getNuTube(Re_serv, serv.Pr, De, L);
+        h_serv = Nu_serv_info.Nu * serv.lambda / De;
+        pressureDrop.serv = calcPressureDropTube(Re_serv, serv.rho, u_serv, L, De);
+      } else {
+        const D_shell = getVal('shell_di') / 1000;
+        const pitch = 1.25 * do_tube;
+        De = 4 * (pitch * pitch * Math.sqrt(3) / 4 - Math.PI * do_tube * do_tube / 8) / (Math.PI * do_tube / 2);
+        De = Math.abs(De);
+        A_flow_serv = Math.PI / 4 * D_shell * D_shell - Nt * Math.PI / 4 * do_tube * do_tube;
+        u_serv = serv.m / (serv.rho * Math.max(A_flow_serv, 1e-8));
+        Re_serv = serv.rho * u_serv * De / serv.mu;
+        Nu_serv_info = getNuShell(Re_serv, serv.Pr);
+        h_serv = Nu_serv_info.Nu * serv.lambda / De;
+        pressureDrop.serv = calcPressureDropTube(Re_serv, serv.rho, u_serv, L, De);
+      }
+      geomDetails = { type: currentHxType === 'monotube' ? 'Buizenwisselaar (Monotube)' : 'Buizenwisselaar (Multitube)', di, do_tube, L, Nt, nt, u_prod, u_serv, De, tubeArea: Math.PI * di * L * Nt };
+    }
+    U = 1 / (1 / Math.max(h_prod, 1) + Rf_prod + wall_t / wall_lambda + Rf_serv + 1 / Math.max(h_serv, 1));
+  }
+
+  // Required area
+  const A_required = Q / (U * LMTD_eff);
+
+  // Number of plates
+  let nPlates = null;
+  if (currentHxType === 'plate') {
+    const plateArea = geomDetails.plateArea || (getVal('plate_width') * getVal('plate_length'));
+    nPlates = Math.ceil(A_required / plateArea) + 1;
+  }
+
+  // Tube length needed
+  let tubeInfo = null;
+  if (currentHxType !== 'plate') {
+    const di = getVal('tube_di') / 1000;
+    const Nt = currentHxType === 'multitube' ? getVal('tube_count') : 1;
+    tubeInfo = { L_needed: A_required / (Math.PI * di * Nt), Nt };
+  }
+
+  // Pump power
+  let pumpPower = { prod: 0, serv: 0 };
+  if (pressureDrop.prod) pumpPower.prod = calcPumpPower(pressureDrop.prod.dP_total || pressureDrop.prod.dP, prod.m, prod.rho);
+  if (pressureDrop.serv) pumpPower.serv = calcPumpPower(pressureDrop.serv.dP_total || pressureDrop.serv.dP, serv.m, serv.rho);
+
+  // Temperature profile
+  const N = 100;
+  const profileData = [];
+  for (let i = 0; i <= N; i++) {
+    const x = i / N;
+    const T_prod = prod.T_in + (prod.T_out - prod.T_in) * x;
+    const Q_local = prod.m * prod.cp * (T_prod - prod.T_in);
+    const T_serv = serv.T_in - Q_local / (serv.m * serv.cp);
+    profileData.push({ x, T_prod, T_serv });
+  }
+
+  // Validation warnings
+  const warnings = [];
+  if (Re_prod > 0 && Re_prod < 100) warnings.push('Zeer lage Re productzijde (' + fmt(Re_prod, 0) + '). Overweeg hogere stroomsnelheid.');
+  if (pressureDrop.prod && (pressureDrop.prod.dP_total || pressureDrop.prod.dP) > 200000) warnings.push('Hoge drukval productzijde (>' + fmt((pressureDrop.prod.dP_total || pressureDrop.prod.dP)/1000, 1) + ' kPa). Controleer geometrie.');
+  if (pressureDrop.serv && (pressureDrop.serv.dP_total || pressureDrop.serv.dP) > 200000) warnings.push('Hoge drukval servicezijde (>' + fmt((pressureDrop.serv.dP_total || pressureDrop.serv.dP)/1000, 1) + ' kPa).');
+  if (F < 0.75) warnings.push('Lage F-correctiefactor (' + fmt(F, 3) + '). Overweeg meer passes of tegenstroom.');
+
+  return {
+    Q, LMTD, LMTD_eff, F, U, A_required, nPlates, tubeInfo,
+    h_prod, h_serv, Re_prod, Re_serv,
+    prod, serv, flowType, uMethod,
+    Nu_prod_info, Nu_serv_info,
+    geomDetails, profileData,
+    wall_t, wall_lambda, Rf_prod, Rf_serv,
+    pressureDrop, pumpPower, warnings,
+    useTempDep: useTempDep,
+  };
+}
+
+// ============================================================
+// RATING MODE CALCULATION
+// ============================================================
+function doRatingCalculation(prod, serv, wall_lambda, wall_t, Rf_prod, Rf_serv, flowType, uMethod, useTempDep) {
+  // In rating mode, we have a fixed geometry and need to find T_out_product
+  // Use iterative approach: guess T_out, calculate U and A_available, check energy balance
+
+  let A_available;
+  if (currentHxType === 'plate') {
+    const nPlates = getVal('rating_nPlates');
+    const plateArea = getVal('plate_width') * getVal('plate_length');
+    A_available = (nPlates - 1) * plateArea;
+  } else {
+    const di = getVal('tube_di') / 1000;
+    const L_fixed = getVal('rating_tubeLength');
+    const Nt = currentHxType === 'multitube' ? getVal('tube_count') : 1;
+    A_available = Math.PI * di * L_fixed * Nt;
+  }
+
+  // Iterative: bisection on T_out_product
+  let T_low = prod.T_in + 0.1;
+  let T_high = serv.T_in - 0.1;
+  let bestResult = null;
+
+  for (let iter = 0; iter < 50; iter++) {
+    const T_guess = (T_low + T_high) / 2;
+    prod.T_out = T_guess;
+
+    // Update temp-dependent properties
+    if (useTempDep) {
+      const prodPreset = document.getElementById('productPreset').value;
+      const servPreset = document.getElementById('servicePreset').value;
+      const T_prod_mean = (prod.T_in + T_guess) / 2;
+      const prodTD = getFluidProps(prodPreset, T_prod_mean);
+      if (prodTD) { prod.rho = prodTD.rho; prod.mu = prodTD.mu; prod.cp = prodTD.cp; prod.lambda = prodTD.lambda; }
+      prod.Pr = prod.mu * prod.cp / prod.lambda;
+    }
+
+    const Q = prod.m * prod.cp * (T_guess - prod.T_in);
+    const T_serv_out = serv.T_in - Q / (serv.m * serv.cp);
+    if (T_serv_out <= prod.T_in) { T_high = T_guess; continue; }
+
+    let dT1, dT2;
+    if (flowType === 'counter') { dT1 = serv.T_in - T_guess; dT2 = T_serv_out - prod.T_in; }
+    else { dT1 = serv.T_in - prod.T_in; dT2 = T_serv_out - T_guess; }
+    if (dT1 <= 0 || dT2 <= 0) { T_high = T_guess; continue; }
+
+    const LMTD = Math.abs(dT1 - dT2) < 0.001 ? dT1 : (dT1 - dT2) / Math.log(dT1 / dT2);
+
+    // Calculate U for this guess
+    let U;
+    if (uMethod === 'manual') {
+      U = getVal('manual_U');
+    } else {
+      // Simplified: calculate h values
+      let h_p, h_s;
+      if (currentHxType === 'plate') {
+        const w = getVal('plate_width'); const L = getVal('plate_length');
+        const gap = getVal('plate_gap') / 1000; const angle = document.getElementById('plate_angle').value;
+        const nCh = Math.max(1, getVal('plate_channels'));
+        const Dh = (4 * w * gap) / (2 * (w + gap));
+        const A_ch = w * gap;
+        const u_p = prod.m / (prod.rho * A_ch * nCh);
+        const u_s = serv.m / (serv.rho * A_ch * nCh);
+        const Re_p = prod.rho * u_p * Dh / prod.mu;
+        const Re_s = serv.rho * u_s * Dh / serv.mu;
+        h_p = getNuPlate(Re_p, prod.Pr, angle).Nu * prod.lambda / Dh;
+        h_s = getNuPlate(Re_s, serv.Pr, angle).Nu * serv.lambda / Dh;
+      } else {
+        const di = getVal('tube_di') / 1000; const do_t = getVal('tube_do') / 1000;
+        const L = getVal('tube_length'); let Nt = 1, nt = 1;
+        if (currentHxType === 'multitube') { Nt = getVal('tube_count'); nt = getVal('tube_passes'); }
+        const A_t = Math.PI * di * di / 4;
+        const G_p = prod.m / ((Nt / nt) * A_t);
+        const Re_p = G_p * di / prod.mu;
+        h_p = getNuTube(Re_p, prod.Pr, di, L).Nu * prod.lambda / di;
+        let De;
+        if (currentHxType === 'monotube') {
+          const Di_a = getVal('annulus_Di') / 1000; De = Di_a - do_t;
+          const A_f = Math.PI / 4 * (Di_a * Di_a - do_t * do_t);
+          const u_s = serv.m / (serv.rho * Math.max(A_f, 1e-8));
+          const Re_s = serv.rho * u_s * De / serv.mu;
+          h_s = getNuTube(Re_s, serv.Pr, De, L).Nu * serv.lambda / De;
+        } else {
+          const D_sh = getVal('shell_di') / 1000; const pitch = 1.25 * do_t;
+          De = Math.abs(4 * (pitch * pitch * Math.sqrt(3) / 4 - Math.PI * do_t * do_t / 8) / (Math.PI * do_t / 2));
+          const A_f = Math.PI / 4 * D_sh * D_sh - Nt * Math.PI / 4 * do_t * do_t;
+          const u_s = serv.m / (serv.rho * Math.max(A_f, 1e-8));
+          const Re_s = serv.rho * u_s * De / serv.mu;
+          h_s = getNuShell(Re_s, serv.Pr).Nu * serv.lambda / De;
+        }
+      }
+      U = 1 / (1 / Math.max(h_p, 1) + Rf_prod + wall_t / wall_lambda + Rf_serv + 1 / Math.max(h_s, 1));
+    }
+
+    const A_needed = Q / (U * LMTD);
+    const diff = A_available - A_needed;
+
+    if (Math.abs(diff) < 0.001 || Math.abs(T_high - T_low) < 0.01) {
+      prod.T_out = T_guess;
+      // Now do a full calculation with this T_out
+      document.getElementById('prod_T_out').value = T_guess.toFixed(1);
+      const fullResult = doCalculation({ prod_T_out: T_guess });
+      fullResult.ratingMode = true;
+      fullResult.A_available = A_available;
+      return fullResult;
+    }
+
+    if (diff > 0) T_low = T_guess;
+    else T_high = T_guess;
+  }
+
+  throw new Error('Rating berekening convergeerde niet. Controleer de invoerparameters.');
+}
+
+// ============================================================
+// PASTEURISATION MULTI-SECTION CALCULATION
+// ============================================================
+function calculatePasteurisation() {
+  const prod_T_in = getVal('prod_T_in');
+  const prod_m = getVal('prod_m');
+  const regen_eff = getVal('regen_eff') / 100;
+  const T_pasteur = getVal('pasteur_T');
+  const T_cool = getVal('cool_T');
+  const serv_T_in = getVal('serv_T_in');
+  const serv_m = getVal('serv_m');
+  const coolwater_T_in = getVal('coolwater_T_in');
+  const coolwater_m = getVal('coolwater_m');
+
+  // Product properties
+  const prodPreset = document.getElementById('productPreset').value;
+  const useTD = document.getElementById('useTempDep').checked;
+
+  function getProdProps(T) {
+    if (useTD) { const p = getFluidProps(prodPreset, T); if (p) return p; }
+    return { rho: getVal('prod_rho'), mu: getVal('prod_mu'), cp: getVal('prod_cp'), lambda: getVal('prod_lambda') };
+  }
+  function getServProps(T) {
+    const servPreset = document.getElementById('servicePreset').value;
+    if (useTD) { const p = getFluidProps(servPreset, T); if (p) return p; }
+    return { rho: getVal('serv_rho'), mu: getVal('serv_mu'), cp: getVal('serv_cp'), lambda: getVal('serv_lambda') };
+  }
+  function getCoolProps(T) {
+    if (useTD) return waterProps(T);
+    return { rho: 998, mu: 0.001, cp: 4182, lambda: 0.60 };
+  }
+
+  // Section temperatures
+  const T_after_regen = prod_T_in + regen_eff * (T_pasteur - prod_T_in);
+  const T_hot_product_after_regen = T_pasteur - regen_eff * (T_pasteur - prod_T_in);
+
+  // Section 1: Regeneratie (cold product heated by hot pasteurized product)
+  const pp_regen = getProdProps((prod_T_in + T_after_regen) / 2);
+  const Q_regen = prod_m * pp_regen.cp * (T_after_regen - prod_T_in);
+
+  // Section 2: Verwarming (product from T_after_regen to T_pasteur)
+  const pp_heat = getProdProps((T_after_regen + T_pasteur) / 2);
+  const Q_heat = prod_m * pp_heat.cp * (T_pasteur - T_after_regen);
+  const sp_heat = getServProps((serv_T_in + (serv_T_in - Q_heat / (serv_m * getServProps(serv_T_in).cp))) / 2);
+  const T_serv_out_heat = serv_T_in - Q_heat / (serv_m * sp_heat.cp);
+
+  // Section 3: Koeling (product from T_hot_product_after_regen to T_cool)
+  const pp_cool = getProdProps((T_hot_product_after_regen + T_cool) / 2);
+  const Q_cool = prod_m * pp_cool.cp * (T_hot_product_after_regen - T_cool);
+  const cp_cool = getCoolProps((coolwater_T_in + coolwater_T_in + Q_cool / (coolwater_m * getCoolProps(coolwater_T_in).cp)) / 2);
+  const T_coolwater_out = coolwater_T_in + Q_cool / (coolwater_m * cp_cool.cp);
+
+  // Holding tube calculation
+  const hold_time = getVal('hold_time');
+  const hold_di = getVal('hold_di') / 1000;
+  const hold_eff = getVal('hold_eff');
+  const Q_vol = prod_m / getProdProps(T_pasteur).rho;  // m³/s
+  const A_hold = Math.PI * hold_di * hold_di / 4;
+  const v_avg = Q_vol / A_hold;
+  const L_hold = v_avg * hold_time / hold_eff;
+  const Re_hold = getProdProps(T_pasteur).rho * v_avg * hold_di / getProdProps(T_pasteur).mu;
+
+  // Calculate U and A for each section using plate HX parameters
+  const uMethod = document.getElementById('uMethod').value;
+  const w = getVal('plate_width');
+  const L_plate = getVal('plate_length');
+  const gap = getVal('plate_gap') / 1000;
+  const angle = document.getElementById('plate_angle').value;
+  const nCh = Math.max(1, getVal('plate_channels'));
+  const Dh = (4 * w * gap) / (2 * (w + gap));
+  const A_ch = w * gap;
+  const plateArea = w * L_plate;
+  const wall_lam = getVal('wall_lambda');
+  const wall_th = getVal('wall_thickness') / 1000;
+  const Rf_p = getVal('Rf_product');
+  const Rf_s = getVal('Rf_service');
+
+  function calcSection(Q_sec, prod_props, serv_props, T_h_in, T_h_out, T_c_in, T_c_out, m_hot, m_cold) {
+    if (uMethod === 'manual') {
+      const U = getVal('manual_U');
+      const dT1 = T_h_in - T_c_out;
+      const dT2 = T_h_out - T_c_in;
+      const LMTD = Math.abs(dT1 - dT2) < 0.001 ? dT1 : (dT1 - dT2) / Math.log(dT1 / dT2);
+      const A = Q_sec / (U * LMTD);
+      return { U, LMTD, A, nPlates: Math.ceil(A / plateArea) + 1, dP_hot: 0, dP_cold: 0 };
+    }
+    const u_c = m_cold / (prod_props.rho * A_ch * nCh);
+    const u_h = m_hot / (serv_props.rho * A_ch * nCh);
+    const Re_c = prod_props.rho * u_c * Dh / prod_props.mu;
+    const Re_h = serv_props.rho * u_h * Dh / serv_props.mu;
+    const Pr_c = prod_props.mu * prod_props.cp / prod_props.lambda;
+    const Pr_h = serv_props.mu * serv_props.cp / serv_props.lambda;
+    const h_c = getNuPlate(Re_c, Pr_c, angle).Nu * prod_props.lambda / Dh;
+    const h_h = getNuPlate(Re_h, Pr_h, angle).Nu * serv_props.lambda / Dh;
+    const U = 1 / (1/Math.max(h_c,1) + Rf_p + wall_th/wall_lam + Rf_s + 1/Math.max(h_h,1));
+    const dT1 = T_h_in - T_c_out;
+    const dT2 = T_h_out - T_c_in;
+    const LMTD = (Math.abs(dT1 - dT2) < 0.001) ? dT1 : (dT1 - dT2) / Math.log(dT1 / dT2);
+    const A = Q_sec / (U * LMTD);
+    const dP_c = calcPressureDropPlate(Re_c, prod_props.rho, u_c, L_plate, Dh, nCh);
+    const dP_h = calcPressureDropPlate(Re_h, serv_props.rho, u_h, L_plate, Dh, nCh);
+    return { U, LMTD, A, nPlates: Math.ceil(A / plateArea) + 1, h_c, h_h, Re_c, Re_h, dP_cold: dP_c.dP_total, dP_hot: dP_h.dP_total };
+  }
+
+  // Regeneratie: hot side = pasteurized product, cold side = raw product
+  const regen = calcSection(Q_regen, getProdProps((prod_T_in + T_after_regen)/2), getProdProps((T_pasteur + T_hot_product_after_regen)/2),
+    T_pasteur, T_hot_product_after_regen, prod_T_in, T_after_regen, prod_m, prod_m);
+
+  // Verwarming: hot side = service fluid, cold side = product
+  const heating = calcSection(Q_heat, getProdProps((T_after_regen + T_pasteur)/2), getServProps((serv_T_in + T_serv_out_heat)/2),
+    serv_T_in, T_serv_out_heat, T_after_regen, T_pasteur, serv_m, prod_m);
+
+  // Koeling: hot side = product, cold side = cooling water
+  const cooling = calcSection(Q_cool, getCoolProps((coolwater_T_in + T_coolwater_out)/2), getProdProps((T_hot_product_after_regen + T_cool)/2),
+    T_hot_product_after_regen, T_cool, coolwater_T_in, T_coolwater_out, prod_m, coolwater_m);
+
+  // Total energy without regeneration
+  const Q_total_no_regen = prod_m * getProdProps((prod_T_in + T_pasteur)/2).cp * (T_pasteur - prod_T_in);
+  const energySaving = (Q_regen / Q_total_no_regen * 100);
+
+  // Display results
+  displayPasteurResults({
+    regen_eff: regen_eff * 100,
+    T_after_regen, T_hot_product_after_regen,
+    Q_regen, Q_heat, Q_cool, Q_total_no_regen,
+    energySaving,
+    regen, heating, cooling,
+    T_serv_out_heat, T_coolwater_out,
+    holdingTube: { L_hold, Re_hold, v_avg, hold_di, hold_time, hold_eff },
+    prod_T_in, T_pasteur, T_cool,
+    plateArea,
+  });
+}
+
+// ---- koppeling met het project: processtromen en utilities voor Pinch en de projecttotalen ----
+function productName() { const s = document.getElementById('productPreset'); return s && s.value !== 'custom' ? s.selectedOptions[0].text.replace(/ \(Food Properties\)$/, '') : 'Product'; }
+function publishHex(r) {
+  if (!window.Project || !r || !r.prod || !isFinite(r.Q)) return;
+  const heat = r.Q > 0, Q = Math.abs(r.Q) / 1000;
+  Project.publish('hex', { label: 'Warmtewisselaar',
+    streams: [{ name: `${productName()} ${heat ? 'verwarmen' : 'koelen'}`, Ts: r.prod.T_in, Tt: r.prod.T_out, CP: r.prod.m * r.prod.cp / 1000 }],
+    utilities: [{ cat: heat ? 'heat' : 'cool', label: `${heat ? 'Verwarming' : 'Koeling'} ${productName().toLowerCase()} (servicezijde ${fmt(r.serv.T_in, 0)} °C)`, kW: Q, T: r.serv.T_in }]
+  }, 'resultsCard');
+}
+function publishPasteur(r) {
+  if (!window.Project || !r || !isFinite(r.Q_heat)) return;
+  const name = productName();
+  const CPc = (r.Q_regen + r.Q_heat) / 1000 / (r.T_pasteur - r.prod_T_in), CPh = (r.Q_regen + r.Q_cool) / 1000 / (r.T_pasteur - r.T_cool);
+  Project.publish('hex', { label: 'Pasteur',
+    streams: [{ name: `${name} opwarmen tot pasteurisatie`, Ts: r.prod_T_in, Tt: r.T_pasteur, CP: CPc },
+              { name: `${name} koelen na pasteurisatie`, Ts: r.T_pasteur, Tt: r.T_cool, CP: CPh }],
+    utilities: [{ cat: 'heat', label: `Pasteur verwarmingssectie (${fmt(getVal('serv_T_in'), 0)} °C)`, kW: r.Q_heat / 1000, T: getVal('serv_T_in') },
+                { cat: 'cool', label: `Pasteur koelsectie (koelwater ${fmt(getVal('coolwater_T_in'), 0)} °C)`, kW: r.Q_cool / 1000, T: getVal('coolwater_T_in') }]
+  }, 'pasteurResultsCard');
+}
+
+function displayPasteurResults(r) {
+  document.getElementById('resultsCard').style.display = 'none';
+  document.getElementById('chartCard').style.display = 'none';
+  document.getElementById('mcCard').style.display = 'none';
+  document.getElementById('pasteurResultsCard').style.display = '';
+  document.getElementById('holdingCard').style.display = '';
+  publishPasteur(r);
+
+  let summaryHTML = `
+    <div class="success-box"><strong>Energiebesparing door regeneratie: ${fmt(r.energySaving, 1)}%</strong> &mdash; ${fmt(r.Q_regen/1000, 1)} kW van de ${fmt(r.Q_total_no_regen/1000, 1)} kW totaal wordt hergebruikt.</div>
+    <div class="results-grid" style="margin-bottom:1rem;">
+      <div class="result-box"><div class="label">Q Regeneratie</div><div class="value">${fmt(r.Q_regen/1000, 1)}</div><div class="unit-label">kW</div></div>
+      <div class="result-box"><div class="label">Q Verwarming</div><div class="value">${fmt(r.Q_heat/1000, 1)}</div><div class="unit-label">kW</div></div>
+      <div class="result-box"><div class="label">Q Koeling</div><div class="value">${fmt(r.Q_cool/1000, 1)}</div><div class="unit-label">kW</div></div>
+      <div class="result-box"><div class="label">T na regeneratie</div><div class="value">${fmt(r.T_after_regen, 1)}</div><div class="unit-label">&deg;C</div></div>
+    </div>`;
+  document.getElementById('pasteurSummary').innerHTML = summaryHTML;
+
+  const sections = [
+    { name: 'Regeneratiesectie', badge: '1', data: r.regen, Q: r.Q_regen, T_c: `${fmt(r.prod_T_in,1)} &rarr; ${fmt(r.T_after_regen,1)} &deg;C`, T_h: `${fmt(r.T_pasteur,1)} &rarr; ${fmt(r.T_hot_product_after_regen,1)} &deg;C`, note: 'Product-product warmtewisseling' },
+    { name: 'Verwarmingssectie', badge: '2', data: r.heating, Q: r.Q_heat, T_c: `${fmt(r.T_after_regen,1)} &rarr; ${fmt(r.T_pasteur,1)} &deg;C`, T_h: `${fmt(getVal('serv_T_in'),1)} &rarr; ${fmt(r.T_serv_out_heat,1)} &deg;C`, note: 'Service vloeistof &rarr; product' },
+    { name: 'Koelsectie', badge: '3', data: r.cooling, Q: r.Q_cool, T_c: `${fmt(getVal('coolwater_T_in'),1)} &rarr; ${fmt(r.T_coolwater_out,1)} &deg;C`, T_h: `${fmt(r.T_hot_product_after_regen,1)} &rarr; ${fmt(r.T_cool,1)} &deg;C`, note: 'Product &rarr; koelwater' },
+  ];
+
+  let sectionsHTML = '';
+  let totalPlates = 0;
+  let totalArea = 0;
+  sections.forEach(s => {
+    totalPlates += s.data.nPlates;
+    totalArea += s.data.A;
+    sectionsHTML += `
+    <div class="pasteur-section">
+      <h4><span class="badge">${s.badge}</span> ${s.name}</h4>
+      <div class="info-box" style="margin-bottom:0.75rem;">${s.note} &mdash; Koude zijde: ${s.T_c} | Warme zijde: ${s.T_h}</div>
+      <div class="results-grid">
+        <div class="result-box"><div class="label">Vermogen</div><div class="value">${fmt(s.Q/1000, 1)}</div><div class="unit-label">kW</div></div>
+        <div class="result-box"><div class="label">U-waarde</div><div class="value">${fmt(s.data.U, 1)}</div><div class="unit-label">W/m&sup2;K</div></div>
+        <div class="result-box"><div class="label">LMTD</div><div class="value">${fmt(s.data.LMTD, 2)}</div><div class="unit-label">&deg;C</div></div>
+        <div class="result-box"><div class="label">Oppervlak</div><div class="value">${fmt(s.data.A, 3)}</div><div class="unit-label">m&sup2;</div></div>
+        <div class="result-box"><div class="label">Platen</div><div class="value">${s.data.nPlates}</div><div class="unit-label">stuks</div></div>
+        <div class="result-box"><div class="label">&Delta;P product</div><div class="value">${fmt(s.data.dP_cold/1000, 2)}</div><div class="unit-label">kPa</div></div>
+      </div>
+    </div>`;
+  });
+
+  sectionsHTML += `
+  <div class="pasteur-section" style="border-color: var(--success);">
+    <h4><span class="badge" style="background:var(--success);">&#x2211;</span> Totaal</h4>
+    <div class="results-grid">
+      <div class="result-box"><div class="label">Totaal oppervlak</div><div class="value">${fmt(totalArea, 2)}</div><div class="unit-label">m&sup2;</div></div>
+      <div class="result-box"><div class="label">Totaal platen</div><div class="value">${totalPlates}</div><div class="unit-label">stuks</div></div>
+      <div class="result-box"><div class="label">Energiebesparing</div><div class="value">${fmt(r.energySaving, 1)}</div><div class="unit-label">%</div></div>
+    </div>
+  </div>`;
+
+  document.getElementById('pasteurSections').innerHTML = sectionsHTML;
+
+  // Holding tube results
+  const ht = r.holdingTube;
+  document.getElementById('holdingResults').innerHTML = `
+    <div class="info-box">Berekening van de holding tube voor ${fmt(ht.hold_time, 0)} seconden houdtijd bij pasteurisatietemperatuur.</div>
+    <div class="results-grid">
+      <div class="result-box"><div class="label">Buislengte</div><div class="value">${fmt(ht.L_hold, 2)}</div><div class="unit-label">m</div></div>
+      <div class="result-box"><div class="label">Stroomsnelheid</div><div class="value">${fmt(ht.v_avg, 3)}</div><div class="unit-label">m/s</div></div>
+      <div class="result-box"><div class="label">Reynolds</div><div class="value">${fmt(ht.Re_hold, 0)}</div><div class="unit-label">-</div></div>
+    </div>
+    <table class="detail-table" style="margin-top:1rem;">
+      <tr><td>Binnendiameter</td><td><strong>${fmt(ht.hold_di*1000, 1)}</strong></td><td>mm</td></tr>
+      <tr><td>Houdtijd</td><td><strong>${fmt(ht.hold_time, 0)}</strong></td><td>s</td></tr>
+      <tr><td>Effici&euml;ntiefactor</td><td><strong>${fmt(ht.hold_eff, 2)}</strong></td><td>-</td></tr>
+      <tr><td>Stroomregime</td><td><strong>${ht.Re_hold > 4000 ? 'Turbulent' : ht.Re_hold > 2100 ? 'Transitie' : 'Laminair'}</strong></td><td>-</td></tr>
+    </table>
+    ${ht.Re_hold < 2100 ? '<div class="warn-box" style="margin-top:0.5rem;">Laminaire stroming in de holding tube. De effici&euml;ntiefactor moet lager worden ingesteld (0.5-0.6) voor laminaire condities.</div>' : ''}
+  `;
+
+  document.getElementById('pasteurResultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Draw pasteurisation temperature profile
+  drawPasteurChart(r);
+}
+
+function drawPasteurChart(r) {
+  document.getElementById('chartCard').style.display = '';
+  const ctx = document.getElementById('tempChart').getContext('2d');
+  if (tempChart) tempChart.destroy();
+
+  // Build temperature profile across all sections
+  const labels = [];
+  const prodTemps = [];
+  const servTemps = [];
+  const N = 30;
+
+  // Section 1: Regeneratie (product heated, pasteurized cooled)
+  for (let i = 0; i <= N; i++) {
+    const x = i / N;
+    labels.push('R:' + (x*100).toFixed(0) + '%');
+    prodTemps.push(r.prod_T_in + (r.T_after_regen - r.prod_T_in) * x);
+    servTemps.push(r.T_pasteur - (r.T_pasteur - r.T_hot_product_after_regen) * x);
+  }
+  // Section 2: Verwarming
+  for (let i = 1; i <= N; i++) {
+    const x = i / N;
+    labels.push('V:' + (x*100).toFixed(0) + '%');
+    prodTemps.push(r.T_after_regen + (r.T_pasteur - r.T_after_regen) * x);
+    servTemps.push(getVal('serv_T_in') - (getVal('serv_T_in') - r.T_serv_out_heat) * x);
+  }
+  // Holding
+  for (let i = 1; i <= 5; i++) {
+    labels.push('H:' + (i*20) + '%');
+    prodTemps.push(r.T_pasteur);
+    servTemps.push(null);
+  }
+  // Section 3: Koeling
+  for (let i = 1; i <= N; i++) {
+    const x = i / N;
+    labels.push('K:' + (x*100).toFixed(0) + '%');
+    prodTemps.push(r.T_hot_product_after_regen - (r.T_hot_product_after_regen - r.T_cool) * x);
+    servTemps.push(getVal('coolwater_T_in') + (r.T_coolwater_out - getVal('coolwater_T_in')) * x);
+  }
+
+  tempChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Product', data: prodTemps, borderColor: '#2980b9', backgroundColor: 'rgba(41,128,185,0.08)', fill: false, tension: 0.3, pointRadius: 0, borderWidth: 2.5 },
+        { label: 'Service / Koelwater', data: servTemps, borderColor: '#e74c3c', backgroundColor: 'rgba(231,76,60,0.08)', fill: false, tension: 0.3, pointRadius: 0, borderWidth: 2.5, spanGaps: true },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top' },
+        title: { display: true, text: 'Temperatuurverloop Multi-sectie Pasteurisatie (R=Regeneratie, V=Verwarming, H=Holding, K=Koeling)' },
+        tooltip: { callbacks: { label: (item) => item.parsed.y !== null ? `${item.dataset.label}: ${item.parsed.y.toFixed(1)} \u00b0C` : '' } },
+      },
+      scales: {
+        x: { title: { display: true, text: 'Positie in het proces', font: { weight: 'bold' } }, ticks: { maxRotation: 45, callback: (v, i) => i % 5 === 0 ? labels[i] : '' } },
+        y: { title: { display: true, text: 'Temperatuur (\u00b0C)', font: { weight: 'bold' } } },
+      },
+    },
+  });
+}
+
+// ============================================================
+// DISPLAY RESULTS (single HX)
+// ============================================================
+function displayResults(r) {
+  let mainHTML = `
+    <div class="result-box"><div class="label">Vermogen</div><div class="value">${fmt(r.Q / 1000, 2)}</div><div class="unit-label">kW</div></div>
+    <div class="result-box"><div class="label">LMTD (eff.)</div><div class="value">${fmt(r.LMTD_eff, 2)}</div><div class="unit-label">&deg;C</div></div>
+    <div class="result-box"><div class="label">U-waarde</div><div class="value">${fmt(r.U, 1)}</div><div class="unit-label">W/m&sup2;K</div></div>
+    <div class="result-box"><div class="label">Benodigd oppervlak</div><div class="value">${fmt(r.A_required, 3)}</div><div class="unit-label">m&sup2;</div></div>
+    <div class="result-box"><div class="label">T<sub>uit</sub> service</div><div class="value">${fmt(r.serv.T_out, 1)}</div><div class="unit-label">&deg;C</div></div>`;
+
+  if (r.ratingMode) mainHTML += `<div class="result-box" style="border-left-color:var(--success);"><div class="label">T<sub>uit</sub> product (berekend)</div><div class="value" style="color:var(--success);">${fmt(r.prod.T_out, 1)}</div><div class="unit-label">&deg;C</div></div>`;
+  if (r.ratingMode) mainHTML += `<div class="result-box"><div class="label">A beschikbaar</div><div class="value">${fmt(r.A_available, 3)}</div><div class="unit-label">m&sup2;</div></div>`;
+  if (r.nPlates !== null && !r.ratingMode) mainHTML += `<div class="result-box"><div class="label">Aantal platen</div><div class="value">${r.nPlates}</div><div class="unit-label">stuks</div></div>`;
+  if (r.tubeInfo && !r.ratingMode) mainHTML += `<div class="result-box"><div class="label">Benodigde buislengte</div><div class="value">${fmt(r.tubeInfo.L_needed, 2)}</div><div class="unit-label">m (per buis)</div></div>`;
+
+  document.getElementById('mainResults').innerHTML = mainHTML;
+
+  // Validation warnings
+  let warnHTML = '';
+  if (r.warnings && r.warnings.length > 0) {
+    warnHTML = r.warnings.map(w => `<div class="warn-box">\u26a0\ufe0f ${w}</div>`).join('');
+  }
+  document.getElementById('validationMessages').innerHTML = warnHTML;
+
+  // Detail table
+  const rows = [
+    ['Type wisselaar', r.geomDetails.type || '-', ''],
+    ['Stroming', r.flowType === 'counter' ? 'Tegenstroom' : 'Meestroom', ''],
+    ['U-waarde methode', r.uMethod === 'manual' ? 'Handmatig (tabelwaarde)' : 'Nusselt-correlatie', ''],
+    ['Temp.-afhankelijke eigenschappen', r.useTempDep ? 'Ja' : 'Nee', ''],
+    null,
+    ['Warmteoverdracht Q', fmt(r.Q / 1000, 3), 'kW'],
+    ['LMTD', fmt(r.LMTD, 2), '\u00b0C'],
+    ['F-correctiefactor', fmt(r.F, 4), '-'],
+    ['LMTD effectief', fmt(r.LMTD_eff, 2), '\u00b0C'],
+    null,
+  ];
+
+  if (r.uMethod === 'nusselt') {
+    rows.push(
+      ['Re productzijde', fmt(r.Re_prod, 0), '-'],
+      ['Pr productzijde', fmt(r.prod.Pr, 2), '-'],
+      ['Nu productzijde', fmt(r.Nu_prod_info.Nu, 2), '-'],
+      ['h productzijde', fmt(r.h_prod, 1), 'W/m\u00b2K'],
+      ['Correlatie productzijde', r.Nu_prod_info.correlation || '-', ''],
+      null,
+      ['Re servicezijde', fmt(r.Re_serv, 0), '-'],
+      ['Pr servicezijde', fmt(r.serv.Pr, 2), '-'],
+      ['Nu servicezijde', fmt(r.Nu_serv_info.Nu, 2), '-'],
+      ['h servicezijde', fmt(r.h_serv, 1), 'W/m\u00b2K'],
+      ['Correlatie servicezijde', r.Nu_serv_info.correlation || '-', ''],
+      null,
+      ['Wandweerstand (e/\u03bb)', fmt(r.wall_t / r.wall_lambda, 6), 'm\u00b2K/W'],
+      ['Fouling productzijde', r.Rf_prod, 'm\u00b2K/W'],
+      ['Fouling servicezijde', r.Rf_serv, 'm\u00b2K/W'],
+      null,
+    );
+  }
+
+  rows.push(
+    ['Overall U-waarde', fmt(r.U, 1), 'W/m\u00b2K'],
+    ['Benodigd oppervlak A', fmt(r.A_required, 4), 'm\u00b2'],
+  );
+  if (r.nPlates !== null && r.geomDetails.plateArea) {
+    rows.push(['Oppervlak per plaat', fmt(r.geomDetails.plateArea, 4), 'm\u00b2']);
+    rows.push(['Aantal platen', r.nPlates, 'stuks']);
+  }
+  if (r.tubeInfo) rows.push(['Benodigde buislengte', fmt(r.tubeInfo.L_needed, 2), 'm']);
+
+  document.getElementById('detailBody').innerHTML = rows.map(row => {
+    if (row === null) return '<tr class="sep"><td colspan="3"></td></tr>';
+    return `<tr><td>${row[0]}</td><td><strong>${row[1]}</strong></td><td>${row[2]}</td></tr>`;
+  }).join('');
+
+  // Pressure drop table
+  const pRows = [];
+  if (r.pressureDrop.prod) {
+    const pp = r.pressureDrop.prod;
+    pRows.push(['--- Productzijde ---', '', '']);
+    if (pp.dP_channel !== undefined) {
+      pRows.push(['Drukval kanaal', fmt(pp.dP_channel / 1000, 2), 'kPa']);
+      pRows.push(['Drukval poorten', fmt(pp.dP_port / 1000, 2), 'kPa']);
+      pRows.push(['Drukval totaal', fmt(pp.dP_total / 1000, 2), 'kPa']);
+    } else {
+      pRows.push(['Drukval', fmt(pp.dP / 1000, 2), 'kPa']);
+    }
+    pRows.push(['Frictie factor', fmt(pp.f, 6), '-']);
+    pRows.push(['Regime', pp.regime, '']);
+    pRows.push(['Pompvermogen', fmt(r.pumpPower.prod, 1), 'W']);
+    pRows.push(null);
+  }
+  if (r.pressureDrop.serv) {
+    const ps = r.pressureDrop.serv;
+    pRows.push(['--- Servicezijde ---', '', '']);
+    if (ps.dP_channel !== undefined) {
+      pRows.push(['Drukval kanaal', fmt(ps.dP_channel / 1000, 2), 'kPa']);
+      pRows.push(['Drukval poorten', fmt(ps.dP_port / 1000, 2), 'kPa']);
+      pRows.push(['Drukval totaal', fmt(ps.dP_total / 1000, 2), 'kPa']);
+    } else {
+      pRows.push(['Drukval', fmt(ps.dP / 1000, 2), 'kPa']);
+    }
+    pRows.push(['Frictie factor', fmt(ps.f, 6), '-']);
+    pRows.push(['Regime', ps.regime, '']);
+    pRows.push(['Pompvermogen', fmt(r.pumpPower.serv, 1), 'W']);
+  }
+
+  document.getElementById('pressureBody').innerHTML = pRows.map(row => {
+    if (row === null) return '<tr class="sep"><td colspan="3"></td></tr>';
+    if (row[0].startsWith('---')) return `<tr><td colspan="3" style="font-weight:700;color:var(--primary);padding-top:0.5rem;">${row[0].replace(/---/g,'').trim()}</td></tr>`;
+    return `<tr><td>${row[0]}</td><td><strong>${row[1]}</strong></td><td>${row[2]}</td></tr>`;
+  }).join('');
+}
+
+// ============================================================
+// TEMPERATURE CHART (single HX)
+// ============================================================
+function drawChart(r) {
+  const ctx = document.getElementById('tempChart').getContext('2d');
+  if (tempChart) tempChart.destroy();
+  const labels = r.profileData.map(d => (d.x * 100).toFixed(0));
+  const prodTemps = r.profileData.map(d => d.T_prod);
+  const servTemps = r.profileData.map(d => d.T_serv);
+
+  tempChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Product (koude zijde)', data: prodTemps, borderColor: '#2980b9', backgroundColor: 'rgba(41,128,185,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.5 },
+        { label: 'Service (warme zijde)', data: servTemps, borderColor: '#e74c3c', backgroundColor: 'rgba(231,76,60,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.5 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { title: (items) => `Positie: ${items[0].label}%`, label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)} \u00b0C` } },
+      },
+      scales: {
+        x: { title: { display: true, text: 'Positie langs warmtewisselaar (%)', font: { weight: 'bold' } }, ticks: { callback: (v, i) => i % 10 === 0 ? labels[i] + '%' : '', maxRotation: 0 } },
+        y: { title: { display: true, text: 'Temperatuur (\u00b0C)', font: { weight: 'bold' } } },
+      },
+    },
+  });
+}
+
+// ============================================================
+// MONTE CARLO SIMULATION
+// ============================================================
+function runMonteCarlo() {
+  if (!lastResult) { alert('Voer eerst een berekening uit.'); return; }
+  const nRuns = parseInt(document.getElementById('mcRuns').value) || 500;
+  const spread = parseFloat(document.getElementById('mcSpread').value) / 100 || 0.10;
+  const baseParams = {
+    prod_rho: getVal('prod_rho'), prod_mu: getVal('prod_mu'), prod_cp: getVal('prod_cp'), prod_lambda: getVal('prod_lambda'),
+    serv_rho: getVal('serv_rho'), serv_mu: getVal('serv_mu'), serv_cp: getVal('serv_cp'), serv_lambda: getVal('serv_lambda'),
+    prod_m: getVal('prod_m'), serv_m: getVal('serv_m'),
+  };
+  const areas = [], uValues = [];
+  function randNorm(mean, std) { let u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random(); return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v); }
+  let errors = 0;
+  for (let i = 0; i < nRuns; i++) {
+    const overrides = {};
+    for (const key of Object.keys(baseParams)) overrides[key] = Math.max(baseParams[key] * 0.1, randNorm(baseParams[key], baseParams[key] * spread));
+    try { const res = doCalculation(overrides); if (res.A_required > 0 && isFinite(res.A_required)) { areas.push(res.A_required); uValues.push(res.U); } } catch { errors++; }
+  }
+  if (areas.length < 10) { alert('Te weinig succesvolle runs.'); return; }
+  areas.sort((a, b) => a - b);
+  const mean = areas.reduce((s, v) => s + v, 0) / areas.length;
+  const std = Math.sqrt(areas.reduce((s, v) => s + (v - mean) ** 2, 0) / areas.length);
+  const p5 = areas[Math.floor(areas.length * 0.05)];
+  const p50 = areas[Math.floor(areas.length * 0.50)];
+  const p95 = areas[Math.floor(areas.length * 0.95)];
+  const nBins = 30, minA = areas[0], maxA = areas[areas.length - 1], binWidth = (maxA - minA) / nBins;
+  const bins = new Array(nBins).fill(0), binLabels = [];
+  for (let i = 0; i < nBins; i++) { binLabels.push((minA + (i + 0.5) * binWidth).toFixed(3)); for (const a of areas) { if (a >= minA + i * binWidth && a < minA + (i + 1) * binWidth) bins[i]++; } }
+  const ctx = document.getElementById('mcChart').getContext('2d');
+  if (mcChart) mcChart.destroy();
+  mcChart = new Chart(ctx, {
+    type: 'bar', data: { labels: binLabels, datasets: [{ label: 'Frequentie', data: bins, backgroundColor: 'rgba(41,128,185,0.6)', borderColor: 'rgba(41,128,185,1)', borderWidth: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: `Verdeling benodigd oppervlak (n=${areas.length})` } },
+      scales: { x: { title: { display: true, text: 'Benodigd oppervlak (m\u00b2)', font: { weight: 'bold' } }, ticks: { maxRotation: 45, callback: (v, i) => i % 3 === 0 ? binLabels[i] : '' } }, y: { title: { display: true, text: 'Frequentie', font: { weight: 'bold' } } } } },
+  });
+  document.getElementById('mcStats').innerHTML = `
+    <table class="detail-table"><tr><th>Statistiek</th><th>Waarde</th><th>Eenheid</th></tr>
+    <tr><td>Aantal succesvolle runs</td><td><strong>${areas.length}</strong></td><td>-</td></tr>
+    <tr><td>Gemiddeld oppervlak</td><td><strong>${mean.toFixed(4)}</strong></td><td>m\u00b2</td></tr>
+    <tr><td>Standaarddeviatie</td><td><strong>${std.toFixed(4)}</strong></td><td>m\u00b2</td></tr>
+    <tr><td>5e percentiel (P5)</td><td><strong>${p5.toFixed(4)}</strong></td><td>m\u00b2</td></tr>
+    <tr><td>Mediaan (P50)</td><td><strong>${p50.toFixed(4)}</strong></td><td>m\u00b2</td></tr>
+    <tr><td>95e percentiel (P95)</td><td><strong>${p95.toFixed(4)}</strong></td><td>m\u00b2</td></tr>
+    ${errors > 0 ? `<tr><td>Mislukte runs</td><td><strong>${errors}</strong></td><td>-</td></tr>` : ''}
+    </table>`;
+}
+
+// ============================================================
+// EXPORT FUNCTIONS
+// ============================================================
+function exportCSV() {
+  if (!lastResult) { alert('Voer eerst een berekening uit.'); return; }
+  const r = lastResult;
+  let csv = 'Parameter;Waarde;Eenheid\n';
+  csv += `Type;${r.geomDetails.type || '-'};\n`;
+  csv += `Stroming;${r.flowType === 'counter' ? 'Tegenstroom' : 'Meestroom'};\n`;
+  csv += `Vermogen Q;${(r.Q/1000).toFixed(3)};kW\n`;
+  csv += `LMTD;${r.LMTD.toFixed(2)};°C\n`;
+  csv += `F-factor;${r.F.toFixed(4)};-\n`;
+  csv += `LMTD effectief;${r.LMTD_eff.toFixed(2)};°C\n`;
+  csv += `U-waarde;${r.U.toFixed(1)};W/m²K\n`;
+  csv += `Benodigd oppervlak;${r.A_required.toFixed(4)};m²\n`;
+  csv += `T_in product;${r.prod.T_in};°C\n`;
+  csv += `T_uit product;${r.prod.T_out};°C\n`;
+  csv += `T_in service;${r.serv.T_in};°C\n`;
+  csv += `T_uit service;${r.serv.T_out.toFixed(1)};°C\n`;
+  if (r.uMethod === 'nusselt') {
+    csv += `Re productzijde;${r.Re_prod.toFixed(0)};-\n`;
+    csv += `h productzijde;${r.h_prod.toFixed(1)};W/m²K\n`;
+    csv += `Re servicezijde;${r.Re_serv.toFixed(0)};-\n`;
+    csv += `h servicezijde;${r.h_serv.toFixed(1)};W/m²K\n`;
+  }
+  if (r.pressureDrop.prod) {
+    const dp = r.pressureDrop.prod.dP_total || r.pressureDrop.prod.dP;
+    csv += `Drukval productzijde;${(dp/1000).toFixed(2)};kPa\n`;
+    csv += `Pompvermogen productzijde;${r.pumpPower.prod.toFixed(1)};W\n`;
+  }
+  if (r.pressureDrop.serv) {
+    const dp = r.pressureDrop.serv.dP_total || r.pressureDrop.serv.dP;
+    csv += `Drukval servicezijde;${(dp/1000).toFixed(2)};kPa\n`;
+    csv += `Pompvermogen servicezijde;${r.pumpPower.serv.toFixed(1)};W\n`;
+  }
+  csv += '\nTemperatuurprofiel\nPositie %;T_product °C;T_service °C\n';
+  r.profileData.forEach(d => { csv += `${(d.x*100).toFixed(1)};${d.T_prod.toFixed(2)};${d.T_serv.toFixed(2)}\n`; });
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'warmtewisselaar_resultaten.csv';
+  a.click();
+}
+
+function exportPrintReport() {
+  if (!lastResult) { alert('Voer eerst een berekening uit.'); return; }
+  const r = lastResult;
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>Warmtewisselaar Rapport</title>
+  <style>body{font-family:'Segoe UI',sans-serif;padding:2rem;max-width:800px;margin:0 auto;color: var(--text-primary);}
+  h1{color:#1a5276;border-bottom:3px solid #2980b9;padding-bottom:0.5rem;}
+  h2{color:#2980b9;margin-top:1.5rem;}
+  table{width:100%;border-collapse:collapse;margin:1rem 0;}
+  th,td{padding:0.4rem 0.6rem;text-align:left;border-bottom:1px solid #dce1e8;}
+  th{background:#f0f3f7;font-weight:600;color:#1a5276;}
+  .highlight{background:#eaf2f8;padding:1rem;border-radius:8px;margin:1rem 0;}
+  @media print{body{padding:0;} .no-print{display:none;}}
+/* === FINAL DARK MODE OVERRIDES === */
+[data-theme="dark"] table tbody tr { background: var(--bg-card) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] table tbody tr:nth-child(even) { background: var(--bg-section) !important; }
+[data-theme="dark"] table tbody tr:hover { background: rgba(46, 134, 193, 0.15) !important; }
+[data-theme="dark"] table thead tr { background: var(--accent) !important; color: #fff !important; }
+[data-theme="dark"] table thead th { background: var(--accent) !important; color: #fff !important; border-color: var(--border) !important; }
+[data-theme="dark"] table td { border-color: var(--border) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] .component-row, [data-theme="dark"] .comp-row { background: var(--bg-card) !important; }
+[data-theme="dark"] select option { background: var(--bg-card); color: var(--text-primary); }
+[data-theme="dark"] .info-box, [data-theme="dark"] .info, [data-theme="dark"] .note { 
+    background: rgba(46, 134, 193, 0.1) !important; 
+    border-color: var(--accent) !important; 
+    color: var(--text-secondary) !important; 
+}
+[data-theme="dark"] .result-box, [data-theme="dark"] .summary-card, [data-theme="dark"] .result-item {
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+}
+[data-theme="dark"] details { background: var(--bg-card) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] summary { color: var(--text-primary) !important; }
+[data-theme="dark"] .record-detail, [data-theme="dark"] .detail-card { background: var(--bg-section) !important; }
+[data-theme="dark"] hr { border-color: var(--border) !important; }
+[data-theme="dark"] .preset-btn { border-color: var(--border) !important; }
+[data-theme="dark"] canvas { filter: none !important; }
+
+/* Light mode explicit overrides */
+[data-theme="light"] table tbody tr { background: #fff !important; color: #2c3e50 !important; }
+[data-theme="light"] table tbody tr:nth-child(even) { background: #f8f9fa !important; }
+[data-theme="light"] table tbody tr:hover { background: #eaf2f8 !important; }
+[data-theme="light"] table thead tr { background: var(--accent) !important; color: #fff !important; }
+[data-theme="light"] table thead th { background: var(--accent) !important; color: #fff !important; }
+[data-theme="light"] .component-row, [data-theme="light"] .comp-row { background: #fff !important; }
+[data-theme="light"] .result-box, [data-theme="light"] .summary-card, [data-theme="light"] .result-item {
+    background: #fff !important;
+    color: #2c3e50 !important;
+}
+
+</style></head><body>
+  <h1>Warmtewisselaar Berekeningsrapport</h1>
+  <p><em>Gegenereerd op ${new Date().toLocaleString('nl-NL')}</em></p>
+  <div class="highlight">
+    <strong>Type:</strong> ${r.geomDetails.type} | <strong>Stroming:</strong> ${r.flowType === 'counter' ? 'Tegenstroom' : 'Meestroom'} | <strong>Modus:</strong> ${r.ratingMode ? 'Rating' : 'Design'}
+  </div>
+  <h2>Kernresultaten</h2>
+  <table>
+    <tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr>
+    <tr><td>Vermogen Q</td><td><strong>${(r.Q/1000).toFixed(3)}</strong></td><td>kW</td></tr>
+    <tr><td>LMTD effectief</td><td><strong>${r.LMTD_eff.toFixed(2)}</strong></td><td>&deg;C</td></tr>
+    <tr><td>Overall U-waarde</td><td><strong>${r.U.toFixed(1)}</strong></td><td>W/m&sup2;K</td></tr>
+    <tr><td>Benodigd oppervlak</td><td><strong>${r.A_required.toFixed(4)}</strong></td><td>m&sup2;</td></tr>
+    <tr><td>T<sub>in</sub> product</td><td><strong>${r.prod.T_in}</strong></td><td>&deg;C</td></tr>
+    <tr><td>T<sub>uit</sub> product</td><td><strong>${typeof r.prod.T_out === 'number' ? r.prod.T_out.toFixed(1) : r.prod.T_out}</strong></td><td>&deg;C</td></tr>
+    <tr><td>T<sub>in</sub> service</td><td><strong>${r.serv.T_in}</strong></td><td>&deg;C</td></tr>
+    <tr><td>T<sub>uit</sub> service</td><td><strong>${r.serv.T_out.toFixed(1)}</strong></td><td>&deg;C</td></tr>
+    ${r.nPlates !== null ? `<tr><td>Aantal platen</td><td><strong>${r.nPlates}</strong></td><td>stuks</td></tr>` : ''}
+    ${r.tubeInfo ? `<tr><td>Benodigde buislengte</td><td><strong>${r.tubeInfo.L_needed.toFixed(2)}</strong></td><td>m</td></tr>` : ''}
+  </table>
+  ${r.uMethod === 'nusselt' ? `
+  <h2>Warmteoverdracht Details</h2>
+  <table>
+    <tr><th>Parameter</th><th>Productzijde</th><th>Servicezijde</th></tr>
+    <tr><td>Reynolds (Re)</td><td>${r.Re_prod.toFixed(0)}</td><td>${r.Re_serv.toFixed(0)}</td></tr>
+    <tr><td>Prandtl (Pr)</td><td>${r.prod.Pr.toFixed(2)}</td><td>${r.serv.Pr.toFixed(2)}</td></tr>
+    <tr><td>Nusselt (Nu)</td><td>${r.Nu_prod_info.Nu.toFixed(2)}</td><td>${r.Nu_serv_info.Nu.toFixed(2)}</td></tr>
+    <tr><td>h (W/m&sup2;K)</td><td>${r.h_prod.toFixed(1)}</td><td>${r.h_serv.toFixed(1)}</td></tr>
+    <tr><td>Correlatie</td><td>${r.Nu_prod_info.correlation}</td><td>${r.Nu_serv_info.correlation}</td></tr>
+  </table>` : ''}
+  ${r.pressureDrop.prod ? `
+  <h2>Drukval &amp; Pompvermogen</h2>
+  <table>
+    <tr><th>Parameter</th><th>Productzijde</th><th>Servicezijde</th></tr>
+    <tr><td>Drukval (kPa)</td><td>${((r.pressureDrop.prod.dP_total||r.pressureDrop.prod.dP)/1000).toFixed(2)}</td><td>${r.pressureDrop.serv ? ((r.pressureDrop.serv.dP_total||r.pressureDrop.serv.dP)/1000).toFixed(2) : '-'}</td></tr>
+    <tr><td>Pompvermogen (W)</td><td>${r.pumpPower.prod.toFixed(1)}</td><td>${r.pumpPower.serv.toFixed(1)}</td></tr>
+  </table>` : ''}
+  <p class="no-print" style="margin-top:2rem;"><button onclick="window.print()" style="padding:0.5rem 2rem;font-size:1rem;cursor:pointer;">Afdrukken / PDF opslaan</button></p>
+  <footer style="margin-top:2rem;padding-top:1rem;border-top:1px solid #dce1e8;color:#7f8c8d;font-size:0.8rem;">
+    Warmtewisselaar Rekentool v2.0 &mdash; Resultaten zijn indicatief.
+  </footer></body></html>`);
+  w.document.close();
+}
+
+// ============================================================
+// SCENARIO MANAGEMENT
+// ============================================================
+function getScenarios() { try { return JSON.parse(localStorage.getItem('hx_scenarios_v2') || '[]'); } catch { return []; } }
+function saveScenarios(list) { localStorage.setItem('hx_scenarios_v2', JSON.stringify(list)); renderScenarios(); }
+function saveScenario() {
+  const title = document.getElementById('scenarioTitle').value.trim() || 'Naamloos scenario';
+  const data = collectAllInputs();
+  const scenarios = getScenarios();
+  scenarios.unshift({ title, date: new Date().toISOString().slice(0, 16).replace('T', ' '), data });
+  saveScenarios(scenarios);
+  document.getElementById('scenarioTitle').value = '';
+}
+function loadScenario(idx) { const scenarios = getScenarios(); if (scenarios[idx]) restoreAllInputs(scenarios[idx].data); }
+function deleteScenario(idx) { const scenarios = getScenarios(); scenarios.splice(idx, 1); saveScenarios(scenarios); }
+function exportScenarios() {
+  const data = JSON.stringify(getScenarios(), null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'warmtewisselaar_scenarios_v2.json'; a.click();
+}
+function importScenarios(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => { try { const imported = JSON.parse(e.target.result); if (Array.isArray(imported)) { saveScenarios([...imported, ...getScenarios()]); alert(`${imported.length} scenario('s) ge\u00efmporteerd.`); } } catch { alert('Ongeldig JSON-bestand.'); } };
+  reader.readAsText(file); event.target.value = '';
+}
+function renderScenarios() {
+  const list = getScenarios();
+  const el = document.getElementById('scenarioList');
+  if (list.length === 0) { el.innerHTML = '<div style="padding:0.5rem;color:var(--text-light);font-size:0.82rem;">Geen opgeslagen scenario\'s.</div>'; return; }
+  el.innerHTML = list.map((s, i) => `<div class="scenario-item" onclick="loadScenario(${i})"><div><strong>${s.title}</strong><div class="meta">${s.date}</div></div><button class="del-btn" onclick="event.stopPropagation();deleteScenario(${i})" title="Verwijder">&times;</button></div>`).join('');
+}
+function collectAllInputs() {
+  const ids = ['prod_rho','prod_mu','prod_cp','prod_lambda','serv_rho','serv_mu','serv_cp','serv_lambda',
+    'prod_T_in','prod_T_out','prod_m','serv_T_in','serv_m',
+    'plate_width','plate_length','plate_gap','plate_channels',
+    'tube_di','tube_do','tube_length','tube_count','tube_passes','shell_di','annulus_Di',
+    'wall_lambda','wall_thickness','Rf_product','Rf_service','manual_U',
+    'rating_nPlates','rating_tubeLength',
+    'regen_eff','pasteur_T','cool_T','coolwater_T_in','coolwater_m',
+    'hold_time','hold_di','hold_eff'];
+  const selects = ['productPreset','servicePreset','flowType','plate_angle','wallMaterial','uMethod'];
+  const data = { hxType: currentHxType, mode: currentMode };
+  ids.forEach(id => { const el = document.getElementById(id); if (el) data[id] = el.value; });
+  selects.forEach(id => { const el = document.getElementById(id); if (el) data[id] = el.value; });
+  data.useTempDep = document.getElementById('useTempDep').checked;
+  return data;
+}
+function restoreAllInputs(data) {
+  if (data.mode) setMode(data.mode);
+  if (data.hxType) selectHxType(data.hxType);
+  Object.keys(data).forEach(key => {
+    if (key === 'hxType' || key === 'mode' || key === 'useTempDep') return;
+    const el = document.getElementById(key); if (el) el.value = data[key];
+  });
+  if (data.useTempDep !== undefined) document.getElementById('useTempDep').checked = data.useTempDep;
+  toggleUMethod();
+}
+
+// Init
+renderScenarios();
+</script>
+
+<script src="hex_fb.js"></script>
+</body>
+</html>

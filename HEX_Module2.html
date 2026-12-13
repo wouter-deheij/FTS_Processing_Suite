@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Tube-in-Tube Warmtewisselaar Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: var(--accent);
+  --primary-light: var(--accent);
+  --accent: #e67e22;
+  --accent-light: #f39c12;
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --text: #2c3e50;
+  --border-local: var(--border);
+  --success: #27ae60;
+  --danger: #e74c3c;
+  --info: #3498db;
+  --muted: #7f8c8d;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { transition: background 0.3s, color 0.3s; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height:1.5; }
+header { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color:#fff; padding:18px 30px; }
+header h1 { font-size:1.5rem; font-weight:700; }
+header p { font-size:0.85rem; opacity:0.85; margin-top:2px; }
+.container { max-width:1400px; margin:0 auto; padding:20px; }
+.tabs { display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap; }
+.tab-btn { padding:10px 20px; border:2px solid var(--border); background:#fff; border-radius:8px 8px 0 0; cursor:pointer; font-size:0.9rem; font-weight:600; transition:all .2s; }
+.tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tab-btn.active { background: var(--accent); color:#fff; border-color: var(--accent); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+.layout { display:grid; grid-template-columns: 1fr 1.3fr; gap:20px; }
+@media(max-width:900px) { .layout { grid-template-columns:1fr; } }
+.card { background:var(--card); border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,.06); border:1px solid var(--border); margin-bottom:16px; }
+.card h3 { font-size:1rem; color:var(--primary); margin-bottom:12px; border-bottom:2px solid var(--primary-light); padding-bottom:6px; }
+.card h4 { font-size:0.88rem; color:var(--accent); margin:12px 0 8px; }
+.form-row { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:10px; margin-bottom:8px; }
+.form-group { display:flex; flex-direction:column; }
+.form-group label { font-size:0.78rem; color:var(--muted); margin-bottom:3px; font-weight:600; }
+.form-group input, .form-group select { padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:0.88rem; }
+.form-group input:focus, .form-group select:focus { outline:none; border-color:var(--primary-light); box-shadow:0 0 0 2px rgba(41,128,185,.15); }
+.btn { padding:10px 22px; border:none; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.9rem; transition:all .2s; }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { background:var(--accent-light); transform:translateY(-1px); }
+.btn-secondary { background:var(--info); color:#fff; }
+.btn-secondary:hover { background:#2980b9; }
+.btn-sm { padding:6px 14px; font-size:0.8rem; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-success { background:var(--success); color:#fff; }
+.result-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap:10px; margin-bottom:14px; }
+.result-box { background:linear-gradient(135deg,#f8f9fa,#eef1f5); border-radius:8px; padding:12px; text-align:center; border:1px solid var(--border); }
+.result-box .val { font-size:1.3rem; font-weight:800; color:var(--primary); }
+.result-box .lbl { font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+.result-box .unit { font-size:0.75rem; color:var(--muted); }
+table.data-table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:10px; }
+table.data-table th { background:var(--primary); color:#fff; padding:8px 6px; text-align:left; }
+table.data-table td { padding:6px; border-bottom:1px solid var(--border); }
+table.data-table tr:hover { background:#f0f4f8; }
+.info-box { background:#eaf2f8; border-left:4px solid var(--info); padding:10px 14px; border-radius:0 6px 6px 0; margin-bottom:14px; font-size:0.82rem; }
+.warn-box { background:#fef9e7; border-left:4px solid var(--accent); padding:10px 14px; border-radius:0 6px 6px 0; margin-bottom:14px; font-size:0.82rem; }
+.section-row { display:grid; grid-template-columns: 50px 1fr 1fr 1fr 1fr 40px; gap:6px; align-items:end; margin-bottom:6px; }
+.section-row .form-group label { font-size:0.7rem; }
+.section-row .form-group input { padding:5px 6px; font-size:0.82rem; }
+.section-header { display:grid; grid-template-columns: 50px 1fr 1fr 1fr 1fr 40px; gap:6px; font-size:0.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:4px; padding:0 0 4px; border-bottom:1px solid var(--border); }
+.remove-btn { background:var(--danger); color:#fff; border:none; border-radius:50%; width:26px; height:26px; cursor:pointer; font-size:0.8rem; display:flex; align-items:center; justify-content:center; }
+.remove-btn:hover { background:#c0392b; }
+.chart-container { position:relative; width:100%; min-height:350px; }
+.scenario-list { max-height:200px; overflow-y:auto; }
+.scenario-item { display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border-bottom:1px solid var(--border); font-size:0.82rem; }
+.scenario-item:hover { background:#f0f4f8; }
+.flow-select { display:flex; gap:8px; margin-bottom:12px; }
+.flow-opt { padding:6px 16px; border:2px solid var(--border); border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:600; transition:all .2s; }
+.flow-opt.active { border-color:var(--primary); background:var(--primary); color:#fff; }
+.mc-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:8px; margin-top:10px; }
+.mc-stat { text-align:center; padding:8px; background: var(--bg-primary); border-radius:6px; }
+.mc-stat .val { font-size:1rem; font-weight:700; color:var(--primary); }
+.mc-stat .lbl { font-size:0.68rem; color:var(--muted); }
+.hidden { display:none !important; }
+.export-bar { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+
+    /* Thema: zie assets/ps.css (geladen door theme.js) */
+</style>
+</head>
+<body>
+<header class="header" style="background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.3s, border-color 0.3s;">
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <h1 style="font-size: 1.3rem; font-weight: 700; color: var(--accent);">Tube-in-Tube Simulator</h1>
+    <span style="font-size: 0.8rem; color: var(--text-secondary);">The Processing Suite</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <button id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; transition: background 0.2s;">&#127769;</button>
+    <a href="index.html" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; text-decoration: none; font-size: 0.85rem; transition: background 0.2s; display: flex; align-items: center; gap: 0.5rem;">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('single')">🔬 Single Segment</button>
+    <button class="tab-btn" onclick="switchTab('multi')">🔗 Multi-Segment (Secties in Serie)</button>
+    <button class="tab-btn" onclick="switchTab('pressure')">💧 Drukval Calculator</button>
+  </div>
+
+  <!-- ===== SINGLE SEGMENT TAB ===== -->
+  <div id="tab-single" class="tab-content active">
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h3>1. Stromingstype</h3>
+          <div class="flow-select">
+            <div class="flow-opt active" onclick="setFlow('single','counter',this)">↔ Tegenstroom</div>
+            <div class="flow-opt" onclick="setFlow('single','parallel',this)">→→ Meestroom</div>
+          </div>
+          <div class="info-box" id="single-flow-info">
+            <strong>Tegenstroom (counter-flow):</strong> De vloeistoffen stromen in tegengestelde richting. Dit geeft de hoogste thermische efficiëntie.
+          </div>
+        </div>
+        <div class="card">
+          <h3>2. Geometrie &amp; U-waarde</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Buisdiameter d<sub>i</sub> (mm)</label>
+              <input type="number" id="s_diameter" value="4" step="0.1" min="0.5">
+            </div>
+            <div class="form-group">
+              <label>Buislengte (m)</label>
+              <input type="number" id="s_length" value="6" step="0.1" min="0.1">
+            </div>
+            <div class="form-group">
+              <label>U-waarde (W/m²K)</label>
+              <input type="number" id="s_U" value="350" step="10" min="10">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>3. Vloeistof 1 — Product (binnenbuis)</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Preset</label>
+              <select id="s_prod_preset" onchange="applyPreset('s_prod',this.value)">
+                <option value="milk">Melk</option>
+                <option value="juice">Vruchtensap</option>
+                <option value="water">Water</option>
+                <option value="custom">Handmatig</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Dichtheid ρ (kg/m³)</label>
+              <input type="number" id="s_prod_rho" value="1035" step="1">
+            </div>
+            <div class="form-group">
+              <label>Cp (J/kgK)</label>
+              <input type="number" id="s_prod_cp" value="3900" step="10">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Debiet (L/h)</label>
+              <input type="number" id="s_prod_flow" value="5" step="0.5" min="0.1">
+            </div>
+            <div class="form-group">
+              <label>T<sub>in</sub> product (°C)</label>
+              <input type="number" id="s_prod_Tin" value="120" step="1">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>4. Vloeistof 2 — Service (annulus)</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Preset</label>
+              <select id="s_serv_preset" onchange="applyPreset('s_serv',this.value)">
+                <option value="oil" selected>Olie (thermisch)</option>
+                <option value="water">Water</option>
+                <option value="custom">Handmatig</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Dichtheid ρ (kg/m³)</label>
+              <input type="number" id="s_serv_rho" value="850" step="1">
+            </div>
+            <div class="form-group">
+              <label>Cp (J/kgK)</label>
+              <input type="number" id="s_serv_cp" value="1800" step="10">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Debiet (L/h)</label>
+              <input type="number" id="s_serv_flow" value="10" step="0.5" min="0.1">
+            </div>
+            <div class="form-group">
+              <label>T<sub>in</sub> service (°C)</label>
+              <input type="number" id="s_serv_Tin" value="160" step="1">
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="calcSingle()" style="width:100%;margin-bottom:12px;">📊 Bereken Single Segment</button>
+        <div class="card">
+          <h3>Scenario's Opslaan &amp; Laden</h3>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input type="text" id="s_scenario_title" placeholder="Titel..." style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">
+            <button class="btn btn-success btn-sm" onclick="saveScenario('single')">Opslaan</button>
+          </div>
+          <div class="export-bar">
+            <button class="btn btn-secondary btn-sm" onclick="exportJSON('single')">Export JSON</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Import <input type="file" accept=".json" onchange="importJSON(event,'single')" style="display:none;"></label>
+          </div>
+          <div class="scenario-list" id="s_scenario_list"><p style="color:var(--muted);font-size:0.8rem;">Geen opgeslagen scenario's.</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" id="s_results_card">
+          <h3>5. Resultaten</h3>
+          <div class="result-grid" id="s_result_grid"></div>
+          <details>
+            <summary style="cursor:pointer;font-weight:600;color:var(--primary);font-size:0.9rem;">▼ Gedetailleerde Berekening</summary>
+            <table class="data-table" id="s_detail_table"></table>
+          </details>
+        </div>
+        <div class="card">
+          <h3>6. Temperatuurverloop</h3>
+          <div class="chart-container"><canvas id="s_chart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>7. Monte Carlo Gevoeligheidsanalyse</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Aantal runs</label>
+              <input type="number" id="s_mc_runs" value="500" step="100" min="50">
+            </div>
+            <div class="form-group">
+              <label>Spreiding (%)</label>
+              <input type="number" id="s_mc_spread" value="10" step="1" min="1" max="50">
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button class="btn btn-secondary btn-sm" onclick="runMC('single')">Start Simulatie</button>
+            </div>
+          </div>
+          <div class="chart-container"><canvas id="s_mc_chart"></canvas></div>
+          <div class="mc-stats" id="s_mc_stats"></div>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-success btn-sm" onclick="exportCSV('single')">💾 Export CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="printReport('single')">🖨 Print Rapport</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MULTI SEGMENT TAB ===== -->
+  <div id="tab-multi" class="tab-content">
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h3>1. Stromingstype per Sectie</h3>
+          <div class="flow-select">
+            <div class="flow-opt active" onclick="setFlow('multi','counter',this)">↔ Tegenstroom</div>
+            <div class="flow-opt" onclick="setFlow('multi','cross',this)">⤨ Kruisstroom</div>
+          </div>
+          <div class="info-box" id="multi-flow-info">
+            <strong>Tegenstroom (counter-flow):</strong> In elke sectie stromen product en service in tegengestelde richting. LMTD: ΔT1 = T_serv_uit - T_prod_in, ΔT2 = T_serv_in - T_prod_uit.
+          </div>
+        </div>
+        <div class="card">
+          <h3>2. Geometrie &amp; U-waarde</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Buisdiameter d<sub>i</sub> (mm)</label>
+              <input type="number" id="m_diameter" value="2" step="0.1" min="0.5">
+            </div>
+            <div class="form-group">
+              <label>Sectielengte (m)</label>
+              <input type="number" id="m_section_length" value="6" step="0.5" min="0.5">
+            </div>
+            <div class="form-group">
+              <label>U-waarde (W/m²K)</label>
+              <input type="number" id="m_U" value="350" step="10" min="10">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>3. Product (binnenbuis)</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Preset</label>
+              <select id="m_prod_preset" onchange="applyPreset('m_prod',this.value)">
+                <option value="milk">Melk</option>
+                <option value="juice">Vruchtensap</option>
+                <option value="water">Water</option>
+                <option value="custom">Handmatig</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Dichtheid ρ (kg/m³)</label>
+              <input type="number" id="m_prod_rho" value="1030" step="1">
+            </div>
+            <div class="form-group">
+              <label>Cp (kJ/kgK)</label>
+              <input type="number" id="m_prod_cp" value="3.93" step="0.01">
+            </div>
+            <div class="form-group">
+              <label>Debiet (L/h)</label>
+              <input type="number" id="m_prod_flow" value="8" step="0.5" min="0.1">
+            </div>
+            <div class="form-group">
+              <label>T<sub>in</sub> product (°C)</label>
+              <input type="number" id="m_prod_Tin" value="8" step="1">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>4. Service Vloeistof</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Type</label>
+              <select id="m_serv_type" onchange="applyServiceType(this.value)">
+                <option value="oil" selected>Olie (thermisch)</option>
+                <option value="water">Water</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Dichtheid ρ (kg/m³)</label>
+              <input type="number" id="m_serv_rho" value="850" step="1">
+            </div>
+            <div class="form-group">
+              <label>Cp (kJ/kgK)</label>
+              <input type="number" id="m_serv_cp" value="2.0" step="0.01">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>5. Secties Configuratie</h3>
+          <div class="info-box">Elke sectie heeft een eigen service-inlaattemperatuur en debiet. Het product stroomt door alle secties in serie.</div>
+          <div class="section-header">
+            <span>#</span><span>T<sub>serv,in</sub> (°C)</span><span>Debiet serv. (L/h)</span><span>T<sub>prod,in</sub></span><span>T<sub>prod,uit</sub></span><span></span>
+          </div>
+          <div id="m_sections_container"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn btn-success btn-sm" onclick="addSection()">+ Sectie toevoegen</button>
+            <button class="btn btn-secondary btn-sm" onclick="loadDefaultSections()">Standaard 6 secties</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="calcMulti()" style="width:100%;margin-bottom:12px;">📊 Bereken Multi-Segment</button>
+        <div class="card">
+          <h3>Scenario's Opslaan &amp; Laden</h3>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input type="text" id="m_scenario_title" placeholder="Titel..." style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">
+            <button class="btn btn-success btn-sm" onclick="saveScenario('multi')">Opslaan</button>
+          </div>
+          <div class="export-bar">
+            <button class="btn btn-secondary btn-sm" onclick="exportJSON('multi')">Export JSON</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Import <input type="file" accept=".json" onchange="importJSON(event,'multi')" style="display:none;"></label>
+          </div>
+          <div class="scenario-list" id="m_scenario_list"><p style="color:var(--muted);font-size:0.8rem;">Geen opgeslagen scenario's.</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" id="m_results_card">
+          <h3>6. Resultaten per Sectie</h3>
+          <div class="result-grid" id="m_result_summary"></div>
+          <table class="data-table" id="m_result_table"></table>
+        </div>
+        <div class="card">
+          <h3>7. Temperatuurverloop</h3>
+          <div class="chart-container"><canvas id="m_chart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>8. Monte Carlo Gevoeligheidsanalyse</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Aantal runs</label>
+              <input type="number" id="m_mc_runs" value="500" step="100" min="50">
+            </div>
+            <div class="form-group">
+              <label>Spreiding (%)</label>
+              <input type="number" id="m_mc_spread" value="10" step="1" min="1" max="50">
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button class="btn btn-secondary btn-sm" onclick="runMC('multi')">Start Simulatie</button>
+            </div>
+          </div>
+          <div class="chart-container"><canvas id="m_mc_chart"></canvas></div>
+          <div class="mc-stats" id="m_mc_stats"></div>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-success btn-sm" onclick="exportCSV('multi')">💾 Export CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="printReport('multi')">🖨 Print Rapport</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PRESSURE DROP TAB ===== -->
+  <div id="tab-pressure" class="tab-content">
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h3>1. Buisgeometrie</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Buisdiameter d<sub>i</sub> (mm)</label>
+              <input type="number" id="p_diameter" value="2" step="0.1" min="0.5">
+            </div>
+            <div class="form-group">
+              <label>Totale buislengte (m)</label>
+              <input type="number" id="p_length" value="40" step="1" min="1">
+            </div>
+            <div class="form-group">
+              <label>Aantal 90° bochten</label>
+              <input type="number" id="p_bends" value="30" step="1" min="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Ruwheid ε (m)</label>
+              <input type="number" id="p_roughness" value="0.0001" step="0.00001">
+            </div>
+            <div class="form-group">
+              <label>K-factor bocht (-)</label>
+              <input type="number" id="p_K" value="0.5" step="0.1" min="0.1">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>2. Vloeistof</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Debiet (L/h)</label>
+              <input type="number" id="p_flow" value="5" step="0.5" min="0.1">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Viscositeitsmodel</label>
+              <select id="p_visco_model" onchange="toggleViscoModel()">
+                <option value="temp">Temperatuurafhankelijk (melk)</option>
+                <option value="constant">Constante viscositeit</option>
+              </select>
+            </div>
+            <div class="form-group" id="p_visco_const_group" style="display:none;">
+              <label>Viscositeit μ (Pa·s)</label>
+              <input type="number" id="p_visco_const" value="0.003" step="0.0001">
+            </div>
+            <div class="form-group" id="p_visco_factor_group">
+              <label>Viscositeitsfactor (-)</label>
+              <input type="number" id="p_visco_factor" value="1" step="0.5" min="0.1">
+            </div>
+          </div>
+          <div class="info-box">
+            <strong>Melk viscositeitsmodel:</strong> μ(T) = factor × 2,0 × μ<sub>water</sub>(T) Pa·s (volle melk ≈ 2,0 mPa·s bij 20 °C, 0,93 bij 60 °C)<br>
+            <strong>Melk dichtheidsmodel:</strong> ρ(T) = 1035 - 0.61T kg/m³
+          </div>
+        </div>
+        <div class="card">
+          <h3>3. Temperatuurbereik</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>T<sub>min</sub> (°C)</label>
+              <input type="number" id="p_Tmin" value="10" step="5">
+            </div>
+            <div class="form-group">
+              <label>T<sub>max</sub> (°C)</label>
+              <input type="number" id="p_Tmax" value="140" step="5">
+            </div>
+            <div class="form-group">
+              <label>Stap (°C)</label>
+              <input type="number" id="p_Tstep" value="10" step="5" min="1">
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="calcPressure()" style="width:100%;margin-bottom:12px;">📊 Bereken Drukval</button>
+      </div>
+      <div>
+        <div class="card">
+          <h3>4. Resultaten</h3>
+          <table class="data-table" id="p_result_table"></table>
+        </div>
+        <div class="card">
+          <h3>5. Drukval &amp; Reynolds vs. Temperatuur</h3>
+          <div class="chart-container"><canvas id="p_chart1"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>6. Dichtheid &amp; Viscositeit vs. Temperatuur</h3>
+          <div class="chart-container"><canvas id="p_chart2"></canvas></div>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-success btn-sm" onclick="exportCSV('pressure')">💾 Export CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== GLOBALS =====
+let singleFlowType = 'counter';
+let multiFlowType = 'counter';
+let charts = {};
+let scenarios = { single: [], multi: [] };
+let lastResults = { single: null, multi: null, pressure: null };
+
+// ===== PRESETS =====
+const presets = {
+  milk:   { rho: 1035, cp_J: 3900, cp_kJ: 3.93 },
+  juice:  { rho: 1045, cp_J: 3850, cp_kJ: 3.85 },
+  water:  { rho: 997,  cp_J: 4182, cp_kJ: 4.18 },
+  oil:    { rho: 850,  cp_J: 1800, cp_kJ: 2.0  },
+  custom: null
+};
+
+function applyPreset(prefix, val) {
+  const p = presets[val];
+  if (!p) return;
+  const isMulti = prefix.startsWith('m_');
+  document.getElementById(prefix + '_rho').value = p.rho;
+  document.getElementById(prefix + '_cp').value = isMulti ? p.cp_kJ : p.cp_J;
+}
+
+function applyServiceType(val) {
+  const p = presets[val];
+  if (!p) return;
+  document.getElementById('m_serv_rho').value = p.rho;
+  document.getElementById('m_serv_cp').value = p.cp_kJ;
+}
+
+// ===== TAB SWITCHING =====
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  window.event?.target?.closest?.('button')?.classList.add('active');
+}
+
+// ===== FLOW TYPE =====
+function setFlow(mode, type, el) {
+  el.parentElement.querySelectorAll('.flow-opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  if (mode === 'single') {
+    singleFlowType = type;
+    document.getElementById('single-flow-info').innerHTML = type === 'counter'
+      ? '<strong>Tegenstroom (counter-flow):</strong> De vloeistoffen stromen in tegengestelde richting. Dit geeft de hoogste thermische efficiëntie.'
+      : '<strong>Meestroom (parallel-flow):</strong> Beide vloeistoffen stromen in dezelfde richting. De uitlaattemperaturen convergeren.';
+  } else {
+    multiFlowType = type;
+    document.getElementById('multi-flow-info').innerHTML = type === 'counter'
+      ? '<strong>Tegenstroom (counter-flow):</strong> In elke sectie stromen product en service in tegengestelde richting. LMTD: ΔT1 = T_serv_uit - T_prod_in, ΔT2 = T_serv_in - T_prod_uit.'
+      : '<strong>Kruisstroom (cross-flow):</strong> In elke sectie stroomt de service dwars op het product. LMTD: ΔT1 = T_serv_in - T_prod_uit, ΔT2 = T_serv_uit - T_prod_in.';
+  }
+}
+
+// ===== NUMERICAL SOLVER (Newton-Raphson for 2 equations) =====
+function solve2x2(func, x0, args, maxIter=200, tol=1e-10) {
+  let x = [...x0];
+  const h = 1e-7;
+  for (let iter = 0; iter < maxIter; iter++) {
+    const f = func(x, ...args);
+    if (Math.abs(f[0]) < tol && Math.abs(f[1]) < tol) return x;
+    // Jacobian via finite differences
+    const x1h = [x[0]+h, x[1]];
+    const x2h = [x[0], x[1]+h];
+    const f1h = func(x1h, ...args);
+    const f2h = func(x2h, ...args);
+    const J00 = (f1h[0]-f[0])/h, J01 = (f2h[0]-f[0])/h;
+    const J10 = (f1h[1]-f[1])/h, J11 = (f2h[1]-f[1])/h;
+    const det = J00*J11 - J01*J10;
+    if (Math.abs(det) < 1e-30) break;
+    const dx0 = (J11*f[0] - J01*f[1]) / det;
+    const dx1 = (-J10*f[0] + J00*f[1]) / det;
+    x[0] -= dx0;
+    x[1] -= dx1;
+  }
+  return x;
+}
+
+// ===== LMTD CALCULATION =====
+// Handles both heating (dT1>0, dT2>0) and cooling (dT1<0, dT2<0)
+function calcLMTD(dT1, dT2) {
+  if (Math.abs(dT1 - dT2) < 0.001) return dT1;
+  // Both dT must have the same sign for valid LMTD
+  // If both negative (cooling), the formula still works: log(neg/neg) = log(positive)
+  if (dT1 === 0 || dT2 === 0) return (dT1 + dT2) / 2;
+  const ratio = dT1 / dT2;
+  if (ratio <= 0) return (dT1 + dT2) / 2; // mixed signs fallback
+  return (dT1 - dT2) / Math.log(ratio);
+}
+
+// ===== SINGLE SEGMENT CALCULATION =====
+function calcSingle() {
+  const d = parseFloat(document.getElementById('s_diameter').value) / 1000;
+  const L = parseFloat(document.getElementById('s_length').value);
+  const U = parseFloat(document.getElementById('s_U').value);
+  const A = Math.PI * d * L;
+
+  const rho1 = parseFloat(document.getElementById('s_prod_rho').value);
+  const cp1 = parseFloat(document.getElementById('s_prod_cp').value);
+  const flow1_Lh = parseFloat(document.getElementById('s_prod_flow').value);
+  const T1in = parseFloat(document.getElementById('s_prod_Tin').value);
+
+  const rho2 = parseFloat(document.getElementById('s_serv_rho').value);
+  const cp2 = parseFloat(document.getElementById('s_serv_cp').value);
+  const flow2_Lh = parseFloat(document.getElementById('s_serv_flow').value);
+  const T2in = parseFloat(document.getElementById('s_serv_Tin').value);
+
+  // Convert L/h to kg/s (same as Python: flow_L_h / 3600 / 1000 * rho)
+  const m1 = flow1_Lh / 3600 / 1000 * rho1;
+  const m2 = flow2_Lh / 3600 / 1000 * rho2;
+
+  const isCounter = singleFlowType === 'counter';
+
+  // Energy balance equations (same as Python)
+  function equations(vars) {
+    const [T1out, T2out] = vars;
+    let dT1, dT2;
+    if (isCounter) {
+      // Counter-flow: ΔT1 = T_hot_in - T_cold_out, ΔT2 = T_hot_out - T_cold_in
+      dT1 = T2in - T1out;
+      dT2 = T2out - T1in;
+    } else {
+      // Parallel-flow: ΔT1 = T_hot_in - T_cold_in, ΔT2 = T_hot_out - T_cold_out
+      dT1 = T2in - T1in;
+      dT2 = T2out - T1out;
+    }
+    const LMTD = calcLMTD(dT1, dT2);
+    const Q_prod = cp1 * m1 * (T1out - T1in);
+    const Q_serv = cp2 * m2 * (T2in - T2out);
+    const Q_UA = U * A * LMTD;
+    return [Q_prod - Q_serv, Q_UA - Q_prod];
+  }
+
+  const diff = T2in - T1in;
+  const guess = [T1in + diff/2, T2in - diff/2];
+  const [T1out, T2out] = solve2x2(equations, guess, []);
+
+  let dT1, dT2;
+  if (isCounter) { dT1 = T2in - T1out; dT2 = T2out - T1in; }
+  else { dT1 = T2in - T1in; dT2 = T2out - T1out; }
+  const LMTD = calcLMTD(dT1, dT2);
+  const Q = cp1 * m1 * (T1out - T1in);
+  const v1 = m1 / (rho1 * Math.PI * (d/2)**2);
+  const resTime = L / v1;
+
+  lastResults.single = { d, L, U, A, rho1, cp1, flow1_Lh, T1in, rho2, cp2, flow2_Lh, T2in, m1, m2, T1out, T2out, LMTD, dT1, dT2, Q, v1, resTime, flowType: singleFlowType };
+
+  // Display results
+  const grid = document.getElementById('s_result_grid');
+  grid.innerHTML = `
+    <div class="result-box"><div class="lbl">Vermogen Q</div><div class="val">${Q.toFixed(1)}</div><div class="unit">W</div></div>
+    <div class="result-box"><div class="lbl">LMTD</div><div class="val">${LMTD.toFixed(2)}</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="lbl">T<sub>uit</sub> Product</div><div class="val">${T1out.toFixed(2)}</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="lbl">T<sub>uit</sub> Service</div><div class="val">${T2out.toFixed(2)}</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="lbl">Oppervlak A</div><div class="val">${A.toFixed(4)}</div><div class="unit">m²</div></div>
+    <div class="result-box"><div class="lbl">Verblijftijd</div><div class="val">${resTime.toFixed(1)}</div><div class="unit">s</div></div>
+  `;
+
+  const tbl = document.getElementById('s_detail_table');
+  tbl.innerHTML = `<tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr>
+    <tr><td>Stromingstype</td><td>${isCounter ? 'Tegenstroom' : 'Meestroom'}</td><td>-</td></tr>
+    <tr><td>Buisdiameter</td><td>${(d*1000).toFixed(1)}</td><td>mm</td></tr>
+    <tr><td>Buislengte</td><td>${L}</td><td>m</td></tr>
+    <tr><td>U-waarde</td><td>${U}</td><td>W/m²K</td></tr>
+    <tr><td>Warmtewisselend oppervlak</td><td>${A.toFixed(4)}</td><td>m²</td></tr>
+    <tr><td>Massastroom product</td><td>${(m1*1000).toFixed(4)}</td><td>g/s</td></tr>
+    <tr><td>Massastroom service</td><td>${(m2*1000).toFixed(4)}</td><td>g/s</td></tr>
+    <tr><td>Debiet product</td><td>${flow1_Lh.toFixed(1)}</td><td>L/h</td></tr>
+    <tr><td>Debiet service</td><td>${flow2_Lh.toFixed(1)}</td><td>L/h</td></tr>
+    <tr><td>T<sub>in</sub> product</td><td>${T1in}</td><td>°C</td></tr>
+    <tr><td>T<sub>uit</sub> product</td><td>${T1out.toFixed(2)}</td><td>°C</td></tr>
+    <tr><td>T<sub>in</sub> service</td><td>${T2in}</td><td>°C</td></tr>
+    <tr><td>T<sub>uit</sub> service</td><td>${T2out.toFixed(2)}</td><td>°C</td></tr>
+    <tr><td>ΔT1</td><td>${dT1.toFixed(2)}</td><td>°C</td></tr>
+    <tr><td>ΔT2</td><td>${dT2.toFixed(2)}</td><td>°C</td></tr>
+    <tr><td>LMTD</td><td>${LMTD.toFixed(2)}</td><td>°C</td></tr>
+    <tr><td>Vermogen Q</td><td>${Q.toFixed(2)}</td><td>W</td></tr>
+    <tr><td>Snelheid product</td><td>${v1.toFixed(3)}</td><td>m/s</td></tr>
+    <tr><td>Verblijftijd</td><td>${resTime.toFixed(2)}</td><td>s</td></tr>`;
+
+  // Temperature profile chart (segmented for visual)
+  plotSingleChart(T1in, T1out, T2in, T2out, L, isCounter);
+}
+
+function plotSingleChart(T1in, T1out, T2in, T2out, L, isCounter) {
+  const nPts = 50;
+  const positions = Array.from({length: nPts+1}, (_, i) => (i/nPts * L).toFixed(2));
+  const T1vals = [], T2vals = [];
+  for (let i = 0; i <= nPts; i++) {
+    const frac = i / nPts;
+    T1vals.push(T1in + frac * (T1out - T1in));
+    if (isCounter) {
+      T2vals.push(T2out + frac * (T2in - T2out));
+    } else {
+      T2vals.push(T2in + frac * (T2out - T2in));
+    }
+  }
+  if (charts.single) charts.single.destroy();
+  charts.single = new Chart(document.getElementById('s_chart'), {
+    type: 'line',
+    data: {
+      labels: positions,
+      datasets: [
+        { label: 'Product (°C)', data: T1vals, borderColor: '#2980b9', backgroundColor: 'rgba(41,128,185,0.1)', fill: true, tension: 0.3, pointRadius: 0 },
+        { label: 'Service (°C)', data: T2vals, borderColor: '#e74c3c', backgroundColor: 'rgba(231,76,60,0.1)', fill: true, tension: 0.3, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { title: { display: true, text: `Temperatuurverloop — ${isCounter ? 'Tegenstroom' : 'Meestroom'}` } },
+      scales: {
+        x: { title: { display: true, text: 'Positie langs de buis (m)' } },
+        y: { title: { display: true, text: 'Temperatuur (°C)' } }
+      }
+    }
+  });
+}
+
+// ===== MULTI SEGMENT SECTIONS MANAGEMENT =====
+let multiSections = [];
+
+function addSection(T_serv_in=80, flow_serv=24) {
+  const idx = multiSections.length;
+  multiSections.push({ T_serv_in, flow_serv });
+  renderSections();
+}
+
+function removeSection(idx) {
+  multiSections.splice(idx, 1);
+  renderSections();
+}
+
+function renderSections() {
+  const container = document.getElementById('m_sections_container');
+  container.innerHTML = '';
+  multiSections.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'section-row';
+    row.innerHTML = `
+      <div style="font-weight:700;color:var(--primary);text-align:center;padding-top:20px;">${i+1}</div>
+      <div class="form-group"><label>T<sub>serv,in</sub> (°C)</label><input type="number" value="${s.T_serv_in}" step="1" onchange="multiSections[${i}].T_serv_in=parseFloat(this.value)"></div>
+      <div class="form-group"><label>Debiet (L/h)</label><input type="number" value="${s.flow_serv}" step="0.5" min="0.1" onchange="multiSections[${i}].flow_serv=parseFloat(this.value)"></div>
+      <div class="form-group"><label style="visibility:hidden;">-</label><input type="text" id="m_sec_Tpin_${i}" value="-" disabled style="background:#f0f4f8;text-align:center;"></div>
+      <div class="form-group"><label style="visibility:hidden;">-</label><input type="text" id="m_sec_Tpout_${i}" value="-" disabled style="background:#f0f4f8;text-align:center;"></div>
+      <div style="padding-top:18px;"><button class="remove-btn" onclick="removeSection(${i})" title="Verwijder">✕</button></div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function loadDefaultSections() {
+  multiSections = [
+    { T_serv_in: 80, flow_serv: 24 },
+    { T_serv_in: 100, flow_serv: 24 },
+    { T_serv_in: 140, flow_serv: 24 },
+    { T_serv_in: 160, flow_serv: 24 },
+    { T_serv_in: 30, flow_serv: 24 },
+    { T_serv_in: 5, flow_serv: 24 }
+  ];
+  renderSections();
+}
+
+// ===== MULTI SEGMENT CALCULATION =====
+function calcMulti() {
+  if (multiSections.length === 0) { alert('Voeg minstens één sectie toe.'); return; }
+
+  const d = parseFloat(document.getElementById('m_diameter').value) / 1000;
+  const secLen = parseFloat(document.getElementById('m_section_length').value);
+  const U = parseFloat(document.getElementById('m_U').value);
+
+  const rho_prod = parseFloat(document.getElementById('m_prod_rho').value);
+  const cp_prod_kJ = parseFloat(document.getElementById('m_prod_cp').value);
+  const flow_prod_Lh = parseFloat(document.getElementById('m_prod_flow').value);
+  const T_prod_start = parseFloat(document.getElementById('m_prod_Tin').value);
+
+  const rho_serv = parseFloat(document.getElementById('m_serv_rho').value);
+  const cp_serv_kJ = parseFloat(document.getElementById('m_serv_cp').value);
+
+  const isCounter = multiFlowType === 'counter';
+
+  const A_per_section = Math.PI * d * secLen;
+  const m_prod = flow_prod_Lh / 3600 / 1000 * rho_prod;
+
+  const results = [];
+  let T_prod_in = T_prod_start;
+
+  for (let i = 0; i < multiSections.length; i++) {
+    const sec = multiSections[i];
+    const T_serv_in = sec.T_serv_in;
+    const m_serv = sec.flow_serv / 3600 / 1000 * rho_serv;
+
+    function equations(vars) {
+      const [T_prod_out, T_serv_out] = vars;
+      let dT1, dT2;
+      if (isCounter) {
+        dT1 = T_serv_out - T_prod_in;
+        dT2 = T_serv_in - T_prod_out;
+      } else {
+        dT1 = T_serv_in - T_prod_in;     // meestroom: beide stromen komen aan dezelfde kant binnen
+        dT2 = T_serv_out - T_prod_out;
+      }
+      const LMTD = calcLMTD(dT1, dT2);
+      const Q1 = m_prod * cp_prod_kJ * (T_prod_out - T_prod_in) * 1000;
+      const Q2 = U * A_per_section * LMTD;
+      const Q3 = m_serv * cp_serv_kJ * (T_serv_in - T_serv_out) * 1000;
+      return [Q1 - Q2, Q2 - Q3];
+    }
+
+    const guess = [(T_serv_in + T_prod_in) / 2, (T_serv_in + T_prod_in) / 2];
+    const [T_prod_out, T_serv_out] = solve2x2(equations, guess, []);
+
+    let dT1, dT2;
+    if (isCounter) { dT1 = T_serv_out - T_prod_in; dT2 = T_serv_in - T_prod_out; }
+    else { dT1 = T_serv_in - T_prod_in; dT2 = T_serv_out - T_prod_out; }
+    const LMTD = calcLMTD(dT1, dT2);
+    const Q = m_prod * cp_prod_kJ * (T_prod_out - T_prod_in) * 1000;
+
+    results.push({
+      section: i + 1,
+      T_prod_in, T_prod_out, T_serv_in, T_serv_out,
+      dT_prod: T_prod_out - T_prod_in,
+      dT_serv: T_serv_out - T_serv_in,
+      LMTD, Q, A: A_per_section,
+      flow_serv: sec.flow_serv
+    });
+
+    // Update section display
+    const elIn = document.getElementById(`m_sec_Tpin_${i}`);
+    const elOut = document.getElementById(`m_sec_Tpout_${i}`);
+    if (elIn) elIn.value = T_prod_in.toFixed(1) + '°C';
+    if (elOut) elOut.value = T_prod_out.toFixed(1) + '°C';
+
+    T_prod_in = T_prod_out;
+  }
+
+  lastResults.multi = { results, d, secLen, U, rho_prod, cp_prod_kJ, flow_prod_Lh, T_prod_start, rho_serv, cp_serv_kJ, flowType: multiFlowType };
+
+  // Summary
+  const totalQ = results.reduce((s, r) => s + Math.abs(r.Q), 0);
+  const finalT = results[results.length - 1].T_prod_out;
+  const totalA = results.length * A_per_section;
+  const v = m_prod / (rho_prod * Math.PI * (d/2)**2);
+
+  document.getElementById('m_result_summary').innerHTML = `
+    <div class="result-box"><div class="lbl">T<sub>uit</sub> Product</div><div class="val">${finalT.toFixed(1)}</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="lbl">Totaal |Q|</div><div class="val">${totalQ.toFixed(0)}</div><div class="unit">W</div></div>
+    <div class="result-box"><div class="lbl">Totaal Oppervlak</div><div class="val">${totalA.toFixed(4)}</div><div class="unit">m²</div></div>
+    <div class="result-box"><div class="lbl">Snelheid product</div><div class="val">${v.toFixed(3)}</div><div class="unit">m/s</div></div>
+    <div class="result-box"><div class="lbl">Totale lengte</div><div class="val">${(results.length * secLen).toFixed(1)}</div><div class="unit">m</div></div>
+    <div class="result-box"><div class="lbl">Secties</div><div class="val">${results.length}</div><div class="unit">stuks</div></div>
+  `;
+
+  // Table
+  let html = `<tr><th>Sectie</th><th>T<sub>prod,in</sub></th><th>T<sub>prod,uit</sub></th><th>ΔT<sub>prod</sub></th><th>T<sub>serv,in</sub></th><th>T<sub>serv,uit</sub></th><th>ΔT<sub>serv</sub></th><th>LMTD</th><th>Q (W)</th><th>Debiet serv.</th></tr>`;
+  results.forEach(r => {
+    html += `<tr>
+      <td>${r.section}</td><td>${r.T_prod_in.toFixed(1)}°C</td><td>${r.T_prod_out.toFixed(1)}°C</td>
+      <td>${r.dT_prod.toFixed(1)}°C</td><td>${r.T_serv_in.toFixed(1)}°C</td><td>${r.T_serv_out.toFixed(1)}°C</td>
+      <td>${r.dT_serv.toFixed(1)}°C</td><td>${r.LMTD.toFixed(2)}°C</td><td>${r.Q.toFixed(1)}</td><td>${r.flow_serv} L/h</td>
+    </tr>`;
+  });
+  document.getElementById('m_result_table').innerHTML = html;
+
+  // Chart
+  plotMultiChart(results, secLen, isCounter);
+}
+
+function plotMultiChart(results, secLen, isCounter) {
+  const prodPositions = [0];
+  const prodTemps = [results[0].T_prod_in];
+  const servData = [];
+
+  results.forEach((r, i) => {
+    const xStart = i * secLen;
+    const xEnd = (i + 1) * secLen;
+    prodPositions.push(xEnd);
+    prodTemps.push(r.T_prod_out);
+
+    if (isCounter) {
+      servData.push({ x: xStart, y: r.T_serv_out });
+      servData.push({ x: xEnd, y: r.T_serv_in });
+      servData.push({ x: null, y: null }); // break
+    } else {
+      servData.push({ x: xEnd, y: r.T_serv_in });
+      servData.push({ x: xStart, y: r.T_serv_out });
+      servData.push({ x: null, y: null }); // break
+    }
+  });
+
+  const prodData = prodPositions.map((x, i) => ({ x, y: prodTemps[i] }));
+  const servFiltered = servData.filter(d => d.x !== null);
+
+  // Build separate service datasets per section for proper line breaks
+  const servDatasets = [];
+  results.forEach((r, i) => {
+    const xStart = i * secLen;
+    const xEnd = (i + 1) * secLen;
+    let data;
+    if (isCounter) {
+      data = [{ x: xStart, y: r.T_serv_out }, { x: xEnd, y: r.T_serv_in }];
+    } else {
+      data = [{ x: xEnd, y: r.T_serv_in }, { x: xStart, y: r.T_serv_out }];
+    }
+    servDatasets.push({
+      label: i === 0 ? 'Service (°C)' : '',
+      data,
+      borderColor: '#e74c3c',
+      backgroundColor: 'rgba(231,76,60,0.1)',
+      pointStyle: 'crossRot',
+      pointRadius: 4,
+      borderWidth: 2,
+      tension: 0
+    });
+  });
+
+  if (charts.multi) charts.multi.destroy();
+  charts.multi = new Chart(document.getElementById('m_chart'), {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: 'Product (°C)',
+          data: prodData,
+          borderColor: '#2980b9',
+          backgroundColor: 'rgba(41,128,185,0.1)',
+          fill: false,
+          pointStyle: 'circle',
+          pointRadius: 5,
+          borderWidth: 3,
+          tension: 0
+        },
+        ...servDatasets
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: `Temperatuurverloop Multi-Segment — ${isCounter ? 'Tegenstroom' : 'Kruisstroom'}` },
+        legend: { labels: { filter: item => item.text !== '' } }
+      },
+      scales: {
+        x: { type: 'linear', title: { display: true, text: 'Positie langs de wisselaar (m)' } },
+        y: { title: { display: true, text: 'Temperatuur (°C)' } }
+      }
+    }
+  });
+}
+
+// ===== PRESSURE DROP CALCULATION =====
+function toggleViscoModel() {
+  const model = document.getElementById('p_visco_model').value;
+  document.getElementById('p_visco_const_group').style.display = model === 'constant' ? '' : 'none';
+  document.getElementById('p_visco_factor_group').style.display = model === 'temp' ? '' : 'none';
+}
+
+function milkDensity(T) { return 1033.7 - 0.2308 * T - 0.002463 * T * T; }   // volle melk 0–100 °C (1028 bij 20 °C, 1011 bij 60 °C)
+function milkViscosity(T, factor) { return factor * 2.0 * 2.414e-5 * Math.pow(10, 247.8 / (T + 273.15 - 140)); }   // volle melk ≈ 2× water (Vogel): 2,0 mPa·s bij 20 °C
+
+function colebrookSolve(Re, D, roughness) {
+  // Iterative solution of Colebrook equation
+  let f = 0.02;
+  for (let i = 0; i < 100; i++) {
+    const rhs = -2.0 * Math.log10((roughness / D) / 3.7 + 2.51 / (Re * Math.sqrt(f)));
+    const f_new = 1 / (rhs * rhs);
+    if (Math.abs(f_new - f) < 1e-10) break;
+    f = f_new;
+  }
+  return f;
+}
+
+function calcPressure() {
+  const d = parseFloat(document.getElementById('p_diameter').value) / 1000;
+  const L = parseFloat(document.getElementById('p_length').value);
+  const nBends = parseInt(document.getElementById('p_bends').value);
+  const roughness = parseFloat(document.getElementById('p_roughness').value);
+  const K = parseFloat(document.getElementById('p_K').value);
+  const flow_Lh = parseFloat(document.getElementById('p_flow').value);
+  const viscoModel = document.getElementById('p_visco_model').value;
+  const viscoConst = parseFloat(document.getElementById('p_visco_const').value);
+  const viscoFactor = parseFloat(document.getElementById('p_visco_factor').value);
+  const Tmin = parseFloat(document.getElementById('p_Tmin').value);
+  const Tmax = parseFloat(document.getElementById('p_Tmax').value);
+  const Tstep = parseFloat(document.getElementById('p_Tstep').value);
+
+  const flow_m3s = flow_Lh / 3600 / 1000;
+  const area = Math.PI * (d / 2) ** 2;
+  const v = flow_m3s / area;
+
+  const results = [];
+  for (let T = Tmin; T <= Tmax; T += Tstep) {
+    const rho = milkDensity(T);
+    const mu = viscoModel === 'temp' ? milkViscosity(T, viscoFactor) : viscoConst;
+    const Re = rho * v * d / mu;
+    let f;
+    if (Re < 2300) {
+      f = 64 / Re;
+    } else {
+      f = colebrookSolve(Re, d, roughness);
+    }
+    const dP_straight = f * (L / d) * (rho * v * v / 2);
+    const dP_bends = nBends * K * (rho * v * v / 2);
+    const dP_total = dP_straight + dP_bends;
+    results.push({ T, rho, mu, Re, f, dP_straight, dP_bends, dP_total, dP_bar: dP_total / 100000 });
+  }
+
+  lastResults.pressure = results;
+
+  // Table
+  let html = `<tr><th>T (°C)</th><th>ρ (kg/m³)</th><th>μ (Pa·s)</th><th>Re</th><th>Regime</th><th>f</th><th>ΔP recht (Pa)</th><th>ΔP bochten (Pa)</th><th>ΔP totaal (bar)</th></tr>`;
+  results.forEach(r => {
+    const regime = r.Re < 2300 ? 'Laminair' : (r.Re < 4000 ? 'Transitie' : 'Turbulent');
+    html += `<tr><td>${r.T}</td><td>${r.rho.toFixed(1)}</td><td>${r.mu.toFixed(6)}</td><td>${r.Re.toFixed(0)}</td><td>${regime}</td><td>${r.f.toFixed(5)}</td><td>${r.dP_straight.toFixed(0)}</td><td>${r.dP_bends.toFixed(0)}</td><td>${r.dP_bar.toFixed(4)}</td></tr>`;
+  });
+  document.getElementById('p_result_table').innerHTML = html;
+
+  // Chart 1: Pressure drop & Reynolds
+  const temps = results.map(r => r.T);
+  if (charts.p1) charts.p1.destroy();
+  charts.p1 = new Chart(document.getElementById('p_chart1'), {
+    type: 'line',
+    data: {
+      labels: temps,
+      datasets: [
+        { label: 'Drukval (bar)', data: results.map(r => r.dP_bar), borderColor: '#2980b9', yAxisID: 'y1', pointRadius: 4, tension: 0.3 },
+        { label: 'Reynolds (-)', data: results.map(r => r.Re), borderColor: '#e74c3c', yAxisID: 'y2', pointRadius: 4, tension: 0.3, borderDash: [5,5] }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { title: { display: true, text: `Drukval & Reynolds — ${flow_Lh} L/h, d=${d*1000} mm, L=${L} m` } },
+      scales: {
+        x: { title: { display: true, text: 'Temperatuur (°C)' } },
+        y1: { type: 'linear', position: 'left', title: { display: true, text: 'Drukval (bar)' }, beginAtZero: true },
+        y2: { type: 'linear', position: 'right', title: { display: true, text: 'Reynolds (-)' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+
+  // Chart 2: Density & Viscosity
+  if (charts.p2) charts.p2.destroy();
+  charts.p2 = new Chart(document.getElementById('p_chart2'), {
+    type: 'line',
+    data: {
+      labels: temps,
+      datasets: [
+        { label: 'Dichtheid (kg/m³)', data: results.map(r => r.rho), borderColor: '#2980b9', yAxisID: 'y1', pointRadius: 4, tension: 0.3 },
+        { label: 'Viscositeit (Pa·s)', data: results.map(r => r.mu), borderColor: '#e74c3c', yAxisID: 'y2', pointRadius: 4, tension: 0.3, borderDash: [5,5] }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { title: { display: true, text: 'Dichtheid & Viscositeit vs. Temperatuur' } },
+      scales: {
+        x: { title: { display: true, text: 'Temperatuur (°C)' } },
+        y1: { type: 'linear', position: 'left', title: { display: true, text: 'Dichtheid (kg/m³)' } },
+        y2: { type: 'linear', position: 'right', title: { display: true, text: 'Viscositeit (Pa·s)' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+// ===== MONTE CARLO =====
+function runMC(mode) {
+  const runs = parseInt(document.getElementById(mode === 'single' ? 's_mc_runs' : 'm_mc_runs').value);
+  const spread = parseFloat(document.getElementById(mode === 'single' ? 's_mc_spread' : 'm_mc_spread').value) / 100;
+
+  function vary(val) { return val * (1 + (Math.random() * 2 - 1) * spread); }
+
+  const finalTemps = [];
+
+  if (mode === 'single') {
+    const r = lastResults.single;
+    if (!r) { alert('Bereken eerst het single segment.'); return; }
+    const isCounter = r.flowType === 'counter';
+
+    for (let run = 0; run < runs; run++) {
+      const U = vary(r.U);
+      const m1 = vary(r.m1);
+      const m2 = vary(r.m2);
+      const cp1 = vary(r.cp1);
+      const cp2 = vary(r.cp2);
+      const A = r.A;
+
+      function equations(vars) {
+        const [T1out, T2out] = vars;
+        let dT1, dT2;
+        if (isCounter) { dT1 = r.T2in - T1out; dT2 = T2out - r.T1in; }
+        else { dT1 = r.T2in - r.T1in; dT2 = T2out - T1out; }
+        const LMTD = calcLMTD(dT1, dT2);
+        const Q_prod = cp1 * m1 * (T1out - r.T1in);
+        const Q_serv = cp2 * m2 * (r.T2in - T2out);
+        const Q_UA = U * A * LMTD;
+        return [Q_prod - Q_serv, Q_UA - Q_prod];
+      }
+      const diff = r.T2in - r.T1in;
+      const guess = [r.T1in + diff/2, r.T2in - diff/2];
+      const [T1out] = solve2x2(equations, guess, []);
+      if (isFinite(T1out)) finalTemps.push(T1out);
+    }
+  } else {
+    const r = lastResults.multi;
+    if (!r) { alert('Bereken eerst het multi-segment.'); return; }
+    const isCounter = r.flowType === 'counter';
+    const A_sec = Math.PI * r.d * r.secLen;
+
+    for (let run = 0; run < runs; run++) {
+      const U = vary(r.U);
+      const m_prod = vary(r.flow_prod_Lh / 3600 / 1000 * r.rho_prod);
+      const cp_prod = vary(r.cp_prod_kJ);
+      const cp_serv = vary(r.cp_serv_kJ);
+
+      let T_prod_in = r.T_prod_start;
+      let valid = true;
+
+      for (let i = 0; i < r.results.length; i++) {
+        const sec = r.results[i];
+        const m_serv = vary(sec.flow_serv / 3600 / 1000 * r.rho_serv);
+        const T_serv_in = sec.T_serv_in;
+        const localTin = T_prod_in;
+
+        function equations(vars) {
+          const [T_prod_out, T_serv_out] = vars;
+          let dT1, dT2;
+          if (isCounter) { dT1 = T_serv_out - localTin; dT2 = T_serv_in - T_prod_out; }
+          else { dT1 = T_serv_in - T_prod_out; dT2 = T_serv_out - localTin; }
+          const LMTD = calcLMTD(dT1, dT2);
+          const Q1 = m_prod * cp_prod * (T_prod_out - localTin) * 1000;
+          const Q2 = U * A_sec * LMTD;
+          const Q3 = m_serv * cp_serv * (T_serv_in - T_serv_out) * 1000;
+          return [Q1 - Q2, Q2 - Q3];
+        }
+        const guess = [(T_serv_in + localTin) / 2, (T_serv_in + localTin) / 2];
+        const [T_prod_out] = solve2x2(equations, guess, []);
+        if (!isFinite(T_prod_out)) { valid = false; break; }
+        T_prod_in = T_prod_out;
+      }
+      if (valid) finalTemps.push(T_prod_in);
+    }
+  }
+
+  // Histogram
+  const min = Math.min(...finalTemps);
+  const max = Math.max(...finalTemps);
+  const nBins = 30;
+  const binWidth = (max - min) / nBins || 1;
+  const bins = Array(nBins).fill(0);
+  finalTemps.forEach(t => {
+    const idx = Math.min(Math.floor((t - min) / binWidth), nBins - 1);
+    bins[idx]++;
+  });
+  const labels = bins.map((_, i) => (min + (i + 0.5) * binWidth).toFixed(1));
+
+  const chartId = mode === 'single' ? 's_mc_chart' : 'm_mc_chart';
+  const statsId = mode === 'single' ? 's_mc_stats' : 'm_mc_stats';
+  if (charts[mode + '_mc']) charts[mode + '_mc'].destroy();
+  charts[mode + '_mc'] = new Chart(document.getElementById(chartId), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Frequentie', data: bins, backgroundColor: 'rgba(41,128,185,0.6)', borderColor: '#2980b9', borderWidth: 1 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { title: { display: true, text: `Monte Carlo — T_uit product (${finalTemps.length} runs)` } },
+      scales: { x: { title: { display: true, text: 'T_uit product (°C)' } }, y: { title: { display: true, text: 'Frequentie' }, beginAtZero: true } }
+    }
+  });
+
+  // Stats
+  const mean = finalTemps.reduce((a, b) => a + b, 0) / finalTemps.length;
+  const std = Math.sqrt(finalTemps.reduce((a, b) => a + (b - mean) ** 2, 0) / finalTemps.length);
+  const sorted = [...finalTemps].sort((a, b) => a - b);
+  const p5 = sorted[Math.floor(0.05 * sorted.length)];
+  const p95 = sorted[Math.floor(0.95 * sorted.length)];
+
+  document.getElementById(statsId).innerHTML = `
+    <div class="mc-stat"><div class="lbl">Gemiddelde</div><div class="val">${mean.toFixed(2)}°C</div></div>
+    <div class="mc-stat"><div class="lbl">Std. Dev.</div><div class="val">${std.toFixed(2)}°C</div></div>
+    <div class="mc-stat"><div class="lbl">Min</div><div class="val">${min.toFixed(2)}°C</div></div>
+    <div class="mc-stat"><div class="lbl">Max</div><div class="val">${max.toFixed(2)}°C</div></div>
+    <div class="mc-stat"><div class="lbl">P5</div><div class="val">${p5.toFixed(2)}°C</div></div>
+    <div class="mc-stat"><div class="lbl">P95</div><div class="val">${p95.toFixed(2)}°C</div></div>
+  `;
+}
+
+// ===== SCENARIO MANAGEMENT =====
+function saveScenario(mode) {
+  const titleEl = document.getElementById(mode === 'single' ? 's_scenario_title' : 'm_scenario_title');
+  const title = titleEl.value.trim() || `Scenario ${scenarios[mode].length + 1}`;
+  const data = mode === 'single' ? getSingleInputs() : getMultiInputs();
+  data.title = title;
+  data.date = new Date().toISOString().slice(0, 16);
+  scenarios[mode].push(data);
+  titleEl.value = '';
+  renderScenarios(mode);
+}
+
+function getSingleInputs() {
+  return {
+    flowType: singleFlowType,
+    diameter: document.getElementById('s_diameter').value,
+    length: document.getElementById('s_length').value,
+    U: document.getElementById('s_U').value,
+    prod_rho: document.getElementById('s_prod_rho').value,
+    prod_cp: document.getElementById('s_prod_cp').value,
+    prod_flow: document.getElementById('s_prod_flow').value,
+    prod_Tin: document.getElementById('s_prod_Tin').value,
+    serv_rho: document.getElementById('s_serv_rho').value,
+    serv_cp: document.getElementById('s_serv_cp').value,
+    serv_flow: document.getElementById('s_serv_flow').value,
+    serv_Tin: document.getElementById('s_serv_Tin').value
+  };
+}
+
+function getMultiInputs() {
+  return {
+    flowType: multiFlowType,
+    diameter: document.getElementById('m_diameter').value,
+    section_length: document.getElementById('m_section_length').value,
+    U: document.getElementById('m_U').value,
+    prod_rho: document.getElementById('m_prod_rho').value,
+    prod_cp: document.getElementById('m_prod_cp').value,
+    prod_flow: document.getElementById('m_prod_flow').value,
+    prod_Tin: document.getElementById('m_prod_Tin').value,
+    serv_rho: document.getElementById('m_serv_rho').value,
+    serv_cp: document.getElementById('m_serv_cp').value,
+    sections: [...multiSections]
+  };
+}
+
+function loadScenario(mode, idx) {
+  const data = scenarios[mode][idx];
+  if (mode === 'single') {
+    singleFlowType = data.flowType || 'counter';
+    document.querySelectorAll('#tab-single .flow-opt').forEach(o => {
+      o.classList.toggle('active', (o.textContent.includes('Tegen') && singleFlowType === 'counter') || (o.textContent.includes('Mee') && singleFlowType === 'parallel'));
+    });
+    document.getElementById('s_diameter').value = data.diameter;
+    document.getElementById('s_length').value = data.length;
+    document.getElementById('s_U').value = data.U;
+    document.getElementById('s_prod_rho').value = data.prod_rho;
+    document.getElementById('s_prod_cp').value = data.prod_cp;
+    document.getElementById('s_prod_flow').value = data.prod_flow;
+    document.getElementById('s_prod_Tin').value = data.prod_Tin;
+    document.getElementById('s_serv_rho').value = data.serv_rho;
+    document.getElementById('s_serv_cp').value = data.serv_cp;
+    document.getElementById('s_serv_flow').value = data.serv_flow;
+    document.getElementById('s_serv_Tin').value = data.serv_Tin;
+  } else {
+    multiFlowType = data.flowType || 'counter';
+    document.getElementById('m_diameter').value = data.diameter;
+    document.getElementById('m_section_length').value = data.section_length;
+    document.getElementById('m_U').value = data.U;
+    document.getElementById('m_prod_rho').value = data.prod_rho;
+    document.getElementById('m_prod_cp').value = data.prod_cp;
+    document.getElementById('m_prod_flow').value = data.prod_flow;
+    document.getElementById('m_prod_Tin').value = data.prod_Tin;
+    document.getElementById('m_serv_rho').value = data.serv_rho;
+    document.getElementById('m_serv_cp').value = data.serv_cp;
+    multiSections = data.sections.map(s => ({...s}));
+    renderSections();
+  }
+}
+
+function deleteScenario(mode, idx) {
+  scenarios[mode].splice(idx, 1);
+  renderScenarios(mode);
+}
+
+function renderScenarios(mode) {
+  const listId = mode === 'single' ? 's_scenario_list' : 'm_scenario_list';
+  const list = document.getElementById(listId);
+  if (scenarios[mode].length === 0) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:0.8rem;">Geen opgeslagen scenario\'s.</p>';
+    return;
+  }
+  list.innerHTML = scenarios[mode].map((s, i) => `
+    <div class="scenario-item">
+      <span><strong>${s.title}</strong> <small style="color:var(--muted);">${s.date}</small></span>
+      <span>
+        <button class="btn btn-sm btn-secondary" onclick="loadScenario('${mode}',${i})" style="padding:3px 8px;font-size:0.75rem;">Laden</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteScenario('${mode}',${i})" style="padding:3px 8px;font-size:0.75rem;">✕</button>
+      </span>
+    </div>
+  `).join('');
+}
+
+// ===== EXPORT =====
+function exportJSON(mode) {
+  const data = scenarios[mode];
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tube_hex_${mode}_scenarios.json`;
+  a.click();
+}
+
+function importJSON(event, mode) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (Array.isArray(data)) {
+        scenarios[mode] = data;
+      } else {
+        scenarios[mode].push(data);
+      }
+      renderScenarios(mode);
+    } catch (err) { alert('Ongeldig JSON-bestand.'); }
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV(mode) {
+  let csv = '';
+  if (mode === 'single') {
+    const r = lastResults.single;
+    if (!r) { alert('Bereken eerst.'); return; }
+    csv = 'Parameter,Waarde,Eenheid\n';
+    csv += `Stromingstype,${r.flowType},\n`;
+    csv += `Buisdiameter,${r.d*1000},mm\n`;
+    csv += `Buislengte,${r.L},m\n`;
+    csv += `U-waarde,${r.U},W/m²K\n`;
+    csv += `Oppervlak,${r.A.toFixed(4)},m²\n`;
+    csv += `T_in product,${r.T1in},°C\n`;
+    csv += `T_uit product,${r.T1out.toFixed(2)},°C\n`;
+    csv += `T_in service,${r.T2in},°C\n`;
+    csv += `T_uit service,${r.T2out.toFixed(2)},°C\n`;
+    csv += `LMTD,${r.LMTD.toFixed(2)},°C\n`;
+    csv += `Vermogen Q,${r.Q.toFixed(2)},W\n`;
+    csv += `Verblijftijd,${r.resTime.toFixed(2)},s\n`;
+  } else if (mode === 'multi') {
+    const r = lastResults.multi;
+    if (!r) { alert('Bereken eerst.'); return; }
+    csv = 'Sectie,T_prod_in,T_prod_uit,T_serv_in,T_serv_uit,dT_prod,dT_serv,LMTD,Q_W,Debiet_serv_Lh\n';
+    r.results.forEach(s => {
+      csv += `${s.section},${s.T_prod_in.toFixed(2)},${s.T_prod_out.toFixed(2)},${s.T_serv_in.toFixed(2)},${s.T_serv_out.toFixed(2)},${s.dT_prod.toFixed(2)},${s.dT_serv.toFixed(2)},${s.LMTD.toFixed(2)},${s.Q.toFixed(2)},${s.flow_serv}\n`;
+    });
+  } else {
+    const r = lastResults.pressure;
+    if (!r) { alert('Bereken eerst.'); return; }
+    csv = 'T_C,rho_kgm3,mu_Pas,Re,f,dP_recht_Pa,dP_bochten_Pa,dP_totaal_bar\n';
+    r.forEach(row => {
+      csv += `${row.T},${row.rho.toFixed(1)},${row.mu.toFixed(6)},${row.Re.toFixed(0)},${row.f.toFixed(5)},${row.dP_straight.toFixed(0)},${row.dP_bends.toFixed(0)},${row.dP_bar.toFixed(4)}\n`;
+    });
+  }
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tube_hex_${mode}_results.csv`;
+  a.click();
+}
+
+function printReport(mode) {
+  const w = window.open('', '_blank');
+  let html = `<html><head><title>Rapport</title><style>body{font-family:Arial,sans-serif;padding:20px;}table{border-collapse:collapse;width:100%;margin:10px 0;}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;}th{background: var(--table-header); color: var(--text-primary);}
+/* === FINAL DARK MODE OVERRIDES === */
+[data-theme="dark"] table tbody tr { background: var(--bg-card) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] table tbody tr:nth-child(even) { background: var(--bg-section) !important; }
+[data-theme="dark"] table tbody tr:hover { background: rgba(46, 134, 193, 0.15) !important; }
+[data-theme="dark"] table thead tr { background: var(--accent) !important; color: #fff !important; }
+[data-theme="dark"] table thead th { background: var(--accent) !important; color: #fff !important; border-color: var(--border) !important; }
+[data-theme="dark"] table td { border-color: var(--border) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] .component-row, [data-theme="dark"] .comp-row { background: var(--bg-card) !important; }
+[data-theme="dark"] select option { background: var(--bg-card); color: var(--text-primary); }
+[data-theme="dark"] .info-box, [data-theme="dark"] .info, [data-theme="dark"] .note { 
+    background: rgba(46, 134, 193, 0.1) !important; 
+    border-color: var(--accent) !important; 
+    color: var(--text-secondary) !important; 
+}
+[data-theme="dark"] .result-box, [data-theme="dark"] .summary-card, [data-theme="dark"] .result-item {
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+}
+[data-theme="dark"] details { background: var(--bg-card) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] summary { color: var(--text-primary) !important; }
+[data-theme="dark"] .record-detail, [data-theme="dark"] .detail-card { background: var(--bg-section) !important; }
+[data-theme="dark"] hr { border-color: var(--border) !important; }
+[data-theme="dark"] .preset-btn { border-color: var(--border) !important; }
+[data-theme="dark"] canvas { filter: none !important; }
+
+/* Light mode explicit overrides */
+[data-theme="light"] table tbody tr { background: #fff !important; color: #2c3e50 !important; }
+[data-theme="light"] table tbody tr:nth-child(even) { background: #f8f9fa !important; }
+[data-theme="light"] table tbody tr:hover { background: #eaf2f8 !important; }
+[data-theme="light"] table thead tr { background: var(--accent) !important; color: #fff !important; }
+[data-theme="light"] table thead th { background: var(--accent) !important; color: #fff !important; }
+[data-theme="light"] .component-row, [data-theme="light"] .comp-row { background: #fff !important; }
+[data-theme="light"] .result-box, [data-theme="light"] .summary-card, [data-theme="light"] .result-item {
+    background: #fff !important;
+    color: #2c3e50 !important;
+}
+
+</style></head><body>`;
+  html += `<h1>Tube-in-Tube Warmtewisselaar — Rapport</h1>`;
+  html += `<p>Datum: ${new Date().toLocaleString('nl-NL')}</p>`;
+
+  if (mode === 'single') {
+    const r = lastResults.single;
+    if (!r) { w.close(); alert('Bereken eerst.'); return; }
+    html += `<h2>Single Segment — ${r.flowType === 'counter' ? 'Tegenstroom' : 'Meestroom'}</h2>`;
+    html += document.getElementById('s_detail_table').outerHTML;
+  } else {
+    const r = lastResults.multi;
+    if (!r) { w.close(); alert('Bereken eerst.'); return; }
+    html += `<h2>Multi-Segment — ${r.flowType === 'counter' ? 'Tegenstroom' : 'Kruisstroom'}</h2>`;
+    html += document.getElementById('m_result_table').outerHTML;
+  }
+  html += `</body></html>`;
+  w.document.write(html);
+  w.document.close();
+  w.print();
+}
+
+// ===== INIT =====
+loadDefaultSections();
+</script>
+</body>
+</html>

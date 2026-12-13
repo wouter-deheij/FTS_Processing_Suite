@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Reologie &amp; niet-Newtonse stroming — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/rheo.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; }
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); padding:0.5rem 1rem; border-radius:0.5rem; text-decoration:none; font-size:0.85rem; }
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); } .tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; } .tab-content.active { display:block; }
+.container { max-width:1450px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:minmax(300px,430px) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1000px){ .grid-2{grid-template-columns:1fr;} .container{padding:1rem;} }
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.4rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { font-size:0.88rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.8rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+.form-group input,.form-group select,textarea { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.45rem 0.7rem; border-radius:0.375rem; font-size:0.875rem; width:100%; }
+textarea { font-family:'SF Mono','Menlo',monospace; font-size:0.8rem; min-height:190px; resize:vertical; }
+.form-group input:focus,.form-group select:focus,textarea:focus { outline:none; border-color:var(--accent); }
+.form-group input:disabled { opacity:0.4; }
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem; }
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.6rem 1.2rem; border-radius:0.5rem; font-size:0.85rem; font-weight:600; cursor:pointer; }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.45rem 0.85rem; border-radius:0.375rem; cursor:pointer; font-size:0.78rem; }
+.btn-sm:hover { color:var(--text-primary); }
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.35rem 0.7rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.8rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.7rem 0.9rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.2rem; font-weight:700; }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hl { border-left-color:#22c55e; } .result-box.hot { border-left-color:#ef4444; } .result-box.cold { border-left-color:#38bdf8; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); padding:0.5rem 0.6rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.4rem 0.6rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+tr.best td { color:#22c55e; font-weight:600; }
+tr.sel td { background:rgba(230,126,34,0.1); }
+tbody tr.pick { cursor:pointer; } tbody tr.pick:hover td { background:rgba(230,126,34,0.06); }
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.78rem; color:var(--text-secondary); margin-top:0.75rem; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.6rem 0.9rem; font-size:0.8125rem; margin:0.4rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+.status-ok { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#22c55e; }
+.chart-container { position:relative; height:400px; } .chart-container.sm { height:300px; }
+.charts-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+@media(max-width:1200px){ .charts-2{grid-template-columns:1fr;} }
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<header class="header">
+  <h1>Reologie &amp; niet-Newtonse stroming <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-fit',this)">Model fitten</button>
+  <button class="tab-btn" onclick="showTab('tab-pipe',this)">Leidingstroming &amp; pompvermogen</button>
+  <button class="tab-btn" onclick="showTab('tab-dn',this)">Leidingdiameter kiezen</button>
+</div>
+
+<div class="container">
+<!-- ===================== FITTEN ===================== -->
+<div id="tab-fit" class="tab-content active">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Meetdata</h3>
+      <div class="presets">
+        <button class="preset-btn" onclick="dataPreset('yog')">Roeryoghurt 10 °C</button>
+        <button class="preset-btn" onclick="dataPreset('ketchup')">Ketchup 25 °C</button>
+        <button class="preset-btn" onclick="dataPreset('mayo')">Mayonaise 20 °C</button>
+        <button class="preset-btn" onclick="dataPreset('apple')">Appelmoes 25 °C</button>
+        <button class="preset-btn" onclick="dataPreset('choc')">Melkchocolade 40 °C</button>
+        <button class="preset-btn" onclick="dataPreset('cream')">Room 40 % 10 °C</button>
+        <button class="preset-btn" onclick="dataPreset('honey')">Honing 25 °C</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Kolom 2 is</label><select id="col2" onchange="runFit()"><option value="tau">Schuifspanning τ (Pa)</option><option value="eta">Viscositeit η (Pa·s)</option><option value="mpa">Viscositeit η (mPa·s)</option></select></div>
+        <div class="form-group"><label>Dichtheid (kg/m³)</label><input type="number" id="rhoFit" step="any"><button type="button" class="ps-from-proj" onclick="Project.pickProps(this, { T: 20, note: 'Neemt de dichtheid over; de vloei-eigenschappen komen uit de meetdata.', onPick: p => { $('rhoFit').value = p.rho.toFixed(1); } })">&#8681; Uit Food Properties</button></div>
+      </div>
+      <div class="form-group" style="margin-top:0.8rem"><label>Afschuifsnelheid γ̇ (1/s) en waarde, één paar per regel</label><textarea id="data" spellcheck="false"></textarea></div>
+      <p class="muted" style="margin-top:0.4rem">Scheidingsteken: tab, puntkomma, spatie of komma (komma als decimaalteken mag bij tab/puntkomma). Plak direct uit Excel of de reometersoftware. De voorbeelden zijn representatieve waarden uit de literatuur, geen meting van een specifiek product.</p>
+      <div class="btn-row"><button class="btn-primary" onclick="runFit()">Fit modellen</button></div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Modellen</h3>
+      <div id="fitMsg"></div>
+      <div class="table-wrap"><table><thead><tr><th>Model</th><th>Parameters</th><th class="num">R²</th><th class="num">Fout (rms, %)</th><th class="num">η bij 50 s⁻¹ (Pa·s)</th></tr></thead><tbody id="fitBody"></tbody></table></div>
+      <p class="muted" style="margin-top:0.4rem">Klik een regel om dat model te kiezen. Het gekozen model gaat mee naar de leidingberekening.</p>
+      <div class="btn-row"><button class="btn-sm" onclick="useModel()">Gebruik gekozen model in de leidingberekening &rarr;</button></div>
+    </div>
+    <div class="charts-2">
+      <div class="section"><h3>Vloeicurve</h3><div class="chart-container sm"><canvas id="chFlow"></canvas></div></div>
+      <div class="section"><h3>Schijnbare viscositeit</h3><div class="chart-container sm"><canvas id="chVisc"></canvas></div></div>
+    </div>
+    <div class="formula-box">
+      Newton: τ = μ·γ̇ &middot; Power-law: τ = K·γ̇<sup>n</sup> &middot; Bingham: τ = τ₀ + μ<sub>p</sub>·γ̇ &middot; Herschel–Bulkley: τ = τ₀ + K·γ̇<sup>n</sup> &middot; Casson: √τ = √τ₀ + √(μ<sub>c</sub>·γ̇)<br>
+      Fit met kleinste kwadraten op de relatieve fout (alle decaden even zwaar). Extrapoleer niet ver buiten het gemeten bereik van γ̇: de vloeigrens is gevoelig voor de laagste meetpunten.
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== LEIDING ===================== -->
+<div id="tab-pipe" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Vloeistof</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Productnaam (voor het project)</label><input type="text" id="rheoName" placeholder="bijv. Ketchup 25 °C"></div>
+        <div class="form-group"><label>Model</label><select id="pModel" onchange="paramUI();runPipe()"><option value="newton">Newton</option><option value="pl">Power-law</option><option value="bingham">Bingham</option><option value="hb">Herschel–Bulkley</option><option value="casson">Casson</option></select></div>
+        <div class="form-group"><label>Vloeigrens τ₀ (Pa)</label><input type="number" id="pT0" step="any"></div>
+        <div class="form-group"><label id="lK">K (Pa·sⁿ)</label><input type="number" id="pK" step="any"></div>
+        <div class="form-group"><label>n (–)</label><input type="number" id="pN" step="any"></div>
+        <div class="form-group"><label>Dichtheid (kg/m³)</label><input type="number" id="pRho" step="any"><button type="button" class="ps-from-proj" onclick="Project.pickProps(this, { T: 20, note: 'Neemt de dichtheid over; de vloei-eigenschappen komen uit het model hierboven.', onPick: p => { $('pRho').value = p.rho.toFixed(1); runPipe(); } })">&#8681; Uit Food Properties</button></div>
+      </div>
+      <h3 style="margin-top:1.2rem">Leiding</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Debiet (m³/h)</label><input type="number" id="pQ" step="any"></div>
+        <div class="form-group"><label>Binnendiameter (mm)</label><input type="number" id="pD" step="any"></div>
+        <div class="form-group"><label>Lengte (m)</label><input type="number" id="pL" step="any"></div>
+        <div class="form-group"><label>Σ K fittingen (–)</label><input type="number" id="pKf" step="any"></div>
+        <div class="form-group"><label>Hoogteverschil (m)</label><input type="number" id="pDz" step="any"></div>
+        <div class="form-group"><label>Pomprendement (–)</label><input type="number" id="pEta" step="0.05"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="runPipe()">Bereken</button></div>
+      <div class="formula-box">
+        Laminair (elk model): Q = πR³/τ<sub>w</sub>³ ∫₀<sup>τw</sup> τ²·γ̇(τ) dτ (Rabinowitsch–Mooney) &rarr; Δp = 4τ<sub>w</sub>L/D<br>
+        n′ = d ln τ<sub>w</sub> / d ln(8v/D), K′ = τ<sub>w</sub>/(8v/D)<sup>n′</sup>; Re<sub>MR</sub> = ρv<sup>2−n′</sup>D<sup>n′</sup>/(K′·8<sup>n′−1</sup>)<br>
+        Kritisch Re: Mishra &amp; Tripathi (power-law), Hanks via Hedström (vloeigrens). Turbulent: Dodge &amp; Metzner (glad).<br>
+        Fittingen laminair: K·(1 + 1000/Re) (indicatief). Opstartdruk bij vloeigrens: Δp = 4τ₀L/D.
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="pipeMsg"></div>
+      <div class="results-grid" id="pipeKpi"></div>
+      <div class="table-wrap"><table><thead><tr><th>Grootheid</th><th class="num">Waarde</th><th>Eenheid</th></tr></thead><tbody id="pipeBody"></tbody></table></div>
+    </div>
+    <div class="charts-2">
+      <div class="section"><h3>Drukval tegen debiet</h3><div class="chart-container sm"><canvas id="chDP"></canvas></div></div>
+      <div class="section"><h3>Snelheidsprofiel (laminair)</h3><div class="chart-container sm"><canvas id="chProf"></canvas></div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== DIAMETER ===================== -->
+<div id="tab-dn" class="tab-content">
+  <div class="section">
+    <h3>Leidingdiameters vergelijken (RVS-zuivelbuis, DIN 11850)</h3>
+    <p class="muted" style="margin-bottom:0.75rem">Vloeistof, debiet, lengte, fittingen en hoogte uit het tabblad Leidingstroming. Elektriciteit: <input type="number" id="dnHours" value="4000" style="width:80px"> h/jaar à <input type="number" id="dnPrice" value="150" style="width:70px"> €/MWh. Een grotere buis verlaagt de drukval sterk, maar vergroot het product in de leiding (en de verliezen bij productwissel en CIP).</p>
+    <div class="table-wrap"><table><thead><tr><th>DN</th><th class="num">D<sub>i</sub> (mm)</th><th class="num">v (m/s)</th><th class="num">Re<sub>MR</sub></th><th>Regime</th><th class="num">Δp (bar)</th><th class="num">Pomp (kW)</th><th class="num">Energie (€/jaar)</th><th class="num">Inhoud (L)</th><th class="num">Opstart Δp (bar)</th></tr></thead><tbody id="dnBody"></tbody></table></div>
+    <div class="chart-container sm" style="margin-top:1rem"><canvas id="chDN"></canvas></div>
+  </div>
+</div>
+</div>
+<div class="footer">Reologie &amp; niet-Newtonse stroming &mdash; The Processing Suite &middot; Steffe, <i>Rheological Methods in Food Process Engineering</i>; Chhabra &amp; Richardson, <i>Non-Newtonian Flow and Applied Rheology</i>. Indicatief; temperatuur- en tijdsafhankelijkheid (thixotropie) zijn niet meegenomen.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const RH = window.Rheo;
+const charts = {};
+const fmt = (v, d = 2) => !isFinite(v) ? '–' : (Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-3)) ? v.toExponential(2) : v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const sig = v => !isFinite(v) ? '–' : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(3);
+const box = (l, v, u, c = '') => `<div class="result-box ${c}"><div class="value">${v}<span class="unit">${u || ''}</span></div><div class="label">${l}</div></div>`;
+const num = id => { const v = parseFloat($(id).value); if (!isFinite(v)) throw new Error('Ongeldige invoer: ' + ($(id).closest('.form-group')?.querySelector('label')?.textContent || id)); return v; };
+const cc = () => ThemeManager.getChartColors();
+const ax = (t, log) => ({ type: log ? 'logarithmic' : 'linear', title: { display: true, text: t, color: cc().text }, ticks: { color: cc().text }, grid: { color: cc().grid } });
+const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); };
+const COL = { newton: '#94a3b8', pl: '#38bdf8', bingham: '#a855f7', hb: '#22c55e', casson: '#f59e0b' };
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active'); btn.classList.add('active');
+  if (id === 'tab-fit') runFit(); else if (id === 'tab-pipe') runPipe(); else runDN();
+}
+
+// ---------------- data ----------------
+const GAMMAS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 400];
+const PRESET = {   // representatieve literatuurwaarden (Steffe; Rao), met ±3 % meetruis
+  yog: { m: 'hb', p: { t0: 10, K: 8, n: 0.33 }, rho: 1040, g: GAMMAS },
+  ketchup: { m: 'hb', p: { t0: 20, K: 12, n: 0.35 }, rho: 1110, g: GAMMAS },
+  mayo: { m: 'hb', p: { t0: 40, K: 10, n: 0.5 }, rho: 920, g: GAMMAS },
+  apple: { m: 'hb', p: { t0: 8, K: 10, n: 0.35 }, rho: 1080, g: GAMMAS },
+  choc: { m: 'casson', p: { t0: 10, mu: 2.5 }, rho: 1250, g: [1, 2, 5, 10, 20, 30, 50] },
+  cream: { m: 'pl', p: { K: 0.08, n: 0.75 }, rho: 990, g: [5, 10, 20, 50, 100, 200, 400, 800] },
+  honey: { m: 'newton', p: { mu: 8 }, rho: 1420, g: [0.5, 1, 2, 5, 10, 20, 50] }
+};
+let fitName = '';   // naam van het voorbeeld in het fit-tabblad; gaat mee met "Gebruik gekozen model"
+function dataPreset(k) {
+  const P = PRESET[k];
+  const b = window.event && window.event.target && window.event.target.closest && window.event.target.closest('.preset-btn');
+  fitName = b ? b.textContent.trim() : '';
+  let seed = 7 + k.length; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  $('col2').value = 'tau'; $('rhoFit').value = P.rho;
+  $('data').value = P.g.map(g => `${g}\t${(RH.tau(P.m, P.p, g) * (1 + 0.06 * (rnd() - 0.5))).toPrecision(4)}`).join('\n');
+  runFit();
+}
+function parseData() {
+  const G = [], T = [], col = $('col2').value;
+  $('data').value.split(/\r?\n/).forEach(l => {
+    l = l.trim(); if (!l) return;
+    let parts = /[\t;]/.test(l) ? l.split(/[\t;]+/).map(s => s.trim().replace(',', '.')) : l.split(/[\s,]+/);
+    const g = parseFloat(parts[0]); let y = parseFloat(parts[1]);
+    if (!isFinite(g) || !isFinite(y) || g <= 0 || y <= 0) return;
+    if (col === 'eta') y *= g; else if (col === 'mpa') y = y / 1000 * g;
+    G.push(g); T.push(y);
+  });
+  const idx = G.map((_, i) => i).sort((a, b) => G[a] - G[b]);
+  return { G: idx.map(i => G[i]), T: idx.map(i => T[i]) };
+}
+const pstr = (m, p) => ({ newton: () => `μ = ${sig(p.mu)} Pa·s`, pl: () => `K = ${sig(p.K)} Pa·sⁿ, n = ${p.n.toFixed(3)}`, bingham: () => `τ₀ = ${sig(p.t0)} Pa, μₚ = ${sig(p.mu)} Pa·s`,
+  hb: () => `τ₀ = ${sig(p.t0)} Pa, K = ${sig(p.K)} Pa·sⁿ, n = ${p.n.toFixed(3)}`, casson: () => `τ₀ = ${sig(p.t0)} Pa, μc = ${sig(p.mu)} Pa·s` })[m]();
+let fits = [], chosen = null, lastData = null;
+function runFit() {
+  const d = parseData(); lastData = d;
+  const m = [];
+  if (d.G.length < 3) { $('fitMsg').innerHTML = '<div class="status-error">Minstens 3 geldige meetpunten nodig (γ̇ &gt; 0, waarde &gt; 0).</div>'; $('fitBody').innerHTML = ''; return; }
+  fits = RH.fitAll(d.G, d.T);
+  // beste: laagste fout; neem het eenvoudigere model als het verschil klein is (< 1 procentpunt)
+  const npar = { newton: 1, pl: 2, bingham: 2, casson: 2, hb: 3 };
+  const sorted = fits.slice().sort((a, b) => a.rmsRel - b.rmsRel);
+  let best = sorted[0];
+  sorted.forEach(f => { if (npar[f.model] < npar[best.model] && f.rmsRel - sorted[0].rmsRel < 0.01) best = f; });
+  if (!chosen || !fits.find(f => f.model === chosen)) chosen = best.model;
+  else if (lastBestKey !== JSON.stringify(d)) chosen = best.model;
+  lastBestKey = JSON.stringify(d);
+  const span = d.G[d.G.length - 1] / d.G[0];
+  if (span < 20) m.push(`<div class="status-warn">Het meetbereik beslaat maar ${span.toFixed(0)}× in afschuifsnelheid. Modellen met drie parameters (Herschel–Bulkley) zijn dan slecht bepaald.</div>`);
+  const hb = fits.find(f => f.model === 'hb');
+  if (hb && hb.p.n > 1.02) m.push('<div class="status-info">n &gt; 1: afschuifverdikkend (dilatant) gedrag, bijvoorbeeld bij geconcentreerde zetmeelsuspensies.</div>');
+  if (hb && hb.p.t0 > 0 && hb.p.t0 > 0.8 * d.T[0]) m.push('<div class="status-warn">De vloeigrens ligt dicht bij de laagste gemeten spanning: meet bij lagere afschuifsnelheid om τ₀ goed te bepalen.</div>');
+  m.push(`<div class="status-ok">Beste beschrijving: <b>${RH.MODELS[best.model].name}</b> (${pstr(best.model, best.p)}).</div>`);
+  $('fitMsg').innerHTML = m.join('');
+  $('fitBody').innerHTML = fits.map(f => `<tr class="pick ${f === best ? 'best' : ''} ${f.model === chosen ? 'sel' : ''}" onclick="chosen='${f.model}';runFitDraw()"><td>${RH.MODELS[f.model].name}</td><td>${pstr(f.model, f.p)}</td><td class="num">${f.r2.toFixed(4)}</td><td class="num">${(100 * f.rmsRel).toFixed(1)}</td><td class="num">${sig(RH.tau(f.model, f.p, 50) / 50)}</td></tr>`).join('');
+  drawFit();
+}
+let lastBestKey = '';
+function runFitDraw() { document.querySelectorAll('#fitBody tr').forEach((tr, i) => tr.classList.toggle('sel', fits[i].model === chosen)); drawFit(); }
+function drawFit() {
+  if (!lastData || !fits.length || !$('tab-fit').classList.contains('active')) return;
+  const d = lastData, c = cc();
+  const g0 = d.G[0] / 2, g1 = d.G[d.G.length - 1] * 2, gs = []; for (let i = 0; i <= 60; i++) gs.push(g0 * Math.pow(g1 / g0, i / 60));
+  const lines = fits.map(f => ({ f, data: gs.map(g => ({ x: g, y: RH.tau(f.model, f.p, g) })) }));
+  const dsT = [{ label: 'Meting', data: d.G.map((g, i) => ({ x: g, y: d.T[i] })), backgroundColor: c.text, pointRadius: 4, showLine: false }]
+    .concat(lines.map(l => ({ label: RH.MODELS[l.f.model].name, data: l.data, borderColor: COL[l.f.model], borderWidth: l.f.model === chosen ? 3 : 1.2, borderDash: l.f.model === chosen ? [] : [4, 3], pointRadius: 0, showLine: true })));
+  const opt = (yt) => ({ responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text, boxWidth: 14 } } }, scales: { x: ax('Afschuifsnelheid γ̇ (1/s)', true), y: ax(yt, true) } });
+  mk('chFlow', { type: 'scatter', data: { datasets: dsT }, options: opt('Schuifspanning τ (Pa)') });
+  const dsV = dsT.map(s => ({ ...s, data: s.data.map(p => ({ x: p.x, y: p.y / p.x })) }));
+  mk('chVisc', { type: 'scatter', data: { datasets: dsV }, options: opt('Schijnbare viscositeit η (Pa·s)') });
+}
+function useModel() {
+  const f = fits.find(x => x.model === chosen); if (!f) return;
+  $('pModel').value = f.model;
+  $('rheoName').value = fitName || 'Eigen meetdata';
+  const p = f.p;
+  $('pT0').value = p.t0 !== undefined ? +p.t0.toPrecision(4) : 0;
+  $('pK').value = +(p.K ?? p.mu).toPrecision(4); $('pN').value = p.n !== undefined ? +p.n.toFixed(3) : 1;
+  $('pRho').value = $('rhoFit').value;
+  paramUI(); showTab('tab-pipe', document.querySelectorAll('.tab-btn')[1]);
+}
+
+// ---------------- leiding ----------------
+function paramUI() {
+  const m = $('pModel').value;
+  $('pT0').disabled = !(m === 'bingham' || m === 'hb' || m === 'casson');
+  $('pN').disabled = !(m === 'pl' || m === 'hb');
+  $('lK').textContent = m === 'newton' ? 'Viscositeit μ (Pa·s)' : m === 'bingham' ? 'Plastische visc. μₚ (Pa·s)' : m === 'casson' ? 'Casson-visc. μc (Pa·s)' : 'K (Pa·sⁿ)';
+}
+function readFluid() {
+  const m = $('pModel').value, K = num('pK'), t0 = $('pT0').disabled ? 0 : num('pT0'), n = $('pN').disabled ? 1 : num('pN');
+  if (K <= 0) throw new Error('K of viscositeit moet groter dan 0 zijn.');
+  if (t0 < 0) throw new Error('De vloeigrens kan niet negatief zijn.');
+  if (!(n > 0.05 && n < 2)) throw new Error('n tussen 0,05 en 2.');
+  const p = m === 'newton' ? { mu: K } : m === 'pl' ? { K, n } : m === 'bingham' ? { t0, mu: K } : m === 'hb' ? { t0, K, n } : { t0, mu: K };
+  return { m, p, rho: num('pRho') };
+}
+function readPipe() {
+  const o = { Q: num('pQ') / 3600, D: num('pD') / 1000, L: num('pL'), K: num('pKf'), dz: num('pDz'), eta: num('pEta') };
+  if (o.Q <= 0 || o.D <= 0 || o.L <= 0) throw new Error('Debiet, diameter en lengte moeten groter dan 0 zijn.');
+  if (!(o.eta > 0.05 && o.eta <= 1)) throw new Error('Pomprendement tussen 0,05 en 1.');
+  return o;
+}
+let lastPipe = null;
+function runPipe() {
+  let F, o, r;
+  try { F = readFluid(); o = readPipe(); r = RH.pipe({ model: F.m, p: F.p, rho: F.rho, ...o }); }
+  catch (e) { $('pipeMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('pipeKpi').innerHTML = ''; return; }
+  lastPipe = { F, o, r };
+  // Koppeling met het project: dit vloeimodel is beschikbaar als viscositeit in Warmtewisselaar en Drukval
+  if (window.Project) Project.publish('rheo', { label: 'Vloeimodel', rheo: { name: $('rheoName').value.trim() || RH.MODELS[F.m].name, model: F.m, p: F.p, rho: F.rho, T: (/(-?\d+(?:[.,]\d+)?)\s*°C/.exec($('rheoName').value) || [])[1] ? parseFloat(/(-?\d+(?:[.,]\d+)?)\s*°C/.exec($('rheoName').value)[1].replace(',', '.')) : null } });
+  const m = [];
+  if (!r.laminar) m.push(`<div class="status-info">Turbulent (Re<sub>MR</sub> ${fmt(r.Re, 0)} &gt; ${fmt(r.ReC, 0)}). Voor niet-Newtonse vloeistoffen is de turbulente correlatie minder zeker (±15 %).</div>`);
+  else if (r.Re > 0.8 * r.ReC) m.push('<div class="status-warn">Dicht bij de overgang laminair–turbulent: de werkelijke drukval kan tot ca. 30 % hoger liggen.</div>');
+  if (r.dPstart > 0) m.push(`<div class="status-${r.dPstart > 0.8 * r.dP ? 'warn' : 'info'}">Na stilstand is ${fmt(r.dPstart / 1e5, 2)} bar nodig om de vloeigrens te overwinnen${r.dPstart > r.dP ? ' — meer dan de bedrijfsdrukval: de pomp moet dit kunnen leveren (verdringerpomp)' : ''}.</div>`);
+  if (r.rPlug > 0.5 * o.D / 2) m.push(`<div class="status-warn">Propstroming over ${fmt(200 * r.rPlug / o.D, 0)} % van de straal: het product in de kern wordt niet afgeschoven. Let op bij warmtebehandeling (verblijftijdspreiding) en reiniging.</div>`);
+  if (r.v > 3) m.push('<div class="status-warn">Snelheid boven 3 m/s: hoge drukval en mogelijke beschadiging van de productstructuur.</div>');
+  if (r.dP / 1e5 > 10) m.push('<div class="status-warn">Drukval boven 10 bar: kies een grotere diameter (zie tabblad Leidingdiameter kiezen).</div>');
+  $('pipeMsg').innerHTML = m.join('');
+  $('pipeKpi').innerHTML = box('Drukval totaal', fmt(r.dP / 1e5, 2), 'bar', 'hot') + box('Pompvermogen', fmt(r.P / 1000, 2), 'kW', 'hot') + box('Snelheid', fmt(r.v, 2), 'm/s') +
+    box('Re<sub>MR</sub>', fmt(r.Re, 0), r.laminar ? 'laminair' : 'turbulent', r.laminar ? 'cold' : '') + box('Schijnbare visc. wand', sig(r.muApp), 'Pa·s') + box('Opstartdruk', fmt(r.dPstart / 1e5, 2), 'bar');
+  const rows = [['Gemiddelde snelheid v', fmt(r.v, 3), 'm/s'], ['8v/D (nominale afschuifsnelheid)', fmt(8 * r.v / o.D, 1), '1/s'], ['Werkelijke afschuifsnelheid aan de wand', fmt(r.gWall, 1), '1/s'],
+    ['Wandschuifspanning τ<sub>w</sub>', fmt(r.tw, 2), 'Pa'], ["n′ / K′ (lokaal power-law)", `${r.nP.toFixed(3)} / ${sig(r.KP)}`, '– / Pa·sⁿ'],
+    ['Re<sub>MR</sub> / kritisch', `${fmt(r.Re, 0)} / ${fmt(r.ReC, 0)}`, '–'], ...(isFinite(r.He) ? [['Hedström-getal', fmt(r.He, 0), '–']] : []),
+    ['Fanning-wrijvingsfactor f', r.f.toPrecision(4), '–'], ['Drukval leiding', fmt(r.dPpipe / 1e5, 3), 'bar'], ['Drukval fittingen', fmt(r.dPfit / 1e5, 3), 'bar'], ['Statische hoogte', fmt(r.dPz / 1e5, 3), 'bar'],
+    ['Straal propstroming', fmt(r.rPlug * 1000, 1), 'mm'], ['Hydraulisch vermogen / as', `${fmt(r.dP * o.Q / 1000, 2)} / ${fmt(r.P / 1000, 2)}`, 'kW']];
+  $('pipeBody').innerHTML = rows.map(x => `<tr><td>${x[0]}</td><td class="num">${x[1]}</td><td>${x[2]}</td></tr>`).join('');
+  drawPipe();
+}
+function drawPipe() {
+  if (!lastPipe || !$('tab-pipe').classList.contains('active')) return;
+  const { F, o, r } = lastPipe, c = cc();
+  const Qs = []; for (let i = 1; i <= 40; i++) Qs.push(o.Q * 2 * i / 40);
+  const cur = Qs.map(Q => { try { return { x: Q * 3600, y: RH.pipe({ model: F.m, p: F.p, rho: F.rho, ...o, Q }).dP / 1e5 }; } catch (e) { return null; } }).filter(Boolean);
+  const wat = Qs.map(Q => ({ x: Q * 3600, y: RH.pipe({ model: 'newton', p: { mu: 0.001 }, rho: 1000, ...o, Q }).dP / 1e5 }));
+  mk('chDP', { type: 'scatter', data: { datasets: [
+    { label: 'Dit product', data: cur, borderColor: '#e67e22', borderWidth: 2.5, showLine: true, pointRadius: 0 },
+    { label: 'Water', data: wat, borderColor: '#38bdf8', borderWidth: 1.5, borderDash: [5, 4], showLine: true, pointRadius: 0 },
+    { label: 'Werkpunt', data: [{ x: o.Q * 3600, y: r.dP / 1e5 }], backgroundColor: '#ef4444', pointRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text } } }, scales: { x: { min: 0, ...ax('Debiet (m³/h)') }, y: { min: 0, ...ax('Drukval (bar)') } } } });
+  const R = o.D / 2, prof = RH.profile(F.m, F.p, r.twL, R, 80);
+  const vmean = o.Q / (Math.PI * R * R);
+  const newt = prof.map(p => ({ x: p.r * 1000, y: 2 * (1 - (p.r / R) ** 2) }));
+  const data = prof.flatMap(p => [{ x: -p.r * 1000, y: p.u / vmean }]).reverse().concat(prof.map(p => ({ x: p.r * 1000, y: p.u / vmean })));
+  mk('chProf', { type: 'scatter', data: { datasets: [
+    { label: 'Dit product (laminair)', data, borderColor: '#e67e22', borderWidth: 2.5, showLine: true, pointRadius: 0 },
+    { label: 'Newtons (parabool)', data: newt.slice().reverse().map(p => ({ x: -p.x, y: p.y })).concat(newt), borderColor: '#94a3b8', borderDash: [5, 4], borderWidth: 1.5, showLine: true, pointRadius: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text } } }, scales: { x: ax('Positie vanaf as (mm)'), y: { min: 0, ...ax('u / v<sub>gem</sub>'.replace(/<[^>]+>/g, '')) } } } });
+}
+
+// ---------------- diameter ----------------
+const DN = [[25, 26], [32, 32], [40, 38], [50, 50], [65, 66], [80, 81], [100, 100], [125, 125], [150, 150]];
+function runDN() {
+  let F, o;
+  try { F = readFluid(); o = readPipe(); } catch (e) { $('dnBody').innerHTML = `<tr><td colspan="10">${e.message}</td></tr>`; return; }
+  const hrs = +$('dnHours').value || 0, price = +$('dnPrice').value || 0;
+  const rows = DN.map(([dn, di]) => { const r = RH.pipe({ model: F.m, p: F.p, rho: F.rho, ...o, D: di / 1000 }); return { dn, di, r, vol: Math.PI * (di / 2000) ** 2 * o.L * 1000, cost: r.P / 1000 * hrs * price / 1000 }; });
+  const ok = rows.filter(x => x.r.v >= 0.3 && x.r.v <= 2.5 && x.r.dP / 1e5 <= 6);
+  const pick = ok.length ? ok.reduce((a, b) => a.cost + 0.02 * a.vol < b.cost + 0.02 * b.vol ? a : b) : null;
+  $('dnBody').innerHTML = rows.map(x => `<tr class="${x === pick ? 'best' : ''}"><td>DN${x.dn}</td><td class="num">${x.di}</td><td class="num">${fmt(x.r.v, 2)}</td><td class="num">${fmt(x.r.Re, 0)}</td><td>${x.r.laminar ? 'laminair' : 'turbulent'}</td><td class="num">${fmt(x.r.dP / 1e5, 2)}</td><td class="num">${fmt(x.r.P / 1000, 2)}</td><td class="num">${fmt(x.cost, 0)}</td><td class="num">${fmt(x.vol, 0)}</td><td class="num">${fmt(x.r.dPstart / 1e5, 2)}</td></tr>`).join('');
+  const c = cc();
+  mk('chDN', { type: 'bar', data: { labels: rows.map(x => 'DN' + x.dn), datasets: [
+    { label: 'Drukval (bar)', data: rows.map(x => x.r.dP / 1e5), backgroundColor: '#e67e22' },
+    { label: 'Inhoud leiding (L)', data: rows.map(x => x.vol), backgroundColor: '#38bdf8', yAxisID: 'y2' }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: c.text } } },
+      scales: { x: { ticks: { color: c.text }, grid: { color: c.grid } }, y: ax('Drukval (bar)', true), y2: { position: 'right', min: 0, ...ax('Liter'), grid: { drawOnChartArea: false } } } } });
+}
+['dnHours', 'dnPrice'].forEach(id => $(id).addEventListener('input', runDN));
+
+// ---------------- start ----------------
+document.querySelectorAll('#tab-pipe input, #tab-pipe select').forEach(el => el.addEventListener('change', runPipe));
+$('data').addEventListener('input', e => { if (e.isTrusted) fitName = ''; });
+$('data').addEventListener('input', () => { clearTimeout(window._t); window._t = setTimeout(runFit, 400); });
+Object.entries({ pModel: 'hb', pT0: 10, pK: 8, pN: 0.33, pRho: 1040, pQ: 8, pD: 50, pL: 60, pKf: 8, pDz: 4, pEta: 0.5 }).forEach(([k, v]) => $(k).value = v);
+paramUI();
+dataPreset('yog');
+$('rheoName').value = 'Roeryoghurt 10 °C';
+new MutationObserver(() => { drawFit(); drawPipe(); if ($('tab-dn').classList.contains('active')) runDN(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body>
+</html>

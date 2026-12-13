@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Droogproces Calculator — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/psychro.js"></script>
+<script src="dp_conv.js"></script>
+<style>
+:root {
+  --accent: #e67e22;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; transition:background 0.3s,color 0.3s; }
+
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; }
+.hdr-right { display:flex; align-items:center; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-icon:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 1rem; border-radius:0.5rem; cursor:pointer; text-decoration:none; font-size:0.85rem; display:flex; align-items:center; gap:0.5rem; }
+.btn-back:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; white-space:nowrap; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); }
+.tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.container { max-width:1400px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+@media(max-width:1000px){ .grid-2,.grid-3{grid-template-columns:1fr;} }
+
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.5rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { color:var(--text-primary); font-size:0.9rem; margin:1rem 0 0.5rem; }
+
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:1rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; }
+.form-group input,.form-group select,.form-group textarea { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.5rem 0.75rem; border-radius:0.375rem; font-size:0.875rem; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--accent); }
+
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.75rem 1.5rem; border-radius:0.5rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.4rem 0.8rem; border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.btn-sm:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.375rem 0.75rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.preset-btn.active { background:var(--accent); color:white; border-color:var(--accent); }
+
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:1rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.4rem; font-weight:700; color:var(--text-primary); }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.25rem; }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); }
+
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); color:var(--text-primary); padding:0.625rem 0.75rem; text-align:left; font-weight:600; }
+td { padding:0.5rem 0.75rem; border-bottom:1px solid var(--border); color:var(--text-secondary); }
+tr:nth-child(even) { background:var(--table-row-alt); }
+tr.best-row { background:rgba(34,197,94,0.15); }
+
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.75rem 1rem; font-family:'Courier New',monospace; font-size:0.82rem; color:var(--text-secondary); margin:0.5rem 0 1rem; }
+
+.status-info { background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#38bdf8; font-size:0.8125rem; margin:0.5rem 0; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#fb923c; font-size:0.8125rem; margin:0.5rem 0; }
+.status-success { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#4ade80; font-size:0.8125rem; margin:0.5rem 0; }
+
+.check-row { display:flex; align-items:center; gap:0.5rem; margin:0.5rem 0; }
+.check-row input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; }
+.check-row label { font-size:0.82rem; color:var(--text-secondary); }
+
+.export-bar { display:flex; gap:0.5rem; justify-content:flex-end; margin-top:0.75rem; flex-wrap:wrap; }
+
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); margin-top:20px; }
+
+::-webkit-scrollbar { width:8px; }
+::-webkit-scrollbar-track { background:var(--bg-primary); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <h1>Droogproces Calculator <span class="suite">The Processing Suite</span></h1>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab1',this)">Droogcurve Modellering</button>
+  <button class="tab-btn" onclick="showTab('tab2',this)">Droogsnelheid Analyse</button>
+  <button class="tab-btn" onclick="showTab('tab3',this)">Effectieve Diffusiviteit</button>
+  <button class="tab-btn" onclick="showTab('tab4',this)">Droger Ontwerp</button>
+  <button class="tab-btn" onclick="showTab('tab7',this); cvRun()">Convectief Drogen</button>
+  <button class="tab-btn" onclick="showTab('tab5',this)">Monte Carlo Analyse</button>
+  <button class="tab-btn" onclick="showTab('tab6',this)">Scenario's & Export</button>
+</div>
+
+<div class="container">
+
+<!-- ===================== TAB 1: DROOGCURVE MODELLERING ===================== -->
+<div id="tab1" class="tab-content active">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#128202; Invoergegevens</h3>
+    <h4>Product Preset</h4>
+    <div class="presets" id="presetBar"></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Initieel vochtgehalte M₀ (kg/kg db)</label><input type="number" id="M0" value="4.0" step="0.1" min="0"></div>
+      <div class="form-group"><label>Evenwichts vochtgehalte Mₑ (kg/kg db)</label><input type="number" id="Me" value="0.05" step="0.01" min="0"></div>
+      <div class="form-group"><label>Droogtemperatuur (°C)</label><input type="number" id="Tdry" value="60" step="5"></div>
+      <div class="form-group"><label>Luchtsnelheid (m/s)</label><input type="number" id="Vair" value="1.5" step="0.1"></div>
+    </div>
+    <h4>Droogdata (tijd vs. MR)</h4>
+    <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.5rem;">Voer tijd (min) en MR in, één paar per regel, gescheiden door komma of tab. Of gebruik een preset.</p>
+    <textarea id="dryingData" rows="10" style="width:100%;font-family:monospace;font-size:0.8rem;background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border);border-radius:0.375rem;padding:0.5rem;resize:vertical;">0, 1.000
+10, 0.912
+20, 0.835
+30, 0.756
+40, 0.685
+50, 0.618
+60, 0.555
+80, 0.445
+100, 0.352
+120, 0.278
+150, 0.192
+180, 0.132
+210, 0.091
+240, 0.063
+300, 0.030
+360, 0.015</textarea>
+    <h4>Modellen Selecteren</h4>
+    <div id="modelChecks" style="display:grid;grid-template-columns:1fr 1fr;gap:0.25rem;"></div>
+    <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <button class="btn-primary" onclick="fitAllModels()">Bereken &amp; Vergelijk</button>
+      <button class="btn-sm" onclick="selectAllModels(true)">Selecteer Alles</button>
+      <button class="btn-sm" onclick="selectAllModels(false)">Deselecteer Alles</button>
+    </div>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128200; Resultaten — Model Vergelijking</h3>
+    <div id="fitResults"></div>
+    <div style="overflow-x:auto;"><table id="fitTable"><thead><tr><th>Rang</th><th>Model</th><th>R²</th><th>RMSE</th><th>χ²</th><th>Parameters</th></tr></thead><tbody></tbody></table></div>
+    <div class="export-bar">
+      <button class="btn-sm" onclick="exportFitCSV()">&#128190; Export CSV</button>
+    </div>
+  </div>
+  <div class="section">
+    <h3>&#128200; Droogcurve Grafiek</h3>
+    <canvas id="chartCurve" height="280"></canvas>
+  </div>
+  <div class="section">
+    <h3>&#128200; Residuen Grafiek</h3>
+    <canvas id="chartResiduals" height="200"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 2: DROOGSNELHEID ANALYSE ===================== -->
+<div id="tab2" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#128202; Droogsnelheid Berekening</h3>
+    <div class="formula-box">DR = &minus;dM/dt &asymp; (M<sub>t</sub> &minus; M<sub>t+&Delta;t</sub>) / &Delta;t</div>
+    <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">De droogsnelheid wordt berekend uit de data van Tab 1. Voer eerst data in en klik op "Bereken" in Tab 1, of klik hieronder.</p>
+    <div class="form-grid">
+      <div class="form-group"><label>Droogoppervlak A (m²)</label><input type="number" id="dryArea" value="0.01" step="0.001" min="0.001"></div>
+      <div class="form-group"><label>Droge massa product (kg)</label><input type="number" id="dryMass" value="0.1" step="0.01" min="0.001"></div>
+    </div>
+    <button class="btn-primary" onclick="calcDryingRate()" style="margin-top:1rem;">Bereken Droogsnelheid</button>
+  </div>
+  <div class="section">
+    <h3>Resultaten</h3>
+    <div class="results-grid" id="rateResults"></div>
+    <div id="rateStatus"></div>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>Droogsnelheid vs. Tijd</h3>
+    <canvas id="chartRateTime" height="250"></canvas>
+  </div>
+  <div class="section">
+    <h3>Droogsnelheid vs. Vochtgehalte</h3>
+    <canvas id="chartRateMC" height="250"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 3: EFFECTIEVE DIFFUSIVITEIT ===================== -->
+<div id="tab3" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#128300; Fick's 2e Wet — Effectieve Diffusiviteit</h3>
+    <div class="formula-box">MR = (8/&pi;²) &middot; exp(&minus;&pi;²&middot;D<sub>eff</sub>&middot;t / 4L²)<br>ln(MR) = ln(8/&pi;²) &minus; (&pi;²&middot;D<sub>eff</sub> / 4L²)&middot;t</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Halve dikte L (mm)</label><input type="number" id="halfThick" value="5" step="0.5" min="0.1"></div>
+      <div class="form-group"><label>Geometrie</label>
+        <select id="diffGeom">
+          <option value="slab">Oneindige plaat</option>
+          <option value="cylinder">Oneindige cilinder</option>
+          <option value="sphere">Bol</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="calcDiffusivity()" style="margin-top:1rem;">Bereken D<sub>eff</sub></button>
+  </div>
+  <div class="section">
+    <h3>&#127777;&#65039; Arrhenius — Activeringsenergie</h3>
+    <div class="formula-box">D<sub>eff</sub> = D₀ &middot; exp(&minus;E<sub>a</sub> / (R&middot;T))<br>ln(D<sub>eff</sub>) = ln(D₀) &minus; E<sub>a</sub>/(R&middot;T)</div>
+    <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:0.5rem;">Voer D<sub>eff</sub> waarden bij meerdere temperaturen in (één per regel: T(°C), D<sub>eff</sub>(m²/s)).</p>
+    <textarea id="arrheniusData" rows="5" style="width:100%;font-family:monospace;font-size:0.8rem;background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border);border-radius:0.375rem;padding:0.5rem;">50, 2.5e-10
+60, 4.8e-10
+70, 8.9e-10
+80, 1.6e-9</textarea>
+    <button class="btn-primary" onclick="calcArrhenius()" style="margin-top:0.75rem;">Bereken E<sub>a</sub></button>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>Resultaten — Diffusiviteit</h3>
+    <div class="results-grid" id="diffResults"></div>
+  </div>
+  <div class="section">
+    <h3>ln(MR) vs. Tijd</h3>
+    <canvas id="chartLnMR" height="250"></canvas>
+  </div>
+  <div class="section">
+    <h3>Arrhenius Plot — ln(D<sub>eff</sub>) vs. 1/T</h3>
+    <div class="results-grid" id="arrResults"></div>
+    <canvas id="chartArrhenius" height="250"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 4: DROGER ONTWERP ===================== -->
+<div id="tab4" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#9881;&#65039; Droger Ontwerp — Energie- &amp; Massabalans</h3>
+    <h4>Productgegevens</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Productmassa (kg nat)</label><input type="number" id="de_massWet" value="100" step="1" min="0.1"></div>
+      <div class="form-group"><label>Initieel vochtgehalte (%wb)</label><input type="number" id="de_MCi" value="80" step="1" min="0" max="99"></div>
+      <div class="form-group"><label>Gewenst eindvochtgehalte (%wb)</label><input type="number" id="de_MCf" value="10" step="1" min="0" max="99"></div>
+      <div class="form-group"><label>Cp product (kJ/kg·K)</label><input type="number" id="de_CpProd" value="3.5" step="0.1"></div>
+      <div class="form-group"><label>Product inlaattemperatuur (°C)</label><input type="number" id="de_Tprod" value="20" step="1"></div>
+    </div>
+    <h4>Luchtcondities</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Lucht inlaattemperatuur (°C)</label><input type="number" id="de_Tin" value="80" step="5"></div>
+      <div class="form-group"><label>Lucht uitlaattemperatuur (°C)</label><input type="number" id="de_Tout" value="45" step="5"></div>
+      <div class="form-group"><label>Omgevingstemperatuur (°C)</label><input type="number" id="de_Tamb" value="20" step="1"></div>
+      <div class="form-group"><label>Relatieve luchtvochtigheid (%)</label><input type="number" id="de_RH" value="50" step="5" min="0" max="100"></div>
+      <div class="form-group"><label>Warmteverliezen (%)</label><input type="number" id="de_losses" value="10" step="1" min="0" max="50"></div>
+    </div>
+    <button class="btn-primary" onclick="calcDryer()" style="margin-top:1rem;">Bereken Droger Ontwerp</button>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>Resultaten — Energie- &amp; Massabalans</h3>
+    <div class="results-grid" id="dryerResults"></div>
+    <div id="dryerStatus"></div>
+  </div>
+  <div class="section">
+    <h3>Energieverdeling (Sankey)</h3>
+    <canvas id="chartEnergy" height="280"></canvas>
+  </div>
+  <div class="section">
+    <h3>Psychrometrische Gegevens</h3>
+    <div id="psychTable"></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 7: CONVECTIEF DROGEN ===================== -->
+<div id="tab7" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#127788;&#65039; Convectief drogen: van luchtconditie naar droogtijd</h3>
+    <div class="presets">
+      <button class="preset-btn" onclick="cvPreset('apple')">Appelschijfjes (band)</button>
+      <button class="preset-btn" onclick="cvPreset('pasta')">Pasta (lange draad)</button>
+      <button class="preset-btn" onclick="cvPreset('veg')">Groenteblokjes 8 mm (horde)</button>
+      <button class="preset-btn" onclick="cvPreset('herbs')">Kruiden (lage T)</button>
+    </div>
+    <h4>Product</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Vorm</label><select id="cv_geom"><option value="slab2">Plaat, beide zijden open</option><option value="slab1">Plaat, één zijde open (horde)</option><option value="cyl">Cilinder (draad, staaf)</option></select></div>
+      <div class="form-group"><label>Dikte / diameter (m)</label><input type="number" id="cv_L" step="any"></div>
+      <div class="form-group"><label>Droge stof per volume (kg/m³)</label><input type="number" id="cv_rhoDs" step="any"></div>
+      <div class="form-group"><label>D<sub>eff</sub> bij luchttemp. (m²/s)</label><input type="number" id="cv_D" step="any"></div>
+      <div class="form-group"><label>Activeringsenergie E<sub>a</sub> (kJ/mol)</label><input type="number" id="cv_Ea" value="30" step="any"></div>
+      <div class="form-group"><label>Beginvocht (% nat)</label><input type="number" id="cv_w0" step="any"></div>
+      <div class="form-group"><label>Kritisch vocht (% nat)</label><input type="number" id="cv_wc" step="any"></div>
+      <div class="form-group"><label>Eindvocht (% nat)</label><input type="number" id="cv_wf" step="any"></div>
+      <div class="form-group"><label>Evenwichtsvocht (% nat)</label><input type="number" id="cv_weq" step="any"></div>
+    </div>
+    <h4>Lucht en droger</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Luchttemperatuur (°C)</label><input type="number" id="cv_Ta" step="any"></div>
+      <div class="form-group"><label>RV lucht (%)</label><input type="number" id="cv_RH" step="any"></div>
+      <div class="form-group"><label>Luchtsnelheid langs product (m/s)</label><input type="number" id="cv_u" step="any"></div>
+      <div class="form-group"><label>Lengte stuk in stroomrichting (m)</label><input type="number" id="cv_Lc" step="any"></div>
+      <div class="form-group"><label>Beladen oppervlak (m²)</label><input type="number" id="cv_area" step="any"></div>
+    </div>
+    <button class="btn-primary" onclick="cvRun()" style="margin-top:1rem;">Bereken droogtijd</button>
+    <div class="formula-box" style="margin-top:1rem;">
+      Constante snelheid: N<sub>c</sub> = h·(T<sub>a</sub> − T<sub>nb</sub>) / λ, &nbsp;t<sub>c</sub> = m<sub>ds</sub>/A · (X<sub>0</sub> − X<sub>c</sub>) / N<sub>c</sub><br>
+      h uit vlakke plaat: Nu = 0,664·Re<sup>½</sup>·Pr<sup>⅓</sup> (laminair) of (0,037·Re<sup>0,8</sup> − 871)·Pr<sup>⅓</sup><br>      Cilinder: Churchill–Bernstein met de diameter (lengte stuk niet gebruikt)<br>
+
+      Afnemend: (X − X<sub>e</sub>)/(X<sub>c</sub> − X<sub>e</sub>) = Σ 2/λ<sub>n</sub>²·e<sup>−λ<sub>n</sub>² D t / l²</sup> (plaat, Crank); cilinder met Besselnulpunten<br>
+      Producttemperatuur: h·(T<sub>a</sub> − T<sub>p</sub>) = N·λ (quasi-stationair)<br>
+      Gevoeligheid: D<sub>eff</sub>(T) = D<sub>eff</sub>·exp(−E<sub>a</sub>/R·(1/T − 1/T<sub>ref</sub>))
+    </div>
+    <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.75rem;">Aannamen: constante luchtcondities (geen afkoeling langs de droger), geen krimp, D<sub>eff</sub> constant tijdens het drogen.
+      D<sub>eff</sub> kan uit het tabblad <i>Effectieve Diffusiviteit</i> komen.</p>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>Resultaten</h3>
+    <div id="cv_msg"></div>
+    <div class="results-grid" id="cv_grid"></div>
+    <table><thead><tr><th>Grootheid</th><th>Waarde</th><th>Eenheid</th></tr></thead><tbody id="cv_body"></tbody></table>
+  </div>
+  <div class="section"><h3>Droogcurve en producttemperatuur</h3><div style="position:relative;height:320px;"><canvas id="cv_ch1"></canvas></div></div>
+  <div class="section"><h3>Droogsnelheid tegen vochtgehalte</h3><div style="position:relative;height:280px;"><canvas id="cv_ch2"></canvas></div></div>
+  <div class="section"><h3>Gevoeligheid: luchttemperatuur en -snelheid</h3><div style="position:relative;height:300px;"><canvas id="cv_ch3"></canvas></div></div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 5: MONTE CARLO ===================== -->
+<div id="tab5" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#127922; Monte Carlo Gevoeligheidsanalyse</h3>
+    <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">Varieer de invoerparameters binnen een onzekerheidsmarge en bekijk de spreiding van de droogtijd.</p>
+    <div class="form-grid">
+      <div class="form-group"><label>Model</label>
+        <select id="mc_model">
+          <option value="page">Page</option>
+          <option value="newton">Newton (Lewis)</option>
+          <option value="henderson">Henderson & Pabis</option>
+          <option value="logarithmic">Logaritmisch</option>
+          <option value="midilli">Midilli-Kucuk</option>
+          <option value="weibull">Weibull</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Doel MR</label><input type="number" id="mc_targetMR" value="0.05" step="0.01" min="0.001" max="0.99"></div>
+      <div class="form-group"><label>Onzekerheid k (±%)</label><input type="number" id="mc_uncK" value="15" step="1" min="1" max="50"></div>
+      <div class="form-group"><label>Onzekerheid n (±%)</label><input type="number" id="mc_uncN" value="10" step="1" min="1" max="50"></div>
+      <div class="form-group"><label>Aantal iteraties</label><input type="number" id="mc_iter" value="5000" step="1000" min="100" max="50000"></div>
+    </div>
+    <h4>Basisparameters (uit Tab 1 of handmatig)</h4>
+    <div class="form-grid">
+      <div class="form-group"><label id="mc_k_label">k / alpha (param 1)</label><input type="number" id="mc_k" value="0.012" step="any"></div>
+      <div class="form-group"><label id="mc_n_label">n / beta (param 2)</label><input type="number" id="mc_n" value="1.1" step="any"></div>
+      <div class="form-group"><label id="mc_a_label">a (coëfficiënt)</label><input type="number" id="mc_a" value="1.0" step="any"></div>
+      <div class="form-group"><label id="mc_c_label">c (coëfficiënt)</label><input type="number" id="mc_c" value="0.0" step="any"></div>
+    </div>
+    <button class="btn-primary" onclick="runMonteCarlo()" style="margin-top:1rem;">Start Monte Carlo (N = <span id="mcNlabel">5000</span>)</button>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>Resultaten — Droogtijdverdeling</h3>
+    <div class="results-grid" id="mcResults"></div>
+  </div>
+  <div class="section">
+    <h3>Histogram — Droogtijd tot MR doel</h3>
+    <canvas id="chartMC" height="280"></canvas>
+  </div>
+  <div class="section">
+    <h3>Droogcurve Bandbreedte</h3>
+    <canvas id="chartMCBand" height="250"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 6: SCENARIO'S & EXPORT ===================== -->
+<div id="tab6" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#128190; Scenario Beheer</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Scenario Titel</label><input type="text" id="scenTitle" placeholder="bijv. Appel 60°C"></div>
+    </div>
+    <div style="margin-top:0.75rem;display:flex;gap:0.5rem;">
+      <button class="btn-primary" onclick="saveScenario()">Opslaan</button>
+      <button class="btn-sm" onclick="clearScenarios()">Wis Alles</button>
+    </div>
+    <h4 style="margin-top:1.5rem;">Opgeslagen Scenario's</h4>
+    <div id="scenarioList" style="max-height:300px;overflow-y:auto;"></div>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128424; Print Rapport</h3>
+    <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">Genereer een overzichtelijk rapport van de huidige berekeningen.</p>
+    <button class="btn-primary" onclick="printRapport()">&#128424; Genereer Rapport</button>
+  </div>
+  <div class="section">
+    <h3>&#128196; Referenties & Modellen</h3>
+    <table>
+      <thead><tr><th>Model</th><th>Vergelijking</th><th>Parameters</th><th>Referentie</th></tr></thead>
+      <tbody>
+        <tr><td>Newton (Lewis)</td><td>MR = exp(−k·t)</td><td>k</td><td>Lewis (1921)</td></tr>
+        <tr><td>Page</td><td>MR = exp(−k·t<sup>n</sup>)</td><td>k, n</td><td>Page (1949)</td></tr>
+        <tr><td>Henderson & Pabis</td><td>MR = a·exp(−k·t)</td><td>a, k</td><td>Henderson & Pabis (1961)</td></tr>
+        <tr><td>Logaritmisch</td><td>MR = a·exp(−k·t) + c</td><td>a, k, c</td><td>Yagcioglu et al. (1999)</td></tr>
+        <tr><td>Two-Term</td><td>MR = a·exp(−k₁·t) + b·exp(−k₂·t)</td><td>a, b, k₁, k₂</td><td>Henderson (1974)</td></tr>
+        <tr><td>Two-Term Exponential</td><td>MR = a·exp(−k·t) + (1−a)·exp(−k·a·t)</td><td>a, k</td><td>Sharaf-Eldeen et al. (1980)</td></tr>
+        <tr><td>Wang & Singh</td><td>MR = 1 + a·t + b·t²</td><td>a, b</td><td>Wang & Singh (1978)</td></tr>
+        <tr><td>Midilli-Kucuk</td><td>MR = a·exp(−k·t<sup>n</sup>) + b·t</td><td>a, k, n, b</td><td>Midilli et al. (2002)</td></tr>
+        <tr><td>Verma et al.</td><td>MR = a·exp(−k·t) + (1−a)·exp(−g·t)</td><td>a, k, g</td><td>Verma et al. (1985)</td></tr>
+        <tr><td>Weibull</td><td>MR = exp(−(t/α)<sup>β</sup>)</td><td>α, β</td><td>Corzo et al. (2008)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+</div>
+
+</div><!-- end container -->
+
+<div class="footer">Droogproces Calculator v1.0 — The Processing Suite &copy; 2026 | Modellen: Newton, Page, Henderson & Pabis, Logaritmisch, Two-Term, Two-Term Exp., Wang & Singh, Midilli-Kucuk, Verma, Weibull</div>
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+let fittedModels = [];
+let parsedData = [];
+let charts = {};
+
+// ============================================================
+// TAB NAVIGATION
+// ============================================================
+function showTab(id, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (btn) btn.classList.add('active');
+}
+
+// ============================================================
+// DRYING MODELS DEFINITIONS
+// ============================================================
+const MODELS = {
+    newton: {
+        name: 'Newton (Lewis)',
+        params: ['k'],
+        defaults: [0.01],
+        fn: (t, p) => Math.exp(-p[0] * t),
+        bounds: [[1e-6], [1]]
+    },
+    page: {
+        name: 'Page',
+        params: ['k', 'n'],
+        defaults: [0.01, 1.1],
+        fn: (t, p) => Math.exp(-p[0] * Math.pow(t, p[1])),
+        bounds: [[1e-6, 0.1], [1, 5]]
+    },
+    henderson: {
+        name: 'Henderson & Pabis',
+        params: ['a', 'k'],
+        defaults: [1.0, 0.01],
+        fn: (t, p) => p[0] * Math.exp(-p[1] * t),
+        bounds: [[0.5, 1e-6], [1.5, 1]]
+    },
+    logarithmic: {
+        name: 'Logaritmisch',
+        params: ['a', 'k', 'c'],
+        defaults: [1.0, 0.01, 0.0],
+        fn: (t, p) => p[0] * Math.exp(-p[1] * t) + p[2],
+        bounds: [[0.1, 1e-6, -0.5], [2.0, 1, 0.5]]
+    },
+    twoterm: {
+        name: 'Two-Term',
+        params: ['a', 'k1', 'b', 'k2'],
+        defaults: [0.5, 0.02, 0.5, 0.005],
+        fn: (t, p) => p[0] * Math.exp(-p[1] * t) + p[2] * Math.exp(-p[3] * t),
+        bounds: [[0, 1e-6, 0, 1e-6], [2, 1, 2, 1]]
+    },
+    twotermexp: {
+        name: 'Two-Term Exponential',
+        params: ['a', 'k'],
+        defaults: [0.5, 0.01],
+        fn: (t, p) => p[0] * Math.exp(-p[1] * t) + (1 - p[0]) * Math.exp(-p[1] * p[0] * t),
+        bounds: [[0.01, 1e-6], [2, 1]]
+    },
+    wangsingh: {
+        name: 'Wang & Singh',
+        params: ['a', 'b'],
+        defaults: [-0.005, 5e-6],
+        fn: (t, p) => 1 + p[0] * t + p[1] * t * t,
+        bounds: [[-0.1, -1e-3], [0, 1e-3]]
+    },
+    midilli: {
+        name: 'Midilli-Kucuk',
+        params: ['a', 'k', 'n', 'b'],
+        defaults: [1.0, 0.01, 1.1, -1e-4],
+        fn: (t, p) => p[0] * Math.exp(-p[1] * Math.pow(t, p[2])) + p[3] * t,
+        bounds: [[0.5, 1e-7, 0.1, -0.01], [1.5, 1, 5, 0.01]]
+    },
+    verma: {
+        name: 'Verma et al.',
+        params: ['a', 'k', 'g'],
+        defaults: [0.7, 0.02, 0.005],
+        fn: (t, p) => p[0] * Math.exp(-p[1] * t) + (1 - p[0]) * Math.exp(-p[2] * t),
+        bounds: [[0, 1e-6, 1e-6], [2, 1, 1]]
+    },
+    weibull: {
+        name: 'Weibull',
+        params: ['alpha', 'beta'],
+        defaults: [100, 1.1],
+        fn: (t, p) => Math.exp(-Math.pow(t / p[0], p[1])),
+        bounds: [[1, 0.1], [10000, 5]]
+    }
+};
+
+// ============================================================
+// PRESETS
+// ============================================================
+const PRESETS = [
+    { name: 'Appel (60°C)', M0: 6.0, Me: 0.08, T: 60, data: '0,1.000\n15,0.880\n30,0.770\n45,0.672\n60,0.583\n90,0.435\n120,0.320\n150,0.233\n180,0.168\n210,0.121\n240,0.087\n300,0.045\n360,0.023' },
+    { name: 'Tomaat (70°C)', M0: 14.0, Me: 0.10, T: 70, data: '0,1.000\n20,0.905\n40,0.818\n60,0.738\n90,0.620\n120,0.518\n150,0.430\n180,0.355\n240,0.238\n300,0.157\n360,0.103\n420,0.067\n480,0.044\n540,0.029' },
+    { name: 'Wortel (55°C)', M0: 8.0, Me: 0.06, T: 55, data: '0,1.000\n20,0.915\n40,0.838\n60,0.768\n80,0.703\n100,0.643\n120,0.588\n150,0.510\n180,0.440\n210,0.379\n240,0.326\n300,0.240\n360,0.176\n420,0.128\n480,0.093\n540,0.068' },
+    { name: 'Mango (65°C)', M0: 5.5, Me: 0.07, T: 65, data: '0,1.000\n15,0.895\n30,0.800\n45,0.714\n60,0.637\n90,0.505\n120,0.398\n150,0.312\n180,0.244\n210,0.190\n240,0.148\n300,0.089\n360,0.053' },
+    { name: 'Banaan (50°C)', M0: 3.5, Me: 0.05, T: 50, data: '0,1.000\n30,0.895\n60,0.800\n90,0.714\n120,0.637\n150,0.568\n180,0.506\n210,0.450\n240,0.401\n300,0.317\n360,0.250\n420,0.197\n480,0.155\n540,0.122\n600,0.096' },
+    { name: 'Moringa (60°C)', M0: 4.0, Me: 0.05, T: 60, data: '0,1.000\n10,0.912\n20,0.835\n30,0.756\n40,0.685\n50,0.618\n60,0.555\n80,0.445\n100,0.352\n120,0.278\n150,0.192\n180,0.132\n210,0.091\n240,0.063\n300,0.030\n360,0.015' }
+];
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+function init() {
+    // Build preset buttons
+    const bar = document.getElementById('presetBar');
+    PRESETS.forEach((p, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'preset-btn';
+        btn.textContent = p.name;
+        btn.onclick = () => loadPreset(i);
+        bar.appendChild(btn);
+    });
+
+    // Build model checkboxes
+    const mc = document.getElementById('modelChecks');
+    Object.keys(MODELS).forEach(key => {
+        const div = document.createElement('div');
+        div.className = 'check-row';
+        div.innerHTML = `<input type="checkbox" id="chk_${key}" checked><label for="chk_${key}">${MODELS[key].name}</label>`;
+        mc.appendChild(div);
+    });
+
+    // MC label
+    document.getElementById('mc_iter').addEventListener('input', e => {
+        document.getElementById('mcNlabel').textContent = e.target.value;
+    });
+
+    loadScenarioList();
+}
+
+function loadPreset(idx) {
+    const p = PRESETS[idx];
+    document.getElementById('M0').value = p.M0;
+    document.getElementById('Me').value = p.Me;
+    document.getElementById('Tdry').value = p.T;
+    document.getElementById('dryingData').value = p.data;
+    document.querySelectorAll('.preset-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+}
+
+// ============================================================
+// PARSE DATA
+// ============================================================
+function parseData() {
+    const raw = document.getElementById('dryingData').value.trim();
+    const lines = raw.split('\n').filter(l => l.trim());
+    parsedData = [];
+    for (const line of lines) {
+        const parts = line.split(/[,\t;]+/).map(s => parseFloat(s.trim()));
+        if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            parsedData.push({ t: parts[0], mr: parts[1] });
+        }
+    }
+    return parsedData;
+}
+
+// ============================================================
+// LEVENBERG-MARQUARDT FITTING
+// ============================================================
+function fitModel(modelKey, data) {
+    const model = MODELS[modelKey];
+    const N = data.length;
+    const nP = model.params.length;
+    let params = [...model.defaults];
+    let lambda = 0.001;
+    const maxIter = 2000;
+    const tol = 1e-12;
+
+    function residuals(p) {
+        return data.map(d => d.mr - model.fn(d.t, p));
+    }
+
+    function sse(p) {
+        return residuals(p).reduce((s, r) => s + r * r, 0);
+    }
+
+    function jacobian(p) {
+        const J = [];
+        const h = 1e-7;
+        for (let i = 0; i < N; i++) {
+            const row = [];
+            for (let j = 0; j < nP; j++) {
+                const pp = [...p]; pp[j] += h;
+                const pm = [...p]; pm[j] -= h;
+                row.push((model.fn(data[i].t, pm) - model.fn(data[i].t, pp)) / (2 * h));
+            }
+            J.push(row);
+        }
+        return J;
+    }
+
+    let currentSSE = sse(params);
+
+    for (let iter = 0; iter < maxIter; iter++) {
+        const r = residuals(params);
+        const J = jacobian(params);
+
+        // JtJ and JtR
+        const JtJ = Array.from({ length: nP }, () => new Float64Array(nP));
+        const JtR = new Float64Array(nP);
+        for (let i = 0; i < N; i++) {
+            for (let j = 0; j < nP; j++) {
+                JtR[j] += J[i][j] * r[i];
+                for (let k = 0; k < nP; k++) {
+                    JtJ[j][k] += J[i][j] * J[i][k];
+                }
+            }
+        }
+
+        // Damped: (JtJ + lambda*diag(JtJ)) * dp = JtR
+        const A = JtJ.map((row, i) => {
+            const nr = [...row];
+            nr[i] += lambda * (JtJ[i][i] || 1);
+            return nr;
+        });
+
+        // Solve via Gauss elimination
+        const dp = solveLinear(A, [...JtR]);
+        if (!dp) break;
+
+        const newParams = params.map((p, i) => p + dp[i]);
+        const newSSE = sse(newParams);
+
+        if (newSSE < currentSSE) {
+            params = newParams;
+            currentSSE = newSSE;
+            lambda *= 0.5;
+            if (Math.abs(dp.reduce((s, d) => s + d * d, 0)) < tol) break;
+        } else {
+            lambda *= 5;
+            if (lambda > 1e10) break;
+        }
+    }
+
+    // Statistics
+    const r = residuals(params);
+    const ssRes = r.reduce((s, v) => s + v * v, 0);
+    const meanMR = data.reduce((s, d) => s + d.mr, 0) / N;
+    const ssTot = data.reduce((s, d) => s + (d.mr - meanMR) ** 2, 0);
+    const R2 = 1 - ssRes / ssTot;
+    const RMSE = Math.sqrt(ssRes / N);
+    const chi2 = ssRes / (N - nP);
+
+    return { key: modelKey, name: model.name, params: model.params.map((name, i) => ({ name, value: params[i] })), R2, RMSE, chi2, paramValues: params };
+}
+
+function solveLinear(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let col = 0; col < n; col++) {
+        let maxRow = col;
+        for (let row = col + 1; row < n; row++) {
+            if (Math.abs(M[row][col]) > Math.abs(M[maxRow][col])) maxRow = row;
+        }
+        [M[col], M[maxRow]] = [M[maxRow], M[col]];
+        if (Math.abs(M[col][col]) < 1e-15) return null;
+        for (let row = col + 1; row < n; row++) {
+            const f = M[row][col] / M[col][col];
+            for (let j = col; j <= n; j++) M[row][j] -= f * M[col][j];
+        }
+    }
+    const x = new Array(n);
+    for (let i = n - 1; i >= 0; i--) {
+        x[i] = M[i][n];
+        for (let j = i + 1; j < n; j++) x[i] -= M[i][j] * x[j];
+        x[i] /= M[i][i];
+    }
+    return x;
+}
+
+// ============================================================
+// FIT ALL MODELS
+// ============================================================
+function fitAllModels() {
+    const data = parseData();
+    if (data.length < 3) { alert('Minimaal 3 datapunten nodig.'); return; }
+
+    fittedModels = [];
+    const selectedModels = Object.keys(MODELS).filter(k => document.getElementById('chk_' + k)?.checked);
+    if (selectedModels.length === 0) { alert('Selecteer minimaal 1 model.'); return; }
+
+    for (const key of selectedModels) {
+        try {
+            const result = fitModel(key, data);
+            if (isFinite(result.R2) && isFinite(result.RMSE)) {
+                fittedModels.push(result);
+            }
+        } catch (e) { console.warn('Fit failed for', key, e); }
+    }
+
+    fittedModels.sort((a, b) => b.R2 - a.R2);
+    renderFitTable();
+    renderCurveChart(data);
+    renderResidualsChart(data);
+
+    // Auto-fill MC params from best model
+    if (fittedModels.length > 0) {
+        const best = fittedModels[0];
+        const pMap = {};
+        best.params.forEach(p => pMap[p.name] = p.value);
+        // Map model-specific param names to the 4 MC input fields (k, n, a, c)
+        // For models with alpha/beta (Weibull), k1/k2 (Two-Term), etc.
+        const kVal = pMap.k ?? pMap.alpha ?? pMap.k1 ?? pMap.a ?? 0.012;
+        const nVal = pMap.n ?? pMap.beta ?? pMap.k2 ?? 1.1;
+        const aVal = pMap.a ?? pMap.k1 ?? 1.0;
+        const cVal = pMap.c ?? pMap.b ?? pMap.g ?? 0.0;
+        document.getElementById('mc_k').value = kVal.toFixed(6);
+        document.getElementById('mc_n').value = nVal.toFixed(4);
+        document.getElementById('mc_a').value = aVal.toFixed(4);
+        document.getElementById('mc_c').value = cVal.toFixed(4);
+        // Set MC model selector
+        const mcSel = document.getElementById('mc_model');
+        for (let i = 0; i < mcSel.options.length; i++) {
+            if (mcSel.options[i].value === best.key) { mcSel.selectedIndex = i; break; }
+        }
+    }
+}
+
+function selectAllModels(state) {
+    Object.keys(MODELS).forEach(k => {
+        const cb = document.getElementById('chk_' + k);
+        if (cb) cb.checked = state;
+    });
+}
+
+// ============================================================
+// RENDER FIT TABLE
+// ============================================================
+function renderFitTable() {
+    const tbody = document.querySelector('#fitTable tbody');
+    tbody.innerHTML = '';
+    fittedModels.forEach((m, i) => {
+        const tr = document.createElement('tr');
+        if (i === 0) tr.className = 'best-row';
+        const paramStr = m.params.map(p => `${p.name}=${p.value.toExponential(4)}`).join(', ');
+        tr.innerHTML = `<td>${i + 1}${i === 0 ? ' &#9733;' : ''}</td><td>${m.name}</td><td>${m.R2.toFixed(6)}</td><td>${m.RMSE.toFixed(6)}</td><td>${m.chi2.toExponential(3)}</td><td style="font-size:0.72rem;font-family:monospace;">${paramStr}</td>`;
+        tbody.appendChild(tr);
+    });
+
+    if (fittedModels.length > 0) {
+        document.getElementById('fitResults').innerHTML = `<div class="status-success">Beste model: <strong>${fittedModels[0].name}</strong> (R² = ${fittedModels[0].R2.toFixed(6)}, RMSE = ${fittedModels[0].RMSE.toFixed(6)})</div>`;
+    }
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+const CHART_COLORS = ['#e67e22','#3498db','#2ecc71','#e74c3c','#9b59b6','#1abc9c','#f39c12','#e91e63','#00bcd4','#8bc34a'];
+
+function getChartOpts(title, xLabel, yLabel) {
+    const cs = getComputedStyle(document.documentElement);
+    return {
+        responsive: true,
+        plugins: {
+            title: { display: true, text: title, color: cs.getPropertyValue('--chart-text').trim(), font: { size: 13 } },
+            legend: { labels: { color: cs.getPropertyValue('--chart-text').trim(), font: { size: 11 } } }
+        },
+        scales: {
+            x: { title: { display: true, text: xLabel, color: cs.getPropertyValue('--chart-text').trim() }, grid: { color: cs.getPropertyValue('--chart-grid').trim() }, ticks: { color: cs.getPropertyValue('--chart-text').trim() } },
+            y: { title: { display: true, text: yLabel, color: cs.getPropertyValue('--chart-text').trim() }, grid: { color: cs.getPropertyValue('--chart-grid').trim() }, ticks: { color: cs.getPropertyValue('--chart-text').trim() } }
+        }
+    };
+}
+
+function renderCurveChart(data) {
+    if (charts.curve) charts.curve.destroy();
+    const ctx = document.getElementById('chartCurve').getContext('2d');
+    const datasets = [{
+        label: 'Experimenteel',
+        data: data.map(d => ({ x: d.t, y: d.mr })),
+        borderColor: '#ffffff',
+        backgroundColor: '#ffffff',
+        pointRadius: 4,
+        pointStyle: 'circle',
+        showLine: false,
+        order: 0
+    }];
+
+    const tMax = Math.max(...data.map(d => d.t));
+    const tArr = Array.from({ length: 200 }, (_, i) => i * tMax / 199);
+
+    fittedModels.forEach((m, i) => {
+        const model = MODELS[m.key];
+        datasets.push({
+            label: `${m.name} (R²=${m.R2.toFixed(4)})`,
+            data: tArr.map(t => ({ x: t, y: model.fn(t, m.paramValues) })),
+            borderColor: CHART_COLORS[i % CHART_COLORS.length],
+            borderWidth: 2,
+            pointRadius: 0,
+            showLine: true,
+            fill: false,
+            order: i + 1
+        });
+    });
+
+    charts.curve = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets },
+        options: { ...getChartOpts('Droogcurve — MR vs. Tijd', 'Tijd (min)', 'Moisture Ratio (MR)'),
+            scales: {
+                ...getChartOpts('', '', '').scales,
+                y: { ...getChartOpts('', '', '').scales.y, min: 0, max: 1.05 }
+            }
+        }
+    });
+}
+
+function renderResidualsChart(data) {
+    if (charts.residuals) charts.residuals.destroy();
+    if (fittedModels.length === 0) return;
+    const ctx = document.getElementById('chartResiduals').getContext('2d');
+    const best = fittedModels[0];
+    const model = MODELS[best.key];
+    const residuals = data.map(d => ({ x: d.t, y: d.mr - model.fn(d.t, best.paramValues) }));
+
+    charts.residuals = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: `Residuen — ${best.name}`,
+                data: residuals,
+                borderColor: '#e74c3c',
+                backgroundColor: 'rgba(231,76,60,0.5)',
+                pointRadius: 5
+            }, {
+                label: 'Nul-lijn',
+                data: [{ x: 0, y: 0 }, { x: Math.max(...data.map(d => d.t)), y: 0 }],
+                borderColor: 'rgba(255,255,255,0.3)',
+                borderDash: [5, 5],
+                borderWidth: 1,
+                pointRadius: 0,
+                showLine: true
+            }]
+        },
+        options: getChartOpts('Residuen — Beste Model', 'Tijd (min)', 'Residu (MR_exp − MR_pred)')
+    });
+}
+
+// ============================================================
+// TAB 2: DRYING RATE
+// ============================================================
+function calcDryingRate() {
+    if (parsedData.length < 3) {
+        parseData();
+        if (parsedData.length < 3) { alert('Voer eerst droogdata in (Tab 1).'); return; }
+    }
+    const M0 = parseFloat(document.getElementById('M0').value);
+    const Me = parseFloat(document.getElementById('Me').value);
+    const A = parseFloat(document.getElementById('dryArea').value);
+    const ms = parseFloat(document.getElementById('dryMass').value);
+
+    // Convert MR back to moisture content
+    const mcData = parsedData.map(d => ({ t: d.t, M: d.mr * (M0 - Me) + Me }));
+
+    // Calculate drying rate
+    const rateData = [];
+    for (let i = 0; i < mcData.length - 1; i++) {
+        const dt = mcData[i + 1].t - mcData[i].t;
+        if (dt <= 0) continue;
+        const dM = mcData[i].M - mcData[i + 1].M;
+        const rate = (ms * dM) / (A * dt); // kg/(m²·min)
+        const avgM = (mcData[i].M + mcData[i + 1].M) / 2;
+        const avgT = (mcData[i].t + mcData[i + 1].t) / 2;
+        rateData.push({ t: avgT, M: avgM, rate });
+    }
+
+    // Find max rate and critical MC
+    const maxRate = Math.max(...rateData.map(d => d.rate));
+    const maxRateIdx = rateData.findIndex(d => d.rate === maxRate);
+    const criticalMC = rateData.length > 0 ? rateData[Math.min(maxRateIdx + 1, rateData.length - 1)].M : 0;
+
+    // Results
+    document.getElementById('rateResults').innerHTML = `
+        <div class="result-box"><div class="value">${maxRate.toFixed(4)}</div><div class="label">Max droogsnelheid</div><div class="unit">kg/(m²·min)</div></div>
+        <div class="result-box"><div class="value">${criticalMC.toFixed(3)}</div><div class="label">Kritisch vochtgehalte</div><div class="unit">kg/kg db</div></div>
+        <div class="result-box"><div class="value">${rateData.length}</div><div class="label">Datapunten</div><div class="unit">intervallen</div></div>
+    `;
+
+    // Chart: Rate vs Time
+    if (charts.rateTime) charts.rateTime.destroy();
+    charts.rateTime = new Chart(document.getElementById('chartRateTime').getContext('2d'), {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Droogsnelheid',
+                data: rateData.map(d => ({ x: d.t, y: d.rate })),
+                borderColor: '#e67e22',
+                backgroundColor: 'rgba(230,126,34,0.5)',
+                showLine: true,
+                pointRadius: 4,
+                tension: 0.3
+            }]
+        },
+        options: getChartOpts('Droogsnelheid vs. Tijd', 'Tijd (min)', 'Droogsnelheid (kg/m²·min)')
+    });
+
+    // Chart: Rate vs MC
+    if (charts.rateMC) charts.rateMC.destroy();
+    charts.rateMC = new Chart(document.getElementById('chartRateMC').getContext('2d'), {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Droogsnelheid',
+                data: rateData.map(d => ({ x: d.M, y: d.rate })),
+                borderColor: '#3498db',
+                backgroundColor: 'rgba(52,152,219,0.5)',
+                showLine: true,
+                pointRadius: 4,
+                tension: 0.3
+            }]
+        },
+        options: getChartOpts('Droogsnelheid vs. Vochtgehalte', 'Vochtgehalte M (kg/kg db)', 'Droogsnelheid (kg/m²·min)')
+    });
+
+    document.getElementById('rateStatus').innerHTML = '<div class="status-info">De droogsnelheid-vochtgehalte grafiek toont het dalende-snelheidsgebied. Het kritisch vochtgehalte markeert de overgang van constant naar dalend drogen.</div>';
+}
+
+// ============================================================
+// TAB 3: EFFECTIVE DIFFUSIVITY
+// ============================================================
+function calcDiffusivity() {
+    if (parsedData.length < 3) {
+        parseData();
+        if (parsedData.length < 3) { alert('Voer eerst droogdata in (Tab 1).'); return; }
+    }
+    const L = parseFloat(document.getElementById('halfThick').value) / 1000; // mm to m
+    const geom = document.getElementById('diffGeom').value;
+
+    // Geometry factor
+    let gFactor;
+    if (geom === 'slab') gFactor = Math.PI * Math.PI / (4 * L * L);
+    else if (geom === 'cylinder') gFactor = 5.783 / (L * L); // first root of J0
+    else gFactor = Math.PI * Math.PI / (L * L); // sphere
+
+    // Filter data where MR > 0 and < 1
+    const validData = parsedData.filter(d => d.mr > 0.001 && d.mr < 1);
+    const lnMR = validData.map(d => ({ t: d.t * 60, lnMR: Math.log(d.mr) })); // convert min to sec
+
+    // Linear regression: ln(MR) = intercept + slope * t
+    const n = lnMR.length;
+    const sumT = lnMR.reduce((s, d) => s + d.t, 0);
+    const sumY = lnMR.reduce((s, d) => s + d.lnMR, 0);
+    const sumTY = lnMR.reduce((s, d) => s + d.t * d.lnMR, 0);
+    const sumT2 = lnMR.reduce((s, d) => s + d.t * d.t, 0);
+
+    const slope = (n * sumTY - sumT * sumY) / (n * sumT2 - sumT * sumT);
+    const intercept = (sumY - slope * sumT) / n;
+
+    // D_eff from slope
+    const Deff = -slope / gFactor;
+    const theorIntercept = Math.log(8 / (Math.PI * Math.PI)); // -0.2100 for slab
+
+    // R² of linear fit
+    const meanY = sumY / n;
+    const ssTot = lnMR.reduce((s, d) => s + (d.lnMR - meanY) ** 2, 0);
+    const ssRes = lnMR.reduce((s, d) => s + (d.lnMR - (intercept + slope * d.t)) ** 2, 0);
+    const R2 = 1 - ssRes / ssTot;
+
+    document.getElementById('diffResults').innerHTML = `
+        <div class="result-box"><div class="value">${Deff.toExponential(3)}</div><div class="label">D<sub>eff</sub></div><div class="unit">m²/s</div></div>
+        <div class="result-box"><div class="value">${slope.toExponential(3)}</div><div class="label">Helling (K)</div><div class="unit">1/s</div></div>
+        <div class="result-box"><div class="value">${R2.toFixed(5)}</div><div class="label">R² (lineaire fit)</div><div class="unit">—</div></div>
+        <div class="result-box"><div class="value">${(L * 1000).toFixed(1)}</div><div class="label">Halve dikte</div><div class="unit">mm</div></div>
+    `;
+
+    // Chart: ln(MR) vs time
+    if (charts.lnMR) charts.lnMR.destroy();
+    const tMax = Math.max(...lnMR.map(d => d.t));
+    charts.lnMR = new Chart(document.getElementById('chartLnMR').getContext('2d'), {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'ln(MR) data',
+                data: lnMR.map(d => ({ x: d.t / 60, y: d.lnMR })),
+                borderColor: '#3498db',
+                backgroundColor: 'rgba(52,152,219,0.5)',
+                pointRadius: 5,
+                showLine: false
+            }, {
+                label: `Lineaire fit (R²=${R2.toFixed(4)})`,
+                data: [{ x: 0, y: intercept }, { x: tMax / 60, y: intercept + slope * tMax }],
+                borderColor: '#e67e22',
+                borderWidth: 2,
+                pointRadius: 0,
+                showLine: true
+            }]
+        },
+        options: getChartOpts('ln(MR) vs. Tijd — Slope Methode', 'Tijd (min)', 'ln(MR)')
+    });
+}
+
+function calcArrhenius() {
+    const raw = document.getElementById('arrheniusData').value.trim();
+    const lines = raw.split('\n').filter(l => l.trim());
+    const data = [];
+    for (const line of lines) {
+        const parts = line.split(/[,\t;]+/).map(s => parseFloat(s.trim()));
+        if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            data.push({ T: parts[0] + 273.15, Deff: parts[1] });
+        }
+    }
+    if (data.length < 2) { alert('Minimaal 2 datapunten nodig.'); return; }
+
+    // Linear regression: ln(Deff) = ln(D0) - Ea/(R*T)
+    // y = ln(Deff), x = 1/T
+    const R = 8.31451;
+    const pts = data.map(d => ({ x: 1 / d.T, y: Math.log(d.Deff) }));
+    const n = pts.length;
+    const sumX = pts.reduce((s, d) => s + d.x, 0);
+    const sumY = pts.reduce((s, d) => s + d.y, 0);
+    const sumXY = pts.reduce((s, d) => s + d.x * d.y, 0);
+    const sumX2 = pts.reduce((s, d) => s + d.x * d.x, 0);
+
+    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+    const intercept = (sumY - slope * sumX) / n;
+
+    const Ea = -slope * R / 1000; // kJ/mol
+    const D0 = Math.exp(intercept);
+
+    // R²
+    const meanY = sumY / n;
+    const ssTot = pts.reduce((s, d) => s + (d.y - meanY) ** 2, 0);
+    const ssRes = pts.reduce((s, d) => s + (d.y - (intercept + slope * d.x)) ** 2, 0);
+    const R2 = 1 - ssRes / ssTot;
+
+    document.getElementById('arrResults').innerHTML = `
+        <div class="result-box"><div class="value">${Ea.toFixed(2)}</div><div class="label">Activeringsenergie E<sub>a</sub></div><div class="unit">kJ/mol</div></div>
+        <div class="result-box"><div class="value">${D0.toExponential(3)}</div><div class="label">Pre-exponentiële factor D₀</div><div class="unit">m²/s</div></div>
+        <div class="result-box"><div class="value">${R2.toFixed(5)}</div><div class="label">R²</div><div class="unit">—</div></div>
+    `;
+
+    // Chart
+    if (charts.arrhenius) charts.arrhenius.destroy();
+    const xMin = Math.min(...pts.map(d => d.x));
+    const xMax = Math.max(...pts.map(d => d.x));
+    charts.arrhenius = new Chart(document.getElementById('chartArrhenius').getContext('2d'), {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'ln(D_eff) data',
+                data: pts.map(d => ({ x: d.x * 1000, y: d.y })),
+                borderColor: '#e74c3c',
+                backgroundColor: 'rgba(231,76,60,0.5)',
+                pointRadius: 6,
+                showLine: false
+            }, {
+                label: `Lineaire fit (E_a=${Ea.toFixed(1)} kJ/mol)`,
+                data: [{ x: xMin * 1000, y: intercept + slope * xMin }, { x: xMax * 1000, y: intercept + slope * xMax }],
+                borderColor: '#e67e22',
+                borderWidth: 2,
+                pointRadius: 0,
+                showLine: true
+            }]
+        },
+        options: getChartOpts('Arrhenius Plot', '1000/T (1/K)', 'ln(D_eff)')
+    });
+}
+
+// ============================================================
+// TAB 4: DRYER DESIGN
+// ============================================================
+function calcDryer() {
+    const mWet = parseFloat(document.getElementById('de_massWet').value);
+    const MCi = parseFloat(document.getElementById('de_MCi').value) / 100;
+    const MCf = parseFloat(document.getElementById('de_MCf').value) / 100;
+    const CpProd = parseFloat(document.getElementById('de_CpProd').value);
+    const Tprod = parseFloat(document.getElementById('de_Tprod').value);
+    const Tin = parseFloat(document.getElementById('de_Tin').value);
+    const Tout = parseFloat(document.getElementById('de_Tout').value);
+    const Tamb = parseFloat(document.getElementById('de_Tamb').value);
+    const RH = parseFloat(document.getElementById('de_RH').value) / 100;
+    const losses = parseFloat(document.getElementById('de_losses').value) / 100;
+
+    // Mass balance
+    const mDry = mWet * (1 - MCi);
+    const mWaterI = mWet * MCi;
+    const mProdF = mDry / (1 - MCf);
+    const mWaterF = mProdF * MCf;
+    const mEvap = mWaterI - mWaterF;
+
+    // Energiebalans met vochtige lucht (h = 1,006·T + W·(2501 + 1,86·T) kJ/kg droge lucht), convectiedroger:
+    //   droger:    ṁa·c_pm·(T_in − T_uit)·(1 − verlies) = m_evap·(2501 + 1,86·T_uit − 4,19·T_prod) + Q_product
+    //   verwarmer: Q_verwarmer = ṁa·c_pm·(T_in − T_omg)  (verse buitenlucht wordt opgewarmd; de warme afvoerlucht gaat verloren)
+    if (!(Tin > Tout) || !(Tin > Tamb)) { document.getElementById('dryerResults').innerHTML = '<div class="status-error">De luchtinlaattemperatuur moet hoger zijn dan de uitlaat- en de omgevingstemperatuur.</div>'; return; }
+    const Psat_amb = 610.78 * Math.exp(17.27 * Tamb / (Tamb + 237.3));
+    const Pw_amb = RH * Psat_amb;
+    const H_in = 0.622 * Pw_amb / (101325 - Pw_amb);
+    const cpm = 1.006 + 1.86 * H_in;                       // kJ/(kg droge lucht·K)
+    const hfg = 2501 + 1.86 * Tout - 4.19 * Tprod;          // kJ/kg: water (vloeibaar, T_prod) → damp in de afvoerlucht (T_uit)
+    const Qevap = mEvap * hfg;
+    const Qheat = Math.max(0, mProdF * CpProd * (Tout - Tprod));   // eindproduct verwarmd tot ≈ T_uit (het verdampte water zit in hfg)
+    const Qnet = Qevap + Qheat;
+    const Qdryer = Qnet / (1 - losses);                     // warmte die de lucht in de droger afgeeft
+    const Qloss = Qdryer - Qnet;
+    const mAir = Qdryer / (cpm * (Tin - Tout));             // kg droge lucht
+    const Qtotal = mAir * cpm * (Tin - Tamb);               // verwarmer
+    const Qexhaust = Qtotal - Qdryer;                        // voelbare warmte in de afvoerlucht boven T_omg
+    const H_out = H_in + mEvap / mAir;
+    const Psat_out = 610.78 * Math.exp(17.27 * Tout / (Tout + 237.3));
+    const Hsat_out = 0.622 * Psat_out / (101325 - Psat_out);
+    const RH_out = Math.min(1, (H_out * 101325 / (0.622 + H_out)) / Psat_out);
+    const rhoAir = 101325 / (287.05 * (Tamb + 273.15)) * (1 + H_in) / (1 + 1.608 * H_in);
+    const Vair = mAir * (1 + H_in) / rhoAir;
+    const CpAir = cpm;
+
+    // Specifiek energieverbruik en rendement (t.o.v. de verwarmer)
+    const SEC = Qtotal / mEvap; // kJ/kg water
+    const eta = (Qevap / Qtotal) * 100;
+
+    document.getElementById('dryerResults').innerHTML = `
+        <div class="result-box"><div class="value">${mEvap.toFixed(2)}</div><div class="label">Water te verdampen</div><div class="unit">kg</div></div>
+        <div class="result-box"><div class="value">${mDry.toFixed(2)}</div><div class="label">Droge massa</div><div class="unit">kg</div></div>
+        <div class="result-box"><div class="value">${mProdF.toFixed(2)}</div><div class="label">Eindmassa product</div><div class="unit">kg</div></div>
+        <div class="result-box"><div class="value">${Qtotal.toFixed(1)}</div><div class="label">Energieverbruik verwarmer</div><div class="unit">kJ</div></div>
+        <div class="result-box"><div class="value">${Qevap.toFixed(1)}</div><div class="label">Verdampingsenergie</div><div class="unit">kJ</div></div>
+        <div class="result-box"><div class="value">${mAir.toFixed(1)}</div><div class="label">Benodigde luchtmassa</div><div class="unit">kg</div></div>
+        <div class="result-box"><div class="value">${Vair.toFixed(1)}</div><div class="label">Luchtvolume</div><div class="unit">m³</div></div>
+        <div class="result-box"><div class="value">${SEC.toFixed(0)}</div><div class="label">Specifiek energieverbruik</div><div class="unit">kJ/kg water</div></div>
+        <div class="result-box"><div class="value">${eta.toFixed(1)}</div><div class="label">Thermisch rendement</div><div class="unit">%</div></div>
+        <div class="result-box"><div class="value">${hfg.toFixed(1)}</div><div class="label">Latente warmte (h<sub>fg</sub>)</div><div class="unit">kJ/kg</div></div>
+    `;
+
+    // Energy chart (horizontal bar)
+    if (charts.energy) charts.energy.destroy();
+    charts.energy = new Chart(document.getElementById('chartEnergy').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['Verdamping', 'Productverwarming', 'Warmteverliezen droger', 'Warmte in afvoerlucht'],
+            datasets: [{
+                label: 'Energie (kJ)',
+                data: [Qevap, Qheat, Qloss, Qexhaust],
+                backgroundColor: ['#3498db', '#e67e22', '#e74c3c', '#95a5a6'],
+                borderRadius: 4
+            }]
+        },
+        options: {
+            ...getChartOpts('Energieverdeling Droger', '', 'Energie (kJ)'),
+            indexAxis: 'y',
+            plugins: { ...getChartOpts('', '', '').plugins, legend: { display: false } }
+        }
+    });
+
+    // Psychrometric table
+    document.getElementById('psychTable').innerHTML = `
+        <table>
+            <tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr>
+            <tr><td>Verzadigingsdruk (omgeving)</td><td>${(Psat_amb / 1000).toFixed(3)}</td><td>kPa</td></tr>
+            <tr><td>Waterdampdruk (omgeving)</td><td>${(Pw_amb / 1000).toFixed(3)}</td><td>kPa</td></tr>
+            <tr><td>Vochtigheidsverhouding inlaat (H_in)</td><td>${(H_in * 1000).toFixed(2)}</td><td>g/kg droge lucht</td></tr>
+            <tr><td>Vochtigheidsverhouding uitlaat (H_out)</td><td>${(H_out * 1000).toFixed(2)}</td><td>g/kg droge lucht</td></tr>
+            <tr><td>Relatieve vochtigheid uitlaat</td><td>${(100 * RH_out).toFixed(0)}</td><td>%</td></tr>
+            <tr><td>Luchtdichtheid (omgeving)</td><td>${rhoAir.toFixed(3)}</td><td>kg/m³</td></tr>
+            <tr><td>Verdampingswarmte (water bij T<sub>prod</sub> → damp bij T<sub>uit</sub>)</td><td>${hfg.toFixed(1)}</td><td>kJ/kg</td></tr>
+        </table>
+    `;
+
+    document.getElementById('dryerStatus').innerHTML = (H_out > Hsat_out ? `<div class="status-error">De afvoerlucht zou oververzadigd zijn (${(1000 * H_out).toFixed(1)} g/kg tegen maximaal ${(1000 * Hsat_out).toFixed(1)} g/kg bij ${Tout} °C): deze uitlaattemperatuur is niet haalbaar. Verhoog de uitlaattemperatuur of de inlaattemperatuur.</div>` : RH_out > 0.8 ? `<div class="status-warn">Afvoerlucht ${(100 * RH_out).toFixed(0)} % RV: weinig drijvende kracht aan het eind van het drogen, kans op condensatie in kanalen.</div>` : '') +
+      `<div class="status-info">Energiebalans met vochtige lucht. De verwarmer warmt ${mAir.toFixed(0)} kg verse lucht op van ${Tamb} naar ${Tin} °C (${Qtotal.toFixed(0)} kJ); in de droger geeft de lucht ${Qdryer.toFixed(0)} kJ af (${Tin} → ${Tout} °C) aan verdamping, product en verliezen. De rest (${Qexhaust.toFixed(0)} kJ) verdwijnt met de warme afvoerlucht, tenzij u warmte terugwint of lucht recirculeert.</div>`;
+}
+
+// ============================================================
+// TAB 5: MONTE CARLO
+// ============================================================
+function runMonteCarlo() {
+    const modelKey = document.getElementById('mc_model').value;
+    const model = MODELS[modelKey];
+    const targetMR = parseFloat(document.getElementById('mc_targetMR').value);
+    const uncK = parseFloat(document.getElementById('mc_uncK').value) / 100;
+    const uncN = parseFloat(document.getElementById('mc_uncN').value) / 100;
+    const N = parseInt(document.getElementById('mc_iter').value);
+
+    const baseK = parseFloat(document.getElementById('mc_k').value);
+    const baseN = parseFloat(document.getElementById('mc_n').value);
+    const baseA = parseFloat(document.getElementById('mc_a').value);
+    const baseC = parseFloat(document.getElementById('mc_c').value);
+
+    // Find drying time for given MR using bisection
+    function findTime(params, target) {
+        let lo = 0, hi = 100000;
+        for (let i = 0; i < 100; i++) {
+            const mid = (lo + hi) / 2;
+            const mr = model.fn(mid, params);
+            if (mr > target) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2;
+    }
+
+    // Build base params array
+    function buildParams(k, n, a, c) {
+        const pMap = { k, n, a, c, alpha: k, beta: n, k1: k, k2: k * 0.3, b: c, g: k * 0.5 };
+        return model.params.map(name => pMap[name] || 0);
+    }
+
+    const baseParams = buildParams(baseK, baseN, baseA, baseC);
+    const baseTime = findTime(baseParams, targetMR);
+
+    const times = [];
+    const curves = [];
+    const tMax = baseTime * 2;
+    const tArr = Array.from({ length: 100 }, (_, i) => i * tMax / 99);
+
+    for (let i = 0; i < N; i++) {
+        const rk = baseK * (1 + (Math.random() * 2 - 1) * uncK);
+        const rn = baseN * (1 + (Math.random() * 2 - 1) * uncN);
+        const ra = baseA * (1 + (Math.random() * 2 - 1) * uncK * 0.3);
+        const rc = baseC + (Math.random() * 2 - 1) * 0.01;
+        const p = buildParams(rk, rn, ra, rc);
+        const t = findTime(p, targetMR);
+        if (isFinite(t) && t > 0 && t < 1e6) times.push(t);
+
+        if (i < 200) {
+            curves.push(tArr.map(t => model.fn(t, p)));
+        }
+    }
+
+    if (times.length === 0) { alert('Monte Carlo mislukt — controleer parameters.'); return; }
+
+    times.sort((a, b) => a - b);
+    const mean = times.reduce((s, t) => s + t, 0) / times.length;
+    const std = Math.sqrt(times.reduce((s, t) => s + (t - mean) ** 2, 0) / times.length);
+    const p5 = times[Math.floor(times.length * 0.05)];
+    const p25 = times[Math.floor(times.length * 0.25)];
+    const p50 = times[Math.floor(times.length * 0.50)];
+    const p75 = times[Math.floor(times.length * 0.75)];
+    const p95 = times[Math.floor(times.length * 0.95)];
+
+    document.getElementById('mcResults').innerHTML = `
+        <div class="result-box"><div class="value">${mean.toFixed(1)}</div><div class="label">Gemiddelde droogtijd</div><div class="unit">min</div></div>
+        <div class="result-box"><div class="value">${std.toFixed(1)}</div><div class="label">Standaarddeviatie</div><div class="unit">min</div></div>
+        <div class="result-box"><div class="value">${p5.toFixed(1)}</div><div class="label">P5</div><div class="unit">min</div></div>
+        <div class="result-box"><div class="value">${p50.toFixed(1)}</div><div class="label">Mediaan (P50)</div><div class="unit">min</div></div>
+        <div class="result-box"><div class="value">${p95.toFixed(1)}</div><div class="label">P95</div><div class="unit">min</div></div>
+        <div class="result-box"><div class="value">${times.length}</div><div class="label">Geldige iteraties</div><div class="unit">van ${N}</div></div>
+    `;
+
+    // Histogram
+    if (charts.mc) charts.mc.destroy();
+    const nBins = 40;
+    const binMin = times[0];
+    const binMax = times[times.length - 1];
+    const binW = (binMax - binMin) / nBins;
+    const bins = Array(nBins).fill(0);
+    const binLabels = [];
+    for (let i = 0; i < nBins; i++) {
+        binLabels.push((binMin + (i + 0.5) * binW).toFixed(0));
+        for (const t of times) {
+            if (t >= binMin + i * binW && t < binMin + (i + 1) * binW) bins[i]++;
+        }
+    }
+
+    charts.mc = new Chart(document.getElementById('chartMC').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: binLabels,
+            datasets: [{
+                label: 'Frequentie',
+                data: bins,
+                backgroundColor: bins.map((_, i) => {
+                    const t = binMin + (i + 0.5) * binW;
+                    return t >= p5 && t <= p95 ? 'rgba(230,126,34,0.7)' : 'rgba(230,126,34,0.25)';
+                }),
+                borderRadius: 2
+            }]
+        },
+        options: {
+            ...getChartOpts(`Droogtijdverdeling (N=${times.length}, MR doel=${targetMR})`, 'Droogtijd (min)', 'Frequentie'),
+            plugins: { ...getChartOpts('', '', '').plugins, legend: { display: false } }
+        }
+    });
+
+    // Band chart
+    if (charts.mcBand) charts.mcBand.destroy();
+    const p5Curve = tArr.map((_, j) => {
+        const vals = curves.map(c => c[j]).sort((a, b) => a - b);
+        return vals[Math.floor(vals.length * 0.05)] || 0;
+    });
+    const p95Curve = tArr.map((_, j) => {
+        const vals = curves.map(c => c[j]).sort((a, b) => a - b);
+        return vals[Math.floor(vals.length * 0.95)] || 0;
+    });
+    const medCurve = tArr.map((_, j) => {
+        const vals = curves.map(c => c[j]).sort((a, b) => a - b);
+        return vals[Math.floor(vals.length * 0.5)] || 0;
+    });
+
+    charts.mcBand = new Chart(document.getElementById('chartMCBand').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: tArr.map(t => t.toFixed(0)),
+            datasets: [{
+                label: 'P95',
+                data: p95Curve,
+                borderColor: 'rgba(231,76,60,0.5)',
+                backgroundColor: 'rgba(231,76,60,0.1)',
+                fill: '+1',
+                pointRadius: 0,
+                borderWidth: 1
+            }, {
+                label: 'Mediaan',
+                data: medCurve,
+                borderColor: '#e67e22',
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false
+            }, {
+                label: 'P5',
+                data: p5Curve,
+                borderColor: 'rgba(52,152,219,0.5)',
+                backgroundColor: 'rgba(52,152,219,0.1)',
+                fill: '-1',
+                pointRadius: 0,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            ...getChartOpts('Droogcurve Bandbreedte (P5–P95)', 'Tijd (min)', 'MR'),
+            scales: {
+                ...getChartOpts('', '', '').scales,
+                x: { ...getChartOpts('', '', '').scales.x, type: 'linear', ticks: { maxTicksLimit: 10 } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// TAB 6: SCENARIOS
+// ============================================================
+const SCEN_KEY = 'drying-calc-scenarios';
+
+function getScenarios() {
+    try { return JSON.parse(localStorage.getItem(SCEN_KEY) || '[]'); } catch { return []; }
+}
+
+function saveScenario() {
+    const title = document.getElementById('scenTitle').value.trim() || 'Naamloos';
+    const scenarios = getScenarios();
+    scenarios.push({
+        title,
+        date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        data: {
+            M0: document.getElementById('M0').value,
+            Me: document.getElementById('Me').value,
+            Tdry: document.getElementById('Tdry').value,
+            dryingData: document.getElementById('dryingData').value,
+            halfThick: document.getElementById('halfThick').value,
+            fittedModels: fittedModels.slice(0, 3).map(m => ({ name: m.name, R2: m.R2, RMSE: m.RMSE }))
+        }
+    });
+    localStorage.setItem(SCEN_KEY, JSON.stringify(scenarios));
+    loadScenarioList();
+    document.getElementById('scenTitle').value = '';
+}
+
+function loadScenario(idx) {
+    const scenarios = getScenarios();
+    if (!scenarios[idx]) return;
+    const d = scenarios[idx].data;
+    document.getElementById('M0').value = d.M0;
+    document.getElementById('Me').value = d.Me;
+    document.getElementById('Tdry').value = d.Tdry;
+    document.getElementById('dryingData').value = d.dryingData;
+    if (d.halfThick) document.getElementById('halfThick').value = d.halfThick;
+    showTab('tab1', document.querySelector('.tab-btn'));
+}
+
+function deleteScenario(idx) {
+    const scenarios = getScenarios();
+    scenarios.splice(idx, 1);
+    localStorage.setItem(SCEN_KEY, JSON.stringify(scenarios));
+    loadScenarioList();
+}
+
+function clearScenarios() {
+    if (confirm('Alle scenario\'s wissen?')) {
+        localStorage.removeItem(SCEN_KEY);
+        loadScenarioList();
+    }
+}
+
+function loadScenarioList() {
+    const scenarios = getScenarios();
+    const div = document.getElementById('scenarioList');
+    if (scenarios.length === 0) {
+        div.innerHTML = '<p style="color:var(--text-muted);font-size:0.82rem;">Geen opgeslagen scenario\'s.</p>';
+        return;
+    }
+    div.innerHTML = scenarios.map((s, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem;border-bottom:1px solid var(--border);">
+            <div>
+                <strong style="color:var(--text-primary);font-size:0.85rem;">${s.title}</strong>
+                <span style="color:var(--text-muted);font-size:0.72rem;margin-left:0.5rem;">${s.date}</span>
+            </div>
+            <div style="display:flex;gap:0.25rem;">
+                <button class="btn-sm" onclick="loadScenario(${i})">Laden</button>
+                <button class="btn-sm" onclick="deleteScenario(${i})" style="color:#e74c3c;">&#10005;</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ============================================================
+// EXPORT CSV
+// ============================================================
+function exportFitCSV() {
+    if (fittedModels.length === 0) { alert('Geen resultaten om te exporteren.'); return; }
+    let csv = 'Rang,Model,R2,RMSE,Chi2,Parameters\n';
+    fittedModels.forEach((m, i) => {
+        const paramStr = m.params.map(p => `${p.name}=${p.value.toExponential(4)}`).join('; ');
+        csv += `${i + 1},${m.name},${m.R2.toFixed(6)},${m.RMSE.toFixed(6)},${m.chi2.toExponential(3)},"${paramStr}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'droogcurve_modellen.csv';
+    a.click();
+}
+
+// ============================================================
+// PRINT RAPPORT
+// ============================================================
+function printRapport() {
+    const w = window.open('', '_blank');
+    const bestModel = fittedModels.length > 0 ? fittedModels[0] : null;
+    let modelRows = '';
+    fittedModels.forEach((m, i) => {
+        const paramStr = m.params.map(p => `${p.name}=${p.value.toExponential(4)}`).join(', ');
+        modelRows += `<tr${i === 0 ? ' style="background:#e8f5e9;font-weight:bold;"' : ''}><td>${i + 1}</td><td>${m.name}</td><td>${m.R2.toFixed(6)}</td><td>${m.RMSE.toFixed(6)}</td><td>${paramStr}</td></tr>`;
+    });
+
+    w.document.write(`<!DOCTYPE html><html><head><title>Droogproces Rapport</title>
+<style>body{font-family:'Segoe UI',sans-serif;max-width:900px;margin:2rem auto;color:#333;font-size:13px;}
+h1{color:#e67e22;border-bottom:2px solid #e67e22;padding-bottom:0.5rem;}
+h2{color:#2c3e50;margin-top:1.5rem;}
+table{width:100%;border-collapse:collapse;margin:1rem 0;}
+th{background:#f0f4f8;padding:0.5rem;text-align:left;border:1px solid #ddd;}
+td{padding:0.5rem;border:1px solid #ddd;}
+.meta{color:#666;font-size:0.85rem;}
+.highlight{background:#fff3e0;padding:0.75rem;border-radius:0.5rem;border-left:4px solid #e67e22;margin:1rem 0;}
+</style></head><body>
+<h1>Droogproces Calculator — Rapport</h1>
+<p class="meta">Gegenereerd: ${new Date().toLocaleString('nl-NL')} | The Processing Suite</p>
+<div class="highlight">
+<strong>Invoer:</strong> M₀ = ${document.getElementById('M0').value} kg/kg db, Mₑ = ${document.getElementById('Me').value} kg/kg db, T = ${document.getElementById('Tdry').value}°C
+</div>
+<h2>Model Vergelijking</h2>
+<table><tr><th>#</th><th>Model</th><th>R²</th><th>RMSE</th><th>Parameters</th></tr>${modelRows}</table>
+${bestModel ? `<p><strong>Beste model:</strong> ${bestModel.name} met R² = ${bestModel.R2.toFixed(6)}</p>` : ''}
+<h2>Referenties</h2>
+<ul>
+<li>Lewis, W.K. (1921). The rate of drying of solid materials. <em>J. Ind. Eng. Chem.</em></li>
+<li>Page, G.E. (1949). Factors influencing the maximum rates of air drying shelled corn. <em>MSc Thesis, Purdue University.</em></li>
+<li>Henderson, S.M. & Pabis, S. (1961). Grain drying theory. <em>J. Agric. Eng. Res.</em></li>
+<li>Midilli, A. et al. (2002). A new model for single-layer drying. <em>Drying Technology</em>, 20(7), 1503-1513.</li>
+<li>Buzrul, S. (2022). Reassessment of thin-layer drying models for foods. <em>Processes</em>, 10(1), 118.</li>
+</ul>
+<p class="meta" style="margin-top:2rem;border-top:1px solid #ddd;padding-top:1rem;">The Processing Suite — Droogproces Calculator v1.0</p>
+</body></html>`);
+    w.document.close();
+    setTimeout(() => { try { w.print(); } catch(e) { console.log('Print dialog unavailable'); } }, 500);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

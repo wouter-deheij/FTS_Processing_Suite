@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Verdamper & Concentratie Calculator — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root { --accent:#e67e22; }
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg-primary);color:var(--text-primary);font-size:14px;line-height:1.5;transition:background 0.3s,color 0.3s;}
+.header{background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary));border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;}
+.header h1{font-size:1.3rem;font-weight:700;color:var(--accent);}
+.header .suite{font-size:0.8rem;color:var(--text-secondary);margin-left:0.5rem;}
+.hdr-right{display:flex;align-items:center;gap:0.5rem;}
+.btn-icon{background:var(--btn-secondary-bg);color:var(--text-secondary);border:none;padding:0.5rem 0.75rem;border-radius:0.5rem;cursor:pointer;font-size:1rem;}
+.btn-icon:hover{background:var(--btn-secondary-hover);color:var(--text-primary);}
+.btn-back{background:var(--btn-secondary-bg);color:var(--text-secondary);border:none;padding:0.5rem 1rem;border-radius:0.5rem;cursor:pointer;text-decoration:none;font-size:0.85rem;display:flex;align-items:center;gap:0.5rem;}
+.btn-back:hover{background:var(--btn-secondary-hover);color:var(--text-primary);}
+.tabs{display:flex;gap:4px;padding:0.75rem 2rem;background:var(--bg-secondary);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.tab-btn{padding:0.5rem 1rem;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;border-radius:0.375rem;font-size:0.8125rem;font-weight:600;white-space:nowrap;}
+.tab-btn:hover{background:rgba(230,126,34,0.08);}
+.tab-btn.active{background:var(--accent);color:white;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.container{max-width:1400px;margin:0 auto;padding:1.5rem 2rem;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+@media(max-width:1000px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+.section{background:var(--bg-card);border:1px solid var(--border);border-radius:0.75rem;padding:1.5rem;margin-bottom:1.5rem;}
+.section h3{color:var(--accent);font-size:1rem;margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);}
+.section h4{color:var(--text-primary);font-size:0.9rem;margin:1rem 0 0.5rem;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;}
+.form-group{display:flex;flex-direction:column;gap:0.25rem;}
+.form-group label{font-size:0.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em;}
+.form-group input,.form-group select,.form-group textarea{background:var(--input-bg);border:1px solid var(--border);color:var(--text-primary);padding:0.5rem 0.75rem;border-radius:0.375rem;font-size:0.875rem;}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--accent);}
+.btn-primary{background:var(--accent);color:white;border:none;padding:0.75rem 1.5rem;border-radius:0.5rem;font-size:0.875rem;font-weight:600;cursor:pointer;}
+.btn-primary:hover{background:var(--accent-hover);}
+.btn-sm{background:var(--btn-secondary-bg);color:var(--text-secondary);border:none;padding:0.4rem 0.8rem;border-radius:0.375rem;cursor:pointer;font-size:0.75rem;}
+.btn-sm:hover{background:var(--btn-secondary-hover);color:var(--text-primary);}
+.presets{display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;}
+.preset-btn{padding:0.375rem 0.75rem;border:1px solid var(--border);background:var(--bg-primary);color:var(--text-secondary);border-radius:0.375rem;cursor:pointer;font-size:0.75rem;}
+.preset-btn:hover{border-color:var(--accent);color:var(--accent);}
+.preset-btn.active{background:var(--accent);color:white;border-color:var(--accent);}
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;margin-bottom:1rem;}
+.result-box{background:var(--bg-primary);border-left:3px solid var(--accent);padding:1rem;border-radius:0 0.375rem 0.375rem 0;}
+.result-box .value{font-size:1.4rem;font-weight:700;color:var(--text-primary);}
+.result-box .label{font-size:0.68rem;color:var(--text-muted);text-transform:uppercase;margin-top:0.25rem;}
+.result-box .unit{font-size:0.75rem;color:var(--text-secondary);}
+table{width:100%;border-collapse:collapse;font-size:0.8125rem;}
+th{background:var(--table-header);color:var(--text-primary);padding:0.625rem 0.75rem;text-align:left;font-weight:600;}
+td{padding:0.5rem 0.75rem;border-bottom:1px solid var(--border);color:var(--text-secondary);}
+tr:nth-child(even){background:var(--table-row-alt);}
+.formula-box{background:var(--bg-primary);border:1px dashed var(--border);border-radius:0.5rem;padding:0.75rem 1rem;font-family:'Courier New',monospace;font-size:0.82rem;color:var(--text-secondary);margin:0.5rem 0 1rem;}
+.status-info{background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);border-radius:0.5rem;padding:0.75rem 1rem;color:#38bdf8;font-size:0.8125rem;margin:0.5rem 0;}
+.status-warn{background:rgba(251,146,60,0.1);border:1px solid rgba(251,146,60,0.3);border-radius:0.5rem;padding:0.75rem 1rem;color:#fb923c;font-size:0.8125rem;margin:0.5rem 0;}
+.status-success{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:0.5rem;padding:0.75rem 1rem;color:#4ade80;font-size:0.8125rem;margin:0.5rem 0;}
+.export-bar{display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.75rem;flex-wrap:wrap;}
+.footer{text-align:center;padding:20px;font-size:0.72rem;color:var(--text-muted);margin-top:20px;}
+.flow-diagram{display:flex;align-items:center;gap:0;margin:1rem 0;overflow-x:auto;padding:1rem 0;}
+.flow-box{background:var(--bg-primary);border:2px solid var(--accent);border-radius:0.5rem;padding:0.75rem 1rem;text-align:center;min-width:100px;position:relative;}
+.flow-box .fx-title{font-size:0.7rem;color:var(--accent);font-weight:700;text-transform:uppercase;}
+.flow-box .fx-val{font-size:0.85rem;color:var(--text-primary);font-weight:600;margin-top:0.25rem;}
+.flow-box .fx-sub{font-size:0.65rem;color:var(--text-muted);}
+.flow-arrow{font-size:1.5rem;color:var(--accent);padding:0 0.5rem;flex-shrink:0;}
+.flow-arrow-down{font-size:1rem;color:var(--text-muted);text-align:center;margin:0.25rem 0;}
+.sankey-row{display:flex;align-items:stretch;margin:0.25rem 0;border-radius:0.25rem;overflow:hidden;}
+.sankey-seg{padding:0.4rem 0.6rem;font-size:0.7rem;font-weight:600;color:white;text-align:center;min-width:40px;}
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-track{background:var(--bg-primary);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <h1>Verdamper & Concentratie Calculator <span class="suite">The Processing Suite</span></h1>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab1',this)">Enkel-Effect Verdamper</button>
+  <button class="tab-btn" onclick="showTab('tab2',this)">Multi-Effect Verdamper</button>
+  <button class="tab-btn" onclick="showTab('tab3',this)">Kookpuntverhoging (BPE)</button>
+  <button class="tab-btn" onclick="showTab('tab4',this)">Verdamper Ontwerp</button>
+  <button class="tab-btn" onclick="showTab('tab5',this)">Monte Carlo Analyse</button>
+  <button class="tab-btn" onclick="showTab('tab6',this)">Scenario's & Export</button>
+</div>
+
+<div class="container">
+
+<!-- ===================== TAB 1: ENKEL-EFFECT VERDAMPER ===================== -->
+<div id="tab1" class="tab-content active">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#128202; Invoergegevens</h3>
+    <h4>Product Presets</h4>
+    <div class="presets" id="presetBar1">
+      <button class="preset-btn" onclick="loadPreset1('melk')">Melk (10%&rarr;50%)</button>
+      <button class="preset-btn" onclick="loadPreset1('appelsap')">Appelsap (12%&rarr;65%)</button>
+      <button class="preset-btn" onclick="loadPreset1('suiker')">Suikeroplossing (15%&rarr;65%)</button>
+      <button class="preset-btn" onclick="loadPreset1('tomaat')">Tomatenpuree (5%&rarr;30%)</button>
+      <button class="preset-btn" onclick="loadPreset1('sinaasappel')">Sinaasappelsap (11%&rarr;60%)</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Voedingsdebiet F (kg/h)</label><input type="number" id="se_F" value="5000" step="100" min="0"></div>
+      <div class="form-group"><label>Voedingsconcentratie x_F (%)</label><input type="number" id="se_xF" value="10" step="0.5" min="0" max="80"></div>
+      <div class="form-group"><label>Productconcentratie x_L (%)</label><input type="number" id="se_xL" value="50" step="0.5" min="0" max="80"></div>
+      <div class="form-group"><label>Voedingstemperatuur T_F (°C)</label><input type="number" id="se_TF" value="25" step="1"></div>
+      <div class="form-group"><label>Stoomdruk P_steam (kPa abs)</label><input type="number" id="se_Ps" value="200" step="10" min="100" max="1000"></div>
+      <div class="form-group"><label>Verdamperdruk P_evap (kPa abs)</label><input type="number" id="se_Pe" value="20" step="1" min="1" max="101"></div>
+      <div class="form-group"><label>U-waarde (W/m²·K)</label><input type="number" id="se_U" value="2000" step="100" min="100"></div>
+      <div class="form-group"><label>Product (kookpuntverhoging)</label><select id="se_product"><option value="sugar">Suikeroplossing</option><option value="milk">Melk</option><option value="juice_apple">Appelsap</option><option value="juice_orange">Sinaasappelsap</option><option value="tomato">Tomatenpuree</option></select></div>
+      <div class="form-group">
+        <label>Verdampertype</label>
+        <select id="se_type">
+          <option value="falling">Falling Film</option>
+          <option value="rising">Rising Film</option>
+          <option value="forced">Forced Circulation</option>
+          <option value="plate">Plaatverdamper</option>
+          <option value="wiped">Wiped Film</option>
+        </select>
+      </div>
+    </div>
+    <div class="formula-box">
+      Massabalans: F = V + L &nbsp;|&nbsp; F·x_F = L·x_L<br>
+      Energiebalans: S·λ_s = V·λ_v + F·c_p·(T_b − T_F)<br>
+      Warmteoverdracht: q = U·A·(T_steam − T_boil)
+    </div>
+    <button class="btn-primary" onclick="calcSingleEffect()">&#9889; Bereken Enkel-Effect</button>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128200; Resultaten</h3>
+    <div class="results-grid" id="se_results"></div>
+    <div id="se_status"></div>
+  </div>
+  <div class="section">
+    <h3>&#127777; Energiebalans Diagram</h3>
+    <canvas id="se_chart" height="280"></canvas>
+  </div>
+  <div class="section">
+    <h3>&#128202; Stoomverbruik vs. Concentratie</h3>
+    <canvas id="se_sweep_chart" height="250"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 2: MULTI-EFFECT VERDAMPER ===================== -->
+<div id="tab2" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#9881; Multi-Effect Configuratie</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Voedingsdebiet F (kg/h)</label><input type="number" id="me_F" value="10000" step="100"></div>
+      <div class="form-group"><label>Voedingsconcentratie x_F (%)</label><input type="number" id="me_xF" value="10" step="0.5"></div>
+      <div class="form-group"><label>Productconcentratie x_L (%)</label><input type="number" id="me_xL" value="50" step="0.5"></div>
+      <div class="form-group"><label>Voedingstemperatuur T_F (°C)</label><input type="number" id="me_TF" value="25" step="1"></div>
+      <div class="form-group"><label>Stoomdruk P_steam (kPa abs)</label><input type="number" id="me_Ps" value="250" step="10"></div>
+      <div class="form-group"><label>Condenserdruk P_cond (kPa abs)</label><input type="number" id="me_Pc" value="15" step="1" min="1"></div>
+      <div class="form-group"><label>Aantal effecten N</label><input type="number" id="me_N" value="3" step="1" min="1" max="7"></div>
+      <div class="form-group"><label>Product (kookpuntverhoging)</label><select id="me_product"><option value="sugar">Suikeroplossing</option><option value="milk">Melk</option><option value="juice_apple">Appelsap</option><option value="juice_orange">Sinaasappelsap</option><option value="tomato">Tomatenpuree</option></select></div>
+      <div class="form-group">
+        <label>Voedingsrichting</label>
+        <select id="me_feed">
+          <option value="forward">Voorwaarts (Forward)</option>
+          <option value="backward">Achterwaarts (Backward)</option>
+        </select>
+      </div>
+    </div>
+    <h4>U-waarden per effect (W/m²·K)</h4>
+    <div class="form-grid" id="me_U_inputs"></div>
+    <div class="formula-box">
+      Iteratieve solver: gelijke verdamping &rarr; massabalans &rarr; BPE &rarr; ΔT-verdeling &rarr; energiebalans &rarr; convergentie
+    </div>
+    <button class="btn-primary" onclick="calcMultiEffect()">&#9889; Bereken Multi-Effect</button>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128200; Samenvatting</h3>
+    <div class="results-grid" id="me_results"></div>
+    <div id="me_status"></div>
+  </div>
+  <div class="section">
+    <h3>&#128202; Processtroomdiagram</h3>
+    <div id="me_flow_diagram" class="flow-diagram"></div>
+  </div>
+  <div class="section">
+    <h3>&#128202; Effect-per-Effect Details</h3>
+    <div style="overflow-x:auto;" id="me_table_wrap"></div>
+  </div>
+  <div class="section">
+    <h3>&#128202; Stoomeconomie vs. Aantal Effecten</h3>
+    <canvas id="me_economy_chart" height="250"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 3: KOOKPUNTVERHOGING (BPE) ===================== -->
+<div id="tab3" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#127777; Kookpuntverhoging (BPE)</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Product</label>
+        <select id="bpe_product">
+          <option value="sugar">Suikeroplossing</option>
+          <option value="milk">Melk</option>
+          <option value="juice_apple">Appelsap</option>
+          <option value="juice_orange">Sinaasappelsap</option>
+          <option value="tomato">Tomatenpuree</option>
+          <option value="custom">Aangepast (handmatig)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Concentratie (°Brix / %TS)</label><input type="number" id="bpe_conc" value="40" step="1" min="0" max="80"></div>
+      <div class="form-group"><label>Druk (kPa abs)</label><input type="number" id="bpe_P" value="101.325" step="1" min="1"></div>
+    </div>
+    <div class="formula-box">
+      BPE = 0.0135·x + 3.38×10⁻⁴·x² + 5.13×10⁻⁶·x³ &nbsp;(°Brix, bij 100°C)<br>
+      Drukcorrectie: BPE(P) = BPE(100°C) · (T<sub>b</sub>/373 K)² · λ(100 °C)/λ(T<sub>b</sub>)  (ebullioscopisch)
+    </div>
+    <button class="btn-primary" onclick="calcBPE()">&#9889; Bereken BPE</button>
+  </div>
+  <div class="section">
+    <h3>&#128200; Resultaten</h3>
+    <div class="results-grid" id="bpe_results"></div>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128202; BPE vs. Concentratie</h3>
+    <canvas id="bpe_chart" height="300"></canvas>
+  </div>
+  <div class="section">
+    <h3>&#128202; Kookpunt vs. Druk (Dühring-diagram)</h3>
+    <canvas id="bpe_duhring_chart" height="300"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 4: VERDAMPER ONTWERP ===================== -->
+<div id="tab4" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#9881; Optimaal Aantal Effecten</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Voedingsdebiet F (kg/h)</label><input type="number" id="opt_F" value="10000" step="100"></div>
+      <div class="form-group"><label>x_F (%)</label><input type="number" id="opt_xF" value="10" step="0.5"></div>
+      <div class="form-group"><label>x_L (%)</label><input type="number" id="opt_xL" value="50" step="0.5"></div>
+      <div class="form-group"><label>T_F (°C)</label><input type="number" id="opt_TF" value="25" step="1"></div>
+      <div class="form-group"><label>P_steam (kPa abs)</label><input type="number" id="opt_Ps" value="250" step="10"></div>
+      <div class="form-group"><label>P_cond (kPa abs)</label><input type="number" id="opt_Pc" value="15" step="1"></div>
+      <div class="form-group"><label>U-waarde gemiddeld (W/m²·K)</label><input type="number" id="opt_U" value="2000" step="100"></div>
+      <div class="form-group"><label>Stoomkosten (€/ton)</label><input type="number" id="opt_Csteam" value="25" step="1"></div>
+      <div class="form-group"><label>Verdamperkosten (€/m²)</label><input type="number" id="opt_Carea" value="800" step="50"></div>
+      <div class="form-group"><label>Draaiuren (h/jaar)</label><input type="number" id="opt_hours" value="6000" step="100"></div>
+      <div class="form-group"><label>Afschrijving (jaar)</label><input type="number" id="opt_depr" value="10" step="1"></div>
+    </div>
+    <button class="btn-primary" onclick="calcOptimum()">&#9889; Bereken Optimum</button>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128200; Kostenanalyse</h3>
+    <div id="opt_table_wrap" style="overflow-x:auto;"></div>
+  </div>
+  <div class="section">
+    <h3>&#128202; Kosten vs. Aantal Effecten</h3>
+    <canvas id="opt_chart" height="300"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 5: MONTE CARLO ===================== -->
+<div id="tab5" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#127922; Monte Carlo Gevoeligheidsanalyse</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Basis F (kg/h)</label><input type="number" id="mc_F" value="5000" step="100"></div>
+      <div class="form-group"><label>Basis x_F (%)</label><input type="number" id="mc_xF" value="10" step="0.5"></div>
+      <div class="form-group"><label>Basis x_L (%)</label><input type="number" id="mc_xL" value="50" step="0.5"></div>
+      <div class="form-group"><label>Basis U (W/m²·K)</label><input type="number" id="mc_U" value="2000" step="100"></div>
+      <div class="form-group"><label>P_steam (kPa abs)</label><input type="number" id="mc_Ps" value="200" step="10"></div>
+      <div class="form-group"><label>P_evap (kPa abs)</label><input type="number" id="mc_Pe" value="20" step="1"></div>
+      <div class="form-group"><label>T_F (°C)</label><input type="number" id="mc_TF" value="25" step="1"></div>
+    </div>
+    <h4>Onzekerheid (±%)</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>F onzekerheid (%)</label><input type="number" id="mc_dF" value="10" step="1"></div>
+      <div class="form-group"><label>x_F onzekerheid (%)</label><input type="number" id="mc_dxF" value="5" step="1"></div>
+      <div class="form-group"><label>U onzekerheid (%)</label><input type="number" id="mc_dU" value="15" step="1"></div>
+      <div class="form-group"><label>Aantal simulaties</label><input type="number" id="mc_nsim" value="5000" step="500" min="100" max="50000"></div>
+    </div>
+    <button class="btn-primary" onclick="runMonteCarlo()">&#9889; Start Monte Carlo</button>
+  </div>
+  <div class="section">
+    <h3>&#128200; Statistieken</h3>
+    <div class="results-grid" id="mc_results"></div>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128202; Verdeling Stoomverbruik (kg/h)</h3>
+    <canvas id="mc_hist_steam" height="250"></canvas>
+  </div>
+  <div class="section">
+    <h3>&#128202; Verdeling Warmteoverdracht-oppervlak (m²)</h3>
+    <canvas id="mc_hist_area" height="250"></canvas>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===================== TAB 6: SCENARIO'S & EXPORT ===================== -->
+<div id="tab6" class="tab-content">
+<div class="grid-2">
+<div>
+  <div class="section">
+    <h3>&#128190; Scenario's Opslaan & Laden</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Scenario Titel</label><input type="text" id="sc_title" placeholder="bijv. Melk 3-effect"></div>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:0.5rem;">
+      <button class="btn-primary" onclick="saveScenario()">&#128190; Opslaan</button>
+      <button class="btn-sm" onclick="exportCSV()">&#128196; CSV Export</button>
+      <button class="btn-sm" onclick="printRapport()">&#128424; Print Rapport</button>
+    </div>
+    <div style="margin-top:1rem;" id="sc_list"></div>
+  </div>
+</div>
+<div>
+  <div class="section">
+    <h3>&#128218; Referentie: U-waarden per Verdampertype</h3>
+    <table>
+      <thead><tr><th>Type</th><th>Product</th><th>U (W/m²·K)</th></tr></thead>
+      <tbody>
+        <tr><td>Falling Film</td><td>Water</td><td>2000–5000</td></tr>
+        <tr><td>Falling Film</td><td>Melk (laag conc.)</td><td>1500–3000</td></tr>
+        <tr><td>Falling Film</td><td>Melk (hoog conc.)</td><td>800–1500</td></tr>
+        <tr><td>Falling Film</td><td>Suikeroplossing</td><td>1200–2500</td></tr>
+        <tr><td>Falling Film</td><td>Vruchtensap</td><td>1000–2500</td></tr>
+        <tr><td>Rising Film</td><td>Algemeen</td><td>1000–3000</td></tr>
+        <tr><td>Forced Circulation</td><td>Viskeus product</td><td>600–1500</td></tr>
+        <tr><td>Forced Circulation</td><td>Kristalliserend</td><td>500–1200</td></tr>
+        <tr><td>Plaatverdamper</td><td>Melk</td><td>2000–4000</td></tr>
+        <tr><td>Wiped Film</td><td>Pasta/puree</td><td>300–800</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="section">
+    <h3>&#128218; Referentie: Typische Stoomeconomie</h3>
+    <table>
+      <thead><tr><th>Effecten</th><th>Stoomeconomie</th><th>SEC (kJ/kg)</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>0.80 – 0.95</td><td>2400 – 2800</td></tr>
+        <tr><td>2</td><td>1.50 – 1.80</td><td>1300 – 1600</td></tr>
+        <tr><td>3</td><td>2.20 – 2.70</td><td>850 – 1050</td></tr>
+        <tr><td>4</td><td>2.80 – 3.40</td><td>680 – 820</td></tr>
+        <tr><td>5</td><td>3.30 – 4.00</td><td>580 – 700</td></tr>
+        <tr><td>6</td><td>3.80 – 4.60</td><td>500 – 610</td></tr>
+        <tr><td>7</td><td>4.20 – 5.10</td><td>450 – 550</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+</div>
+
+</div><!-- /container -->
+
+<div class="footer">Verdamper & Concentratie Calculator v1.0 — The Processing Suite &copy; 2025–2026<br>Gebaseerd op Singh & Heldman (2014), Capriste & Lozano (1988), Choi & Okos (1986)</div>
+
+<script>
+// ==================== UTILITY FUNCTIONS ====================
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function sv(id, val) { document.getElementById(id).value = val; }
+
+// ==================== STEAM PROPERTIES ====================
+// Saturation temperature from pressure (kPa abs) — Antoine equation (NIST)
+function Tsat(P_kPa) {
+  const P_mmHg = P_kPa * 7.50062;
+  let A, B, C;
+  if(P_kPa > 101.325) {
+    A = 8.14019; B = 1810.94; C = 244.485; // valid 99-374°C
+  } else {
+    A = 8.07131; B = 1730.63; C = 233.426; // valid 1-100°C
+  }
+  return B / (A - Math.log10(P_mmHg)) - C;
+}
+
+// Saturation pressure from temperature (°C) -> kPa
+function Psat(T_C) {
+  let A, B, C;
+  if(T_C > 100) {
+    A = 8.14019; B = 1810.94; C = 244.485;
+  } else {
+    A = 8.07131; B = 1730.63; C = 233.426;
+  }
+  const P_mmHg = Math.pow(10, A - B / (C + T_C));
+  return P_mmHg / 7.50062;
+}
+
+// Latent heat of vaporization (kJ/kg) at temperature T (°C)
+function lambda(T) {
+  return 2501.4 - 2.3726 * T;
+}
+
+// Specific enthalpy of saturated water (kJ/kg)
+function hf(T) {
+  return 4.186 * T;
+}
+
+// Specific heat of food solution (kJ/kg·K) — Siebel's equation
+function cpFood(x_solid) {
+  // x_solid = massafractie droge stof (0-1); c_p droge stof ≈ 1,55 kJ/kg·K (koolhydraat/eiwit, Choi–Okos)
+  return 4.186 - 2.637 * x_solid;
+}
+
+// ==================== BPE CORRELATIONS ====================
+// Drukcorrectie: BPE schaalt ebullioscopisch met R·T_b²/λ (T_b in K); referentie 100 °C (λ = 2257 kJ/kg).
+// (Eerder (T/100 °C)^1,1: bij 60 °C factor 0,57 in plaats van 0,76, dus de BPE onder vacuüm te laag.)
+function bpeP(Tb) { const T = Tb + 273.15; return (T / 373.15) ** 2 * 2257 / lambda(Tb); }
+function calcBPE_sugar(x_brix, T_boil_water) {
+  // x_brix in °Brix (0-80)
+  const bpe100 = 0.0135 * x_brix + 3.38e-4 * x_brix * x_brix + 5.13e-6 * x_brix * x_brix * x_brix;
+  // Pressure correction
+  const correction = bpeP(T_boil_water);
+  return bpe100 * correction;
+}
+
+function calcBPE_milk(x_ts, T_boil_water) {
+  // x_ts = total solids in % (0-60)
+  // Empirical: BPE ≈ 0.02·x + 6e-4·x² for milk
+  const bpe100 = 0.02 * x_ts + 6e-4 * x_ts * x_ts;
+  return bpe100 * bpeP(T_boil_water);
+}
+
+function calcBPE_juice(x_brix, T_boil_water) {
+  // Similar to sugar but slightly different coefficients for juice
+  const bpe100 = 0.012 * x_brix + 4.0e-4 * x_brix * x_brix + 3.5e-6 * x_brix * x_brix * x_brix;
+  return bpe100 * bpeP(T_boil_water);
+}
+
+function calcBPE_tomato(x_ts, T_boil_water) {
+  // Tomato: higher BPE due to salts and organic acids
+  const bpe100 = 0.04 * x_ts + 5e-4 * x_ts * x_ts;
+  return bpe100 * bpeP(T_boil_water);
+}
+
+function getBPE(product, conc, T_boil_water) {
+  switch(product) {
+    case 'sugar': return calcBPE_sugar(conc, T_boil_water);
+    case 'milk': return calcBPE_milk(conc, T_boil_water);
+    case 'juice_apple': return calcBPE_juice(conc, T_boil_water);
+    case 'juice_orange': return calcBPE_juice(conc * 1.05, T_boil_water); // slightly higher
+    case 'tomato': return calcBPE_tomato(conc, T_boil_water);
+    case 'custom': return calcBPE_sugar(conc, T_boil_water); // default to sugar
+    default: return calcBPE_sugar(conc, T_boil_water);
+  }
+}
+
+// ==================== PRESETS ====================
+const presets1 = {
+  melk:        { F:5000, xF:10, xL:50, TF:10, Ps:200, Pe:20, U:2000, type:'falling', product:'milk' },
+  appelsap:    { F:3000, xF:12, xL:65, TF:20, Ps:200, Pe:15, U:1500, type:'falling', product:'juice_apple' },
+  suiker:      { F:8000, xF:15, xL:65, TF:25, Ps:250, Pe:20, U:1800, type:'rising', product:'sugar' },
+  tomaat:      { F:4000, xF:5,  xL:30, TF:20, Ps:200, Pe:25, U:1200, type:'forced', product:'tomato' },
+  sinaasappel: { F:4000, xF:11, xL:60, TF:15, Ps:200, Pe:15, U:1500, type:'falling', product:'juice_orange' }
+};
+
+function loadPreset1(name) {
+  const p = presets1[name];
+  if(!p) return;
+  sv('se_F', p.F); sv('se_xF', p.xF); sv('se_xL', p.xL); sv('se_TF', p.TF);
+  sv('se_Ps', p.Ps); sv('se_Pe', p.Pe); sv('se_U', p.U);
+  document.getElementById('se_type').value = p.type;
+  if (p.product) document.getElementById('se_product').value = p.product;
+  document.querySelectorAll('#presetBar1 .preset-btn').forEach(b => b.classList.remove('active'));
+  window.event?.target?.closest?.('button')?.classList.add('active');
+}
+
+// ==================== TAB 1: SINGLE EFFECT ====================
+let seChart = null, seSweepChart = null;
+
+// Verdamper als processtromen: voeding opwarmen, verdampen in (eerste) effect, damp condenseren; stoom en condensor als utility
+function publishEvap(key, d) {
+  if (!window.Project) return;
+  const streams = [];
+  if (d.Tfeed > d.TF + 0.5) streams.push({ name: 'Verdampervoeding voorwarmen', Ts: d.TF, Tt: d.Tfeed, CP: d.F * d.cp / 3600 });
+  streams.push({ name: 'Indampen (verdamping effect 1)', Ts: d.Tevap, Tt: d.Tevap + 1, CP: d.qEvap, h: 2500 });
+  streams.push({ name: 'Brüdendamp condenseren', Ts: d.Tvap, Tt: d.Tvap - 1, CP: d.qVap, h: 5000 });
+  Project.publish('evap', { label: d.label, streams, utilities: [
+    { cat: 'heat', label: `Stoom verdamper (${d.Tsteam.toFixed(0)} °C)`, kW: d.qSteam, T: d.Tsteam },
+    { cat: 'cool', label: `Condensor verdamper (${d.Tvap.toFixed(0)} °C)`, kW: d.qVap, T: d.Tvap }] }, key + '_results');
+}
+
+function calcSingleEffect() {
+  const F = v('se_F'), xF = v('se_xF')/100, xL = v('se_xL')/100;
+  const TF = v('se_TF'), Ps = v('se_Ps'), Pe = v('se_Pe'), U = v('se_U');
+
+  if(xL <= xF) { document.getElementById('se_status').innerHTML = '<div class="status-warn">Productconcentratie moet hoger zijn dan voedingsconcentratie!</div>'; return; }
+  if(xL <= 0 || xF < 0) { document.getElementById('se_status').innerHTML = '<div class="status-warn">Ongeldige concentraties!</div>'; return; }
+
+  // Steam & evaporator temperatures
+  const Tsteam = Tsat(Ps);
+  const Tboil_water = Tsat(Pe);
+  const bpe = getBPE(document.getElementById('se_product').value, xL * 100, Tboil_water);
+  const Tboil = Tboil_water + bpe;
+
+  // Mass balance
+  const L = F * xF / xL;
+  const V_evap = F - L;
+
+  // Energy balance
+  const cp = cpFood(xF);
+  const lam_v = lambda(Tboil);
+  const lam_s = lambda(Tsteam);
+
+  // q = V·λv + F·cp·(Tboil - TF) if TF < Tboil (preheating needed)
+  const q_evap = V_evap * lam_v; // kJ/h for evaporation
+  const q_preheat = F * cp * (Tboil - TF); // kJ/h; negatief = flash (voeding warmer dan het kookpunt levert al damp)
+  const q_total = q_evap + q_preheat; // kJ/h
+
+  // Steam required
+  const S = q_total / lam_s; // kg/h
+
+  // Steam economy
+  const SE = V_evap / S;
+
+  // Heat transfer area
+  const dT = Tsteam - Tboil;
+  if(dT <= 0) { document.getElementById('se_status').innerHTML = '<div class="status-warn">Stoomtemperatuur moet hoger zijn dan kookpunt! Verhoog stoomdruk of verlaag verdamperdruk.</div>'; return; }
+  const q_watts = q_total * 1000 / 3600; // kW -> W
+  const A = q_watts / (U * dT);
+
+  // Specific energy consumption
+  const SEC = (S * lam_s) / V_evap; // kJ/kg water evaporated
+
+  // Display results
+  const res = document.getElementById('se_results');
+  res.innerHTML = `
+    <div class="result-box"><div class="value">${V_evap.toFixed(0)}</div><div class="label">Verdampt water</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${L.toFixed(0)}</div><div class="label">Product</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${S.toFixed(0)}</div><div class="label">Stoomverbruik</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${SE.toFixed(2)}</div><div class="label">Stoomeconomie</div><div class="unit">kg/kg</div></div>
+    <div class="result-box"><div class="value">${A.toFixed(1)}</div><div class="label">Warmteoppervlak</div><div class="unit">m²</div></div>
+    <div class="result-box"><div class="value">${Tsteam.toFixed(1)}</div><div class="label">T_steam</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${Tboil.toFixed(1)}</div><div class="label">T_boil</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${bpe.toFixed(2)}</div><div class="label">BPE</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${dT.toFixed(1)}</div><div class="label">ΔT beschikbaar</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${SEC.toFixed(0)}</div><div class="label">SEC</div><div class="unit">kJ/kg H₂O</div></div>
+    <div class="result-box"><div class="value">${(q_total/3600).toFixed(0)}</div><div class="label">Thermisch vermogen</div><div class="unit">kW</div></div>
+    <div class="result-box"><div class="value">${cp.toFixed(3)}</div><div class="label">c_p voeding</div><div class="unit">kJ/kg·K</div></div>
+  `;
+  document.getElementById('se_status').innerHTML = '<div class="status-success">Berekening succesvol afgerond.</div>';
+
+  // Koppeling met het project (Pinch, projecttotalen)
+  publishEvap('se', { F, cp, TF, Tfeed: Tboil, Tevap: Tboil, qEvap: q_evap / 3600, Tsteam, qSteam: q_total / 3600, Tvap: Tboil_water, qVap: V_evap * lam_v / 3600, label: 'Verdamper (1 trap)' });
+
+  // Energy balance chart (Sankey-style bar)
+  renderSEChart(q_evap/3600, q_preheat/3600, q_total/3600);
+
+  // Sweep chart: steam consumption vs product concentration
+  renderSESweep(F, xF, TF, Ps, Pe, U);
+}
+
+function renderSEChart(q_evap_kW, q_preheat_kW, q_total_kW) {
+  const ctx = document.getElementById('se_chart').getContext('2d');
+  if(seChart) seChart.destroy();
+  const s = getComputedStyle(document.documentElement);
+  seChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Verdamping', 'Voorverwarming', 'Totaal'],
+      datasets: [{
+        label: 'Energie (kW)',
+        data: [q_evap_kW.toFixed(1), q_preheat_kW.toFixed(1), q_total_kW.toFixed(1)],
+        backgroundColor: ['rgba(230,126,34,0.7)', 'rgba(56,189,248,0.7)', 'rgba(34,197,94,0.7)'],
+        borderColor: ['#e67e22', '#38bdf8', '#22c55e'],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { title: { display: true, text: 'Energie (kW)', color: s.getPropertyValue('--text-secondary') },
+             ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } },
+        x: { ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderSESweep(F, xF, TF, Ps, Pe, U) {
+  const ctx = document.getElementById('se_sweep_chart').getContext('2d');
+  if(seSweepChart) seSweepChart.destroy();
+  const s = getComputedStyle(document.documentElement);
+
+  const xLs = [], steamData = [], areaData = [], seData = [];
+  for(let xl = (xF*100 + 5); xl <= 75; xl += 2.5) {
+    const xLfrac = xl / 100;
+    const L = F * xF / xLfrac;
+    const Vev = F - L;
+    const Tb_w = Tsat(Pe);
+    const bpe = getBPE(document.getElementById('se_product').value, xl, Tb_w);
+    const Tb = Tb_w + bpe;
+    const Ts = Tsat(Ps);
+    const dT = Ts - Tb;
+    if(dT <= 0) continue;
+    const cp = cpFood(xF);
+    const q = Vev * lambda(Tb) + F * cp * Math.max(0, Tb - TF);
+    const Skg = q / lambda(Ts);
+    const Aw = (q * 1000 / 3600) / (U * dT);
+    xLs.push(xl);
+    steamData.push(Skg.toFixed(0));
+    areaData.push(Aw.toFixed(1));
+    seData.push((Vev / Skg).toFixed(2));
+  }
+
+  seSweepChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: xLs,
+      datasets: [
+        { label: 'Stoom (kg/h)', data: steamData, borderColor: '#e67e22', backgroundColor: 'rgba(230,126,34,0.1)', fill: false, yAxisID: 'y', showLine: true, tension: 0.3 },
+        { label: 'Oppervlak (m²)', data: areaData, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', fill: false, yAxisID: 'y1', showLine: true, tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: s.getPropertyValue('--text-secondary') } } },
+      scales: {
+        x: { title: { display: true, text: 'Productconcentratie (%)', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } },
+        y: { position: 'left', title: { display: true, text: 'Stoom (kg/h)', color: '#e67e22' }, ticks: { color: '#e67e22' }, grid: { color: s.getPropertyValue('--chart-grid') } },
+        y1: { position: 'right', title: { display: true, text: 'Oppervlak (m²)', color: '#38bdf8' }, ticks: { color: '#38bdf8' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+// ==================== TAB 2: MULTI-EFFECT ====================
+let meEconomyChart = null;
+
+// Generate U-value inputs when N changes
+function updateUInputs() {
+  const N = parseInt(document.getElementById('me_N').value) || 3;
+  const wrap = document.getElementById('me_U_inputs');
+  wrap.innerHTML = '';
+  for(let i = 1; i <= N; i++) {
+    const defaultU = Math.max(800, 2000 - (i-1)*200);
+    wrap.innerHTML += `<div class="form-group"><label>U${i} (W/m²·K)</label><input type="number" id="me_U${i}" value="${defaultU}" step="100"></div>`;
+  }
+}
+document.getElementById('me_N').addEventListener('change', updateUInputs);
+updateUInputs();
+
+function calcMultiEffect() {
+  const F = v('me_F'), xF = v('me_xF')/100, xL = v('me_xL')/100;
+  const TF = v('me_TF'), Ps = v('me_Ps'), Pc = v('me_Pc');
+  const N = parseInt(document.getElementById('me_N').value) || 3;
+  const feedDir = document.getElementById('me_feed').value;
+
+  if(xL <= xF) { document.getElementById('me_status').innerHTML = '<div class="status-warn">Productconcentratie moet hoger zijn dan voedingsconcentratie!</div>'; return; }
+
+  // Get U-values
+  const U = [];
+  for(let i = 1; i <= N; i++) U.push(v('me_U' + i));
+
+  const Tsteam = Tsat(Ps);
+  const Tcond = Tsat(Pc);
+
+  // Total evaporation needed
+  const L_final = F * xF / xL;
+  const V_total = F - L_final;
+
+  // Iterative solver
+  // Initial guess: equal evaporation per effect
+  let Vi = new Array(N).fill(V_total / N);
+  let converged = false;
+
+  for(let iter = 0; iter < 50; iter++) {
+    // Calculate concentrations per effect (forward feed)
+    let Li = [], xi = [];
+    if(feedDir === 'forward') {
+      for(let i = 0; i < N; i++) {
+        const L_in = (i === 0) ? F : Li[i-1];
+        const x_in = (i === 0) ? xF : xi[i-1];
+        Li[i] = L_in - Vi[i];
+        xi[i] = L_in * x_in / Li[i];
+      }
+    } else {
+      // Backward feed: feed enters last effect
+      for(let i = N-1; i >= 0; i--) {
+        const L_in = (i === N-1) ? F : Li[i+1];
+        const x_in = (i === N-1) ? xF : xi[i+1];
+        Li[i] = L_in - Vi[i];
+        xi[i] = L_in * x_in / Li[i];
+      }
+    }
+
+    // Calculate BPE for each effect
+    // Distribute pressures linearly between steam and condenser
+    let Pi = [];
+    for(let i = 0; i < N; i++) {
+      Pi[i] = Ps - (i + 1) * (Ps - Pc) / N;
+    }
+
+    let Tboil_w = Pi.map(p => Tsat(p));
+    let bpe_i = [];
+    for(let i = 0; i < N; i++) {
+      bpe_i[i] = getBPE(document.getElementById('me_product').value, xi[i] * 100, Tboil_w[i]);
+    }
+    let Tboil = Tboil_w.map((t, i) => t + bpe_i[i]);
+
+    // Available ΔT per effect
+    let dT = [];
+    for(let i = 0; i < N; i++) {
+      const T_heating = (i === 0) ? Tsteam : Tboil_w[i-1]; // vapor from previous effect (at Tsat, no BPE)
+      dT[i] = T_heating - Tboil[i];
+    }
+
+    // Check for negative ΔT
+    if(dT.some(d => d <= 0)) {
+      document.getElementById('me_status').innerHTML = '<div class="status-warn">Negatieve ΔT in een of meer effecten. Verhoog stoomdruk of verlaag condenserdruk.</div>';
+      return;
+    }
+
+    // Calculate heat transfer per effect: qi = Ui * Ai * dTi
+    // For equal areas: qi/dTi/Ui = constant = A
+    // Total q = sum(qi) = S * lambda_s
+    // qi = Vi * lambda_i + sensible heat
+
+    // Energy balance per effect
+    let qi_new = [];
+    for(let i = 0; i < N; i++) {
+      const lam_i = lambda(Tboil[i]);
+      let q_sens = 0;
+      if(feedDir === 'forward' && i === 0) {
+        q_sens = F * cpFood(xF) * Math.max(0, Tboil[0] - TF);
+      } else if(feedDir === 'backward' && i === N-1) {
+        q_sens = F * cpFood(xF) * Math.max(0, Tboil[N-1] - TF);
+      }
+      qi_new[i] = Vi[i] * lam_i + q_sens;
+    }
+
+    // Distribute ΔT proportional to 1/Ui for equal areas
+    const sum_inv_U = U.reduce((s, u) => s + 1/u, 0);
+    const dT_total_avail = dT.reduce((s, d) => s + d, 0);
+
+    // Update Vi based on energy balance
+    // S * lambda_s = q1 (for first effect)
+    // Vi-1 * lambda(Ti-1) = qi (for subsequent effects)
+    let Vi_new = [...Vi];
+    const lam_s = lambda(Tsteam);
+
+    // First effect: heated by live steam
+    const S0 = qi_new[0] / lam_s;
+
+    // Subsequent effects: heated by vapor from previous effect
+    for(let i = 1; i < N; i++) {
+      const lam_prev = lambda(Tboil[i-1]);
+      Vi_new[i] = qi_new[i] / lambda(Tboil[i]);
+      // Adjust: vapor available from previous effect
+    }
+
+    // Normalize to match total evaporation
+    const V_sum = Vi_new.reduce((s, v) => s + v, 0);
+    const scale = V_total / V_sum;
+    Vi_new = Vi_new.map(v => v * scale);
+
+    // Check convergence
+    let maxDiff = 0;
+    for(let i = 0; i < N; i++) maxDiff = Math.max(maxDiff, Math.abs(Vi_new[i] - Vi[i]));
+    Vi = Vi_new;
+
+    if(maxDiff < 0.1) { converged = true; break; }
+  }
+
+  // Final calculations with converged Vi
+  let Li = [], xi = [];
+  if(feedDir === 'forward') {
+    for(let i = 0; i < N; i++) {
+      const L_in = (i === 0) ? F : Li[i-1];
+      const x_in = (i === 0) ? xF : xi[i-1];
+      Li[i] = L_in - Vi[i];
+      xi[i] = L_in * x_in / Li[i];
+    }
+  } else {
+    for(let i = N-1; i >= 0; i--) {
+      const L_in = (i === N-1) ? F : Li[i+1];
+      const x_in = (i === N-1) ? xF : xi[i+1];
+      Li[i] = L_in - Vi[i];
+      xi[i] = L_in * x_in / Li[i];
+    }
+  }
+
+  let Pi = [];
+  for(let i = 0; i < N; i++) Pi[i] = Ps - (i + 1) * (Ps - Pc) / N;
+  let Tboil_w = Pi.map(p => Tsat(p));
+  let bpe_i = Tboil_w.map((t, i) => getBPE(document.getElementById('me_product').value, xi[i] * 100, t));
+  let Tboil = Tboil_w.map((t, i) => t + bpe_i[i]);
+
+  let dT = [];
+  for(let i = 0; i < N; i++) {
+    const T_heating = (i === 0) ? Tsteam : Tboil_w[i-1];
+    dT[i] = T_heating - Tboil[i];
+  }
+
+  // Calculate areas and steam
+  let qi = [], Ai = [];
+  for(let i = 0; i < N; i++) {
+    const lam_i = lambda(Tboil[i]);
+    let q_sens = 0;
+    if(feedDir === 'forward' && i === 0) q_sens = F * cpFood(xF) * Math.max(0, Tboil[0] - TF);
+    else if(feedDir === 'backward' && i === N-1) q_sens = F * cpFood(xF) * Math.max(0, Tboil[N-1] - TF);
+    qi[i] = Vi[i] * lam_i + q_sens;
+    Ai[i] = (qi[i] * 1000 / 3600) / (U[i] * Math.max(dT[i], 0.1));
+  }
+
+  const S0 = qi[0] / lambda(Tsteam);
+  const SE = V_total / S0;
+  const A_total = Ai.reduce((s, a) => s + a, 0);
+  const SEC = (S0 * lambda(Tsteam)) / V_total;
+
+  // Display summary
+  const res = document.getElementById('me_results');
+  res.innerHTML = `
+    <div class="result-box"><div class="value">${V_total.toFixed(0)}</div><div class="label">Totaal verdampt</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${L_final.toFixed(0)}</div><div class="label">Product</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${S0.toFixed(0)}</div><div class="label">Stoomverbruik</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${SE.toFixed(2)}</div><div class="label">Stoomeconomie</div><div class="unit">kg/kg</div></div>
+    <div class="result-box"><div class="value">${A_total.toFixed(1)}</div><div class="label">Totaal oppervlak</div><div class="unit">m²</div></div>
+    <div class="result-box"><div class="value">${SEC.toFixed(0)}</div><div class="label">SEC</div><div class="unit">kJ/kg H₂O</div></div>
+  `;
+  document.getElementById('me_status').innerHTML = converged ?
+    '<div class="status-success">Iteratieve solver geconvergeerd.</div>' :
+    '<div class="status-warn">Solver niet volledig geconvergeerd na 50 iteraties.</div>';
+
+  // Koppeling met het project: stoom naar effect 1, damp uit het laatste effect naar de condensor
+  {
+    const iFeed = feedDir === 'forward' ? 0 : N - 1, cpF = cpFood(xF);
+    const qSens = F * cpF * Math.max(0, Tboil[iFeed] - TF) / 3600;
+    publishEvap('me', { F, cp: cpF, TF, Tfeed: Tboil[iFeed], Tevap: Tboil[0], qEvap: qi[0] / 3600 - (iFeed === 0 ? qSens : 0), Tsteam, qSteam: qi[0] / 3600,
+      Tvap: Tboil_w[N - 1], qVap: Vi[N - 1] * lambda(Tboil[N - 1]) / 3600, label: `Verdamper (${N} trappen)` });
+  }
+
+  // Flow diagram
+  renderFlowDiagram(N, F, xF, Vi, Li, xi, Tboil, S0, feedDir, Tsteam);
+
+  // Detail table
+  renderMETable(N, Vi, Li, xi, Tboil, Tboil_w, bpe_i, dT, qi, Ai, U, Pi);
+
+  // Economy chart
+  renderEconomyChart(F, xF, xL, TF, Ps, Pc, U[0]);
+}
+
+function renderFlowDiagram(N, F, xF, Vi, Li, xi, Tboil, S0, feedDir, Tsteam) {
+  const wrap = document.getElementById('me_flow_diagram');
+  let html = '';
+
+  // Steam input
+  html += `<div class="flow-box" style="border-color:#38bdf8;">
+    <div class="fx-title">Stoom</div>
+    <div class="fx-val">${S0.toFixed(0)} kg/h</div>
+    <div class="fx-sub">${Tsteam.toFixed(1)}°C</div>
+  </div>`;
+  html += '<div class="flow-arrow">&rarr;</div>';
+
+  for(let i = 0; i < N; i++) {
+    html += `<div class="flow-box">
+      <div class="fx-title">Effect ${i+1}</div>
+      <div class="fx-val">V=${Vi[i].toFixed(0)}</div>
+      <div class="fx-sub">T=${Tboil[i].toFixed(1)}°C</div>
+      <div class="fx-sub">x=${(xi[i]*100).toFixed(1)}%</div>
+    </div>`;
+    if(i < N-1) html += '<div class="flow-arrow">&rarr;</div>';
+  }
+
+  html += '<div class="flow-arrow">&rarr;</div>';
+  html += `<div class="flow-box" style="border-color:#22c55e;">
+    <div class="fx-title">Product</div>
+    <div class="fx-val">${Li[feedDir==='forward'?N-1:0].toFixed(0)} kg/h</div>
+    <div class="fx-sub">${(xi[feedDir==='forward'?N-1:0]*100).toFixed(1)}%</div>
+  </div>`;
+
+  wrap.innerHTML = html;
+}
+
+function renderMETable(N, Vi, Li, xi, Tboil, Tboil_w, bpe_i, dT, qi, Ai, U, Pi) {
+  const wrap = document.getElementById('me_table_wrap');
+  let html = '<table><thead><tr><th>Effect</th><th>P (kPa)</th><th>T_boil (°C)</th><th>BPE (°C)</th><th>ΔT (°C)</th><th>V (kg/h)</th><th>L (kg/h)</th><th>x (%)</th><th>q (kW)</th><th>U (W/m²·K)</th><th>A (m²)</th></tr></thead><tbody>';
+  for(let i = 0; i < N; i++) {
+    html += `<tr>
+      <td>${i+1}</td>
+      <td>${Pi[i].toFixed(1)}</td>
+      <td>${Tboil[i].toFixed(1)}</td>
+      <td>${bpe_i[i].toFixed(2)}</td>
+      <td>${dT[i].toFixed(1)}</td>
+      <td>${Vi[i].toFixed(0)}</td>
+      <td>${Li[i].toFixed(0)}</td>
+      <td>${(xi[i]*100).toFixed(1)}</td>
+      <td>${(qi[i]/3600).toFixed(1)}</td>
+      <td>${U[i]}</td>
+      <td>${Ai[i].toFixed(1)}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function renderEconomyChart(F, xF, xL, TF, Ps, Pc, U_base) {
+  const ctx = document.getElementById('me_economy_chart').getContext('2d');
+  if(meEconomyChart) meEconomyChart.destroy();
+  const s = getComputedStyle(document.documentElement);
+
+  const ns = [1,2,3,4,5,6,7];
+  const seVals = [], secVals = [], areaVals = [];
+
+  for(const n of ns) {
+    // Simplified calculation for each N
+    const Tsteam = Tsat(Ps), Tcond = Tsat(Pc);
+    const L_final = F * xF / xL;
+    const V_total = F - L_final;
+
+    // Approximate: SE ≈ 0.85 * N (practical)
+    // More accurate: iterate
+    let Vi_approx = new Array(n).fill(V_total / n);
+    let S_approx = 0;
+    let A_total = 0;
+
+    // Simple model: each effect uses vapor from previous
+    // First effect: S * λs = V1 * λ1 + sensible
+    // Subsequent: Vi-1 * λ(i-1) = Vi * λi
+    const lam_s = lambda(Tsteam);
+    const dT_per = (Tsteam - Tcond) / n;
+
+    for(let i = 0; i < n; i++) {
+      const Ti = Tsteam - (i+1) * dT_per;
+      const Ui = Math.max(800, U_base - i * 150);
+      const lam_i = lambda(Ti);
+      if(i === 0) {
+        const q_sens = F * cpFood(xF) * Math.max(0, Ti - TF);
+        const q1 = Vi_approx[0] * lam_i + q_sens;
+        S_approx = q1 / lam_s;
+      }
+      const q_i = Vi_approx[i] * lam_i;
+      A_total += (q_i * 1000 / 3600) / (Math.max(800, U_base - i*150) * Math.max(dT_per, 1));
+    }
+
+    const se = V_total / S_approx;
+    const sec = (S_approx * lam_s) / V_total;
+    seVals.push(se.toFixed(2));
+    secVals.push(sec.toFixed(0));
+    areaVals.push(A_total.toFixed(1));
+  }
+
+  meEconomyChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ns,
+      datasets: [
+        { label: 'Stoomeconomie', data: seVals, borderColor: '#e67e22', showLine: true, tension: 0.3, yAxisID: 'y' },
+        { label: 'SEC (kJ/kg)', data: secVals, borderColor: '#38bdf8', showLine: true, tension: 0.3, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: s.getPropertyValue('--text-secondary') } } },
+      scales: {
+        x: { title: { display: true, text: 'Aantal Effecten', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } },
+        y: { position: 'left', title: { display: true, text: 'Stoomeconomie', color: '#e67e22' }, ticks: { color: '#e67e22' }, grid: { color: s.getPropertyValue('--chart-grid') } },
+        y1: { position: 'right', title: { display: true, text: 'SEC (kJ/kg)', color: '#38bdf8' }, ticks: { color: '#38bdf8' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+// ==================== TAB 3: BPE ====================
+let bpeChart = null, bpeDuhringChart = null;
+
+function calcBPE() {
+  const product = document.getElementById('bpe_product').value;
+  const conc = v('bpe_conc');
+  const P = v('bpe_P');
+
+  const Tb_w = Tsat(P);
+  const bpe = getBPE(product, conc, Tb_w);
+  const Tb_sol = Tb_w + bpe;
+
+  const res = document.getElementById('bpe_results');
+  res.innerHTML = `
+    <div class="result-box"><div class="value">${bpe.toFixed(2)}</div><div class="label">BPE</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${Tb_w.toFixed(1)}</div><div class="label">Kookpunt water</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${Tb_sol.toFixed(1)}</div><div class="label">Kookpunt oplossing</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${P.toFixed(1)}</div><div class="label">Druk</div><div class="unit">kPa abs</div></div>
+  `;
+
+  renderBPEChart(product, P);
+  renderDuhringChart(product);
+}
+
+function renderBPEChart(product, P) {
+  const ctx = document.getElementById('bpe_chart').getContext('2d');
+  if(bpeChart) bpeChart.destroy();
+  const s = getComputedStyle(document.documentElement);
+
+  const concs = [], bpes = [];
+  const Tb_w = Tsat(P);
+  for(let c = 0; c <= 75; c += 2.5) {
+    concs.push(c);
+    bpes.push(getBPE(product, c, Tb_w).toFixed(2));
+  }
+
+  bpeChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: concs,
+      datasets: [{
+        label: 'BPE (°C)',
+        data: bpes,
+        borderColor: '#e67e22',
+        backgroundColor: 'rgba(230,126,34,0.1)',
+        fill: true,
+        showLine: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: s.getPropertyValue('--text-secondary') } } },
+      scales: {
+        x: { title: { display: true, text: 'Concentratie (°Brix / %TS)', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } },
+        y: { title: { display: true, text: 'BPE (°C)', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } }
+      }
+    }
+  });
+}
+
+function renderDuhringChart(product) {
+  const ctx = document.getElementById('bpe_duhring_chart').getContext('2d');
+  if(bpeDuhringChart) bpeDuhringChart.destroy();
+  const s = getComputedStyle(document.documentElement);
+
+  const pressures = [10, 20, 30, 50, 70, 101.325, 150, 200, 300];
+  const concs = [0, 20, 40, 60];
+  const colors = ['#94a3b8', '#38bdf8', '#e67e22', '#ef4444'];
+
+  const datasets = concs.map((c, idx) => {
+    const data = pressures.map(p => {
+      const Tw = Tsat(p);
+      return { x: Tw, y: Tw + getBPE(product, c, Tw) };
+    });
+    return {
+      label: `${c}%`,
+      data: data,
+      borderColor: colors[idx],
+      showLine: true,
+      tension: 0.3,
+      pointRadius: 3
+    };
+  });
+
+  bpeDuhringChart = new Chart(ctx, {
+    type: 'scatter',
+    data: { datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: s.getPropertyValue('--text-secondary') } }, title: { display: true, text: 'Dühring-diagram', color: s.getPropertyValue('--text-primary') } },
+      scales: {
+        x: { title: { display: true, text: 'Kookpunt water (°C)', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } },
+        y: { title: { display: true, text: 'Kookpunt oplossing (°C)', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } }
+      }
+    }
+  });
+}
+
+// ==================== TAB 4: OPTIMUM DESIGN ====================
+let optChart = null;
+
+function calcOptimum() {
+  const F = v('opt_F'), xF = v('opt_xF')/100, xL = v('opt_xL')/100;
+  const TF = v('opt_TF'), Ps = v('opt_Ps'), Pc = v('opt_Pc'), U_avg = v('opt_U');
+  const Csteam = v('opt_Csteam'), Carea = v('opt_Carea');
+  const hours = v('opt_hours'), depr = v('opt_depr');
+
+  const Tsteam = Tsat(Ps), Tcond = Tsat(Pc);
+  const L_final = F * xF / xL;
+  const V_total = F - L_final;
+
+  const results = [];
+  for(let N = 1; N <= 7; N++) {
+    // Simplified model for each N
+    const dT_per = (Tsteam - Tcond) / N;
+    let S_est = 0, A_total = 0;
+
+    for(let i = 0; i < N; i++) {
+      const Ti = Tsteam - (i+0.5) * dT_per;
+      const Ui = Math.max(600, U_avg - i * 150);
+      const Vi_est = V_total / N;
+      const lam_i = lambda(Ti);
+
+      if(i === 0) {
+        const q_sens = F * cpFood(xF) * Math.max(0, Ti - TF);
+        S_est = (Vi_est * lam_i + q_sens) / lambda(Tsteam);
+      }
+      const q_i = Vi_est * lam_i;
+      A_total += (q_i * 1000 / 3600) / (Ui * Math.max(dT_per, 1));
+    }
+
+    const SE = V_total / S_est;
+    const steam_cost_yr = S_est * hours * Csteam / 1000; // €/year
+    const capital_cost = A_total * N * Carea; // Total capital (simplified: N effects)
+    const annual_capital = capital_cost / depr;
+    const total_annual = steam_cost_yr + annual_capital;
+
+    results.push({ N, SE: SE.toFixed(2), S: S_est.toFixed(0), A: A_total.toFixed(1),
+      steam_cost: steam_cost_yr.toFixed(0), capital: capital_cost.toFixed(0),
+      annual_cap: annual_capital.toFixed(0), total: total_annual.toFixed(0) });
+  }
+
+  // Find optimum
+  const minCost = Math.min(...results.map(r => parseFloat(r.total)));
+  const optN = results.find(r => parseFloat(r.total) === minCost);
+
+  // Render table
+  const wrap = document.getElementById('opt_table_wrap');
+  let html = '<table><thead><tr><th>N</th><th>SE</th><th>Stoom (kg/h)</th><th>A totaal (m²)</th><th>Stoomkosten (€/j)</th><th>Kapitaalkosten (€)</th><th>Afschr. (€/j)</th><th>Totaal (€/j)</th></tr></thead><tbody>';
+  for(const r of results) {
+    const isBest = parseFloat(r.total) === minCost;
+    html += `<tr style="${isBest ? 'background:rgba(34,197,94,0.15);font-weight:700;' : ''}">
+      <td>${r.N}${isBest ? ' ★' : ''}</td><td>${r.SE}</td><td>${r.S}</td><td>${r.A}</td>
+      <td>€${parseInt(r.steam_cost).toLocaleString()}</td><td>€${parseInt(r.capital).toLocaleString()}</td>
+      <td>€${parseInt(r.annual_cap).toLocaleString()}</td><td>€${parseInt(r.total).toLocaleString()}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+
+  // Render chart
+  renderOptChart(results);
+}
+
+function renderOptChart(results) {
+  const ctx = document.getElementById('opt_chart').getContext('2d');
+  if(optChart) optChart.destroy();
+  const s = getComputedStyle(document.documentElement);
+
+  optChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: results.map(r => r.N + ' effect' + (r.N > 1 ? 'en' : '')),
+      datasets: [
+        { label: 'Stoomkosten (€/j)', data: results.map(r => parseInt(r.steam_cost)), backgroundColor: 'rgba(230,126,34,0.7)', stack: 'cost' },
+        { label: 'Afschrijving (€/j)', data: results.map(r => parseInt(r.annual_cap)), backgroundColor: 'rgba(56,189,248,0.7)', stack: 'cost' },
+        { label: 'Totaal (€/j)', data: results.map(r => parseInt(r.total)), type: 'line', borderColor: '#22c55e', showLine: true, tension: 0.3, pointRadius: 5, fill: false, yAxisID: 'y' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: s.getPropertyValue('--text-secondary') } } },
+      scales: {
+        x: { ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { display: false }, stacked: true },
+        y: { stacked: true, title: { display: true, text: 'Kosten (€/jaar)', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } }
+      }
+    }
+  });
+}
+
+// ==================== TAB 5: MONTE CARLO ====================
+let mcHistSteam = null, mcHistArea = null;
+
+function runMonteCarlo() {
+  const baseF = v('mc_F'), basexF = v('mc_xF')/100, basexL = v('mc_xL')/100;
+  const baseU = v('mc_U'), Ps = v('mc_Ps'), Pe = v('mc_Pe'), TF = v('mc_TF');
+  const dF = v('mc_dF')/100, dxF = v('mc_dxF')/100, dU = v('mc_dU')/100;
+  const nsim = Math.min(parseInt(document.getElementById('mc_nsim').value) || 5000, 50000);
+
+  const steamResults = [], areaResults = [];
+
+  for(let i = 0; i < nsim; i++) {
+    // Random normal (Box-Muller)
+    const rn = () => { let u=0,v=0; while(u===0)u=Math.random(); while(v===0)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+
+    const F = baseF * (1 + dF * rn());
+    const xF = Math.max(0.01, basexF * (1 + dxF * rn()));
+    const xL = basexL; // target is fixed
+    const U_val = Math.max(100, baseU * (1 + dU * rn()));
+
+    if(xL <= xF || F <= 0) continue;
+
+    const Tsteam = Tsat(Ps);
+    const Tb_w = Tsat(Pe);
+    const bpe = getBPE(document.getElementById('se_product').value, xL * 100, Tb_w);
+    const Tb = Tb_w + bpe;
+    const dT = Tsteam - Tb;
+    if(dT <= 0) continue;
+
+    const L = F * xF / xL;
+    const V = F - L;
+    const cp = cpFood(xF);
+    const q = V * lambda(Tb) + F * cp * Math.max(0, Tb - TF);
+    const S = q / lambda(Tsteam);
+    const A = (q * 1000 / 3600) / (U_val * dT);
+
+    steamResults.push(S);
+    areaResults.push(A);
+  }
+
+  if(steamResults.length < 10) {
+    document.getElementById('mc_results').innerHTML = '<div class="status-warn">Te weinig geldige simulaties. Controleer invoerwaarden.</div>';
+    return;
+  }
+
+  // Statistics
+  const mean = arr => arr.reduce((s,v) => s+v, 0) / arr.length;
+  const std = arr => { const m = mean(arr); return Math.sqrt(arr.reduce((s,v) => s + (v-m)**2, 0) / arr.length); };
+  const pct = (arr, p) => { const sorted = [...arr].sort((a,b) => a-b); return sorted[Math.floor(p * sorted.length)]; };
+
+  const mS = mean(steamResults), sS = std(steamResults);
+  const mA = mean(areaResults), sA = std(areaResults);
+
+  const res = document.getElementById('mc_results');
+  res.innerHTML = `
+    <div class="result-box"><div class="value">${mS.toFixed(0)}</div><div class="label">Gem. stoom</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${sS.toFixed(0)}</div><div class="label">Std. stoom</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${pct(steamResults,0.05).toFixed(0)} – ${pct(steamResults,0.95).toFixed(0)}</div><div class="label">P5–P95 stoom</div><div class="unit">kg/h</div></div>
+    <div class="result-box"><div class="value">${mA.toFixed(1)}</div><div class="label">Gem. oppervlak</div><div class="unit">m²</div></div>
+    <div class="result-box"><div class="value">${sA.toFixed(1)}</div><div class="label">Std. oppervlak</div><div class="unit">m²</div></div>
+    <div class="result-box"><div class="value">${pct(areaResults,0.05).toFixed(1)} – ${pct(areaResults,0.95).toFixed(1)}</div><div class="label">P5–P95 oppervlak</div><div class="unit">m²</div></div>
+    <div class="result-box"><div class="value">${steamResults.length}</div><div class="label">Geldige simulaties</div><div class="unit">van ${nsim}</div></div>
+  `;
+
+  renderHistogram('mc_hist_steam', mcHistSteam, steamResults, 'Stoomverbruik (kg/h)', v => { mcHistSteam = v; });
+  renderHistogram('mc_hist_area', mcHistArea, areaResults, 'Oppervlak (m²)', v => { mcHistArea = v; });
+}
+
+function renderHistogram(canvasId, chartRef, data, xlabel, setter) {
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  if(chartRef) chartRef.destroy();
+  const s = getComputedStyle(document.documentElement);
+
+  // Create bins
+  const min = Math.min(...data), max = Math.max(...data);
+  const nBins = 30;
+  const binWidth = (max - min) / nBins;
+  const bins = new Array(nBins).fill(0);
+  const labels = [];
+  for(let i = 0; i < nBins; i++) {
+    const lo = min + i * binWidth;
+    labels.push(lo.toFixed(0));
+    for(const v of data) {
+      if(v >= lo && v < lo + binWidth) bins[i]++;
+    }
+  }
+
+  const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Frequentie',
+        data: bins,
+        backgroundColor: 'rgba(230,126,34,0.6)',
+        borderColor: '#e67e22',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: xlabel, color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary'), maxTicksLimit: 10 }, grid: { display: false } },
+        y: { title: { display: true, text: 'Frequentie', color: s.getPropertyValue('--text-secondary') }, ticks: { color: s.getPropertyValue('--text-secondary') }, grid: { color: s.getPropertyValue('--chart-grid') } }
+      }
+    }
+  });
+  setter(chart);
+}
+
+// ==================== TAB 6: SCENARIOS & EXPORT ====================
+const STORAGE_KEY = 'verdamper_scenarios';
+
+function getScenarios() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+}
+
+function saveScenario() {
+  const title = document.getElementById('sc_title').value || 'Naamloos';
+  const scenarios = getScenarios();
+  const data = {
+    title,
+    date: new Date().toISOString().slice(0,16).replace('T',' '),
+    tab1: {
+      F: v('se_F'), xF: v('se_xF'), xL: v('se_xL'), TF: v('se_TF'),
+      Ps: v('se_Ps'), Pe: v('se_Pe'), U: v('se_U'),
+      type: document.getElementById('se_type').value
+    },
+    tab2: {
+      F: v('me_F'), xF: v('me_xF'), xL: v('me_xL'), TF: v('me_TF'),
+      Ps: v('me_Ps'), Pc: v('me_Pc'), N: v('me_N'),
+      feed: document.getElementById('me_feed').value
+    }
+  };
+  scenarios.push(data);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(scenarios));
+  renderScenarioList();
+}
+
+function loadScenario(idx) {
+  const scenarios = getScenarios();
+  const d = scenarios[idx];
+  if(!d) return;
+  if(d.tab1) {
+    sv('se_F', d.tab1.F); sv('se_xF', d.tab1.xF); sv('se_xL', d.tab1.xL); sv('se_TF', d.tab1.TF);
+    sv('se_Ps', d.tab1.Ps); sv('se_Pe', d.tab1.Pe); sv('se_U', d.tab1.U);
+    document.getElementById('se_type').value = d.tab1.type || 'falling';
+  }
+  if(d.tab2) {
+    sv('me_F', d.tab2.F); sv('me_xF', d.tab2.xF); sv('me_xL', d.tab2.xL); sv('me_TF', d.tab2.TF);
+    sv('me_Ps', d.tab2.Ps); sv('me_Pc', d.tab2.Pc); sv('me_N', d.tab2.N);
+    document.getElementById('me_feed').value = d.tab2.feed || 'forward';
+    updateUInputs();
+  }
+}
+
+function deleteScenario(idx) {
+  const scenarios = getScenarios();
+  scenarios.splice(idx, 1);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(scenarios));
+  renderScenarioList();
+}
+
+function renderScenarioList() {
+  const scenarios = getScenarios();
+  const wrap = document.getElementById('sc_list');
+  if(scenarios.length === 0) { wrap.innerHTML = '<div class="status-info">Geen opgeslagen scenario\'s.</div>'; return; }
+  let html = '<table><thead><tr><th>#</th><th>Titel</th><th>Datum</th><th>Acties</th></tr></thead><tbody>';
+  scenarios.forEach((s, i) => {
+    html += `<tr><td>${i+1}</td><td>${s.title}</td><td>${s.date}</td><td>
+      <button class="btn-sm" onclick="loadScenario(${i})">Laden</button>
+      <button class="btn-sm" onclick="deleteScenario(${i})" style="margin-left:4px;">Verwijderen</button>
+    </td></tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function exportCSV() {
+  // Export current single-effect results
+  const F = v('se_F'), xF = v('se_xF'), xL = v('se_xL'), TF = v('se_TF');
+  const Ps = v('se_Ps'), Pe = v('se_Pe'), U = v('se_U');
+  const Tsteam = Tsat(Ps), Tb_w = Tsat(Pe);
+  const bpe = getBPE(document.getElementById('se_product').value, xL, Tb_w);
+  const Tb = Tb_w + bpe;
+  const L = F * (xF/100) / (xL/100);
+  const V = F - L;
+  const cp = cpFood(xF/100);
+  const q = V * lambda(Tb) + F * cp * Math.max(0, Tb - TF);
+  const S = q / lambda(Tsteam);
+  const SE = V / S;
+  const A = (q * 1000 / 3600) / (U * (Tsteam - Tb));
+
+  let csv = 'Parameter,Waarde,Eenheid\n';
+  csv += `Voedingsdebiet,${F},kg/h\n`;
+  csv += `Voedingsconcentratie,${xF},%\n`;
+  csv += `Productconcentratie,${xL},%\n`;
+  csv += `Voedingstemperatuur,${TF},°C\n`;
+  csv += `Stoomdruk,${Ps},kPa abs\n`;
+  csv += `Verdamperdruk,${Pe},kPa abs\n`;
+  csv += `U-waarde,${U},W/m²·K\n`;
+  csv += `Verdampt water,${V.toFixed(0)},kg/h\n`;
+  csv += `Product,${L.toFixed(0)},kg/h\n`;
+  csv += `Stoomverbruik,${S.toFixed(0)},kg/h\n`;
+  csv += `Stoomeconomie,${SE.toFixed(2)},kg/kg\n`;
+  csv += `Warmteoppervlak,${A.toFixed(1)},m²\n`;
+  csv += `BPE,${bpe.toFixed(2)},°C\n`;
+  csv += `T_steam,${Tsteam.toFixed(1)},°C\n`;
+  csv += `T_boil,${Tb.toFixed(1)},°C\n`;
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'verdamper_resultaten.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function printRapport() {
+  const printContent = document.querySelector('.tab-content.active').innerHTML;
+  const printWindow = document.createElement('iframe');
+  printWindow.style.display = 'none';
+  document.body.appendChild(printWindow);
+  const doc = printWindow.contentDocument;
+  doc.open();
+  doc.write(`<!DOCTYPE html><html><head><title>Verdamper Rapport</title>
+    <style>body{font-family:'Segoe UI',sans-serif;padding:2rem;color:#333;font-size:12px;}
+    h3{color:#e67e22;border-bottom:1px solid #ddd;padding-bottom:0.5rem;}
+    table{width:100%;border-collapse:collapse;margin:1rem 0;}
+    th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:11px;}
+    th{background:#f5f5f5;}
+    .result-box{display:inline-block;border-left:3px solid #e67e22;padding:8px 12px;margin:4px;background:#f9f9f9;}
+    .result-box .value{font-size:1.2rem;font-weight:700;}
+    .result-box .label{font-size:0.65rem;color:#666;text-transform:uppercase;}
+    .result-box .unit{font-size:0.7rem;color:#888;}
+    .results-grid{display:flex;flex-wrap:wrap;gap:8px;}
+    canvas{display:none;}
+    .presets,.btn-primary,.btn-sm,.export-bar,.form-grid,.formula-box{display:none;}
+    </style></head><body>
+    <h2>Verdamper & Concentratie Calculator — Rapport</h2>
+    <p>Datum: ${new Date().toLocaleString('nl-NL')}</p>
+    ${printContent}
+    </body></html>`);
+  doc.close();
+  setTimeout(() => { printWindow.contentWindow.print(); document.body.removeChild(printWindow); }, 500);
+}
+
+// Initialize
+renderScenarioList();
+</script>
+</body>
+</html>

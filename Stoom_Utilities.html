@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Stoom & Utilities — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/neutriumJS.thermo.IAPWS97.min.js"></script>
+<script src="lib/steam.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; transition:background 0.3s,color 0.3s; }
+
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; align-items:center; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-icon:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 1rem; border-radius:0.5rem; cursor:pointer; text-decoration:none; font-size:0.85rem; display:flex; align-items:center; gap:0.5rem; }
+.btn-back:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.unit-switch { display:flex; align-items:center; gap:0.4rem; font-size:0.78rem; color:var(--text-secondary); }
+.unit-switch select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.35rem 0.5rem; border-radius:0.375rem; }
+
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; white-space:nowrap; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); }
+.tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.container { max-width:1400px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem; }
+.grid-side { display:grid; grid-template-columns:minmax(320px,420px) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1000px){ .grid-2,.grid-side{grid-template-columns:1fr;} .container{padding:1rem;} .tabs,.header{padding-left:1rem;padding-right:1rem;} }
+
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.5rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { color:var(--text-primary); font-size:0.9rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:0.9rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+.form-group input,.form-group select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.5rem 0.75rem; border-radius:0.375rem; font-size:0.875rem; width:100%; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--accent); }
+.form-group.hidden { display:none; }
+
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem; }
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.7rem 1.4rem; border-radius:0.5rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.45rem 0.85rem; border-radius:0.375rem; cursor:pointer; font-size:0.78rem; }
+.btn-sm:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.375rem 0.75rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0.9rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.8rem 1rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.3rem; font-weight:700; color:var(--text-primary); }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hl { border-left-color:#22c55e; }
+
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); color:var(--text-primary); padding:0.55rem 0.7rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.45rem 0.7rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+tr:nth-child(even) td { background:var(--table-row-alt); }
+
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-family:'SF Mono','Menlo',monospace; font-size:0.78rem; color:var(--text-secondary); margin:0.5rem 0 1rem; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.8125rem; margin:0.5rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+.status-ok { background:var(--status-success-bg); border:1px solid var(--status-success-border); color:#4ade80; }
+
+.chart-container { position:relative; height:520px; }
+.chart-container.small { height:300px; }
+.split-bar { display:flex; height:28px; border-radius:6px; overflow:hidden; margin:0.5rem 0 1rem; font-size:0.72rem; color:#fff; font-weight:600; }
+.split-bar div { display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden; }
+
+.state-list .item { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.5rem 0.25rem; border-bottom:1px solid var(--border); font-size:0.8rem; }
+.state-list .item b { color:var(--text-primary); }
+
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); margin-top:10px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>Stoom &amp; Utilities <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <div class="unit-switch">
+      <label for="pUnit">Druk invoeren in</label>
+      <select id="pUnit" onchange="onUnitChange()">
+        <option value="barg">bar(g) — overdruk</option>
+        <option value="bara">bar(a) — absoluut</option>
+      </select>
+    </div>
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-table',this)">Stoomtabel</button>
+  <button class="tab-btn" onclick="showTab('tab-diagram',this)">T-s &amp; h-s Diagram</button>
+  <button class="tab-btn" onclick="showTab('tab-cond',this)">Condensatie &amp; Warmtewisselaar</button>
+  <button class="tab-btn" onclick="showTab('tab-flash',this)">Stoomverbruik &amp; Flashstoom</button>
+  <button class="tab-btn" onclick="showTab('tab-dsi',this)">Directe Stoominjectie</button>
+  <button class="tab-btn" id="tabBtnProj" onclick="showTab('tab-proj',this)">Projecttotalen</button>
+</div>
+
+<div class="container">
+<div id="libError" class="status-error" style="display:none;"></div>
+
+<!-- ===================== TAB 1: STOOMTABEL ===================== -->
+<div id="tab-table" class="tab-content active">
+<div class="grid-side">
+  <div>
+    <div class="section">
+      <h3>Toestand berekenen</h3>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Invoer</label>
+          <select id="st_mode" onchange="setStateMode()">
+            <option value="pT">Druk + temperatuur</option>
+            <option value="px">Druk + dampkwaliteit x (verzadigd / nat)</option>
+            <option value="Tx">Temperatuur + dampkwaliteit x (verzadigd / nat)</option>
+            <option value="pH">Druk + enthalpie</option>
+            <option value="pS">Druk + entropie</option>
+          </select>
+        </div>
+        <div class="form-group" id="st_a_grp"><label id="st_a_lbl">Druk</label><input type="number" id="st_a" value="2" step="any"></div>
+        <div class="form-group" id="st_b_grp"><label id="st_b_lbl">Temperatuur (°C)</label><input type="number" id="st_b" value="200" step="any"></div>
+        <div class="form-group" style="grid-column:1/-1;"><label>Naam (voor lijst)</label><input type="text" id="st_label" placeholder="bijv. Stoomtoevoer"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="calcState()">Bereken</button>
+        <button class="btn-sm" onclick="addState()">+ Aan lijst toevoegen</button>
+      </div>
+      <div id="st_msg"></div>
+    </div>
+
+    <div class="section">
+      <h3>Opgeslagen toestanden</h3>
+      <div class="state-list" id="stateList"><p class="muted">Nog geen toestanden. Bereken er één en klik op <b>Aan lijst toevoegen</b>. Ze verschijnen ook in het diagram.</p></div>
+      <h4>Verschil tussen twee toestanden</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>Van</label><select id="cmp1"></select></div>
+        <div class="form-group"><label>Naar</label><select id="cmp2"></select></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-sm" onclick="compareStates()">Vergelijk</button>
+        <button class="btn-sm" onclick="exportStates()">Exporteer lijst (CSV)</button>
+        <button class="btn-sm" onclick="clearStates()">Lijst wissen</button>
+      </div>
+      <div class="table-wrap" style="margin-top:0.75rem;"><table id="cmpTable"></table></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section">
+      <h3>Eigenschappen</h3>
+      <div class="results-grid" id="st_boxes"></div>
+      <div class="table-wrap"><table id="st_props"></table></div>
+      <p class="muted" style="margin-top:0.75rem;">IAPWS-IF97 (industriële formulering voor water en stoom). Transporteigenschappen volgens IAPWS 2008/2011. Bij natte stoom zijn c<sub>p</sub>, &mu; en k niet gedefinieerd. Verzadiging ondersteund van 0,01 tot 350 &deg;C.</p>
+    </div>
+
+    <div class="section">
+      <h3>Verzadigingstabel</h3>
+      <div class="presets">
+        <button class="preset-btn" onclick="satPreset('plant')">Fabrieksstoom 0–12 bar(g)</button>
+        <button class="preset-btn" onclick="satPreset('vacuum')">Vacuüm (indampen) 40–100 &deg;C</button>
+        <button class="preset-btn" onclick="satPreset('steril')">Sterilisatie 100–150 &deg;C</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Reeks op</label><select id="sat_by"><option value="p">Druk</option><option value="T">Temperatuur (°C)</option></select></div>
+        <div class="form-group"><label>Van</label><input type="number" id="sat_from" value="0" step="any"></div>
+        <div class="form-group"><label>Tot</label><input type="number" id="sat_to" value="12" step="any"></div>
+        <div class="form-group"><label>Stap</label><input type="number" id="sat_step" value="1" step="any" min="0"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="buildSatTable()">Maak tabel</button>
+        <button class="btn-sm" onclick="exportTable('satTable','verzadigingstabel.csv')">Exporteer CSV</button>
+      </div>
+      <div id="sat_msg"></div>
+      <div class="table-wrap" style="margin-top:1rem;"><table id="satTable"></table></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 2: DIAGRAM ===================== -->
+<div id="tab-diagram" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Diagraminstellingen</h3>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1;"><label>Diagram</label>
+        <select id="dg_type" onchange="drawDiagram()">
+          <option value="Ts">T-s (temperatuur–entropie)</option>
+          <option value="hs">h-s (Mollier)</option>
+        </select>
+      </div>
+      <div class="form-group" style="grid-column:1/-1;"><label>Isobaren (bar(a), komma-gescheiden)</label><input type="text" id="dg_isobars" value="0.2, 1, 3, 6, 10, 20, 50"></div>
+      <div class="form-group"><label>T max (°C)</label><input type="number" id="dg_Tmax" value="400" step="10"></div>
+      <div class="form-group"><label>Lijnen x = const.</label><select id="dg_xlines"><option value="1">Tonen</option><option value="0">Verbergen</option></select></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="drawDiagram()">Teken diagram</button></div>
+    <p class="muted" style="margin-top:1rem;">Opgeslagen toestanden uit de stoomtabel worden als punten getoond en in volgorde verbonden (procespad). Verzadigingslijn berekend tot 350 &deg;C en doorgetrokken naar het kritisch punt (374 &deg;C, 220,6 bar).</p>
+    <div id="dg_msg"></div>
+  </div>
+  <div class="section">
+    <h3 id="dg_title">T-s diagram</h3>
+    <div class="chart-container"><canvas id="dgChart"></canvas></div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 3: CONDENSATIE ===================== -->
+<div id="tab-cond" class="tab-content">
+<div class="grid-side">
+  <div>
+    <div class="section">
+      <h3>Stoomzijde</h3>
+      <div class="form-grid">
+        <div class="form-group"><label id="c_p_lbl">Stoomdruk</label><input type="number" id="c_p" value="2" step="any"></div>
+        <div class="form-group"><label>Oververhitting (K)</label><input type="number" id="c_sup" value="0" step="1" min="0"></div>
+        <div class="form-group"><label>Dampkwaliteit x (bij 0 K overv.)</label><input type="number" id="c_x" value="0.97" step="0.01" min="0" max="1"></div>
+        <div class="form-group"><label>Condensaat uit (°C)</label><input type="number" id="c_Tcond" value="" step="any" placeholder="leeg = T_sat"></div>
+      </div>
+      <h4>Belasting</h4>
+      <div class="form-group" style="margin-bottom:0.75rem;">
+        <select id="c_mode" onchange="setCondMode()">
+          <option value="product">Productzijde bekend (ṁ, c<sub>p</sub>, T<sub>in</sub>, T<sub>uit</sub>)</option>
+          <option value="steam">Stoomverbruik bekend</option>
+        </select>
+      </div>
+      <div class="form-grid" id="c_prodFields">
+        <div class="form-group"><label>Product ṁ (kg/h)</label><input type="number" id="c_m" value="5000" step="any"></div>
+        <div class="form-group"><label>c<sub>p</sub> product (kJ/kg·K)</label><input type="number" id="c_cp" value="3.9" step="0.01"></div>
+        <div class="form-group"><label>T in (°C)</label><input type="number" id="c_Tin" value="20" step="any"></div>
+        <div class="form-group"><label>T uit (°C)</label><input type="number" id="c_Tout" value="85" step="any"></div>
+      </div>
+      <div class="form-grid" id="c_steamFields" style="display:none;">
+        <div class="form-group"><label>Stoom ṁ (kg/h)</label><input type="number" id="c_ms" value="500" step="any"></div>
+        <div class="form-group"><label>Product T in (°C)</label><input type="number" id="c_Tin2" value="20" step="any"></div>
+        <div class="form-group"><label>Product T uit (°C)</label><input type="number" id="c_Tout2" value="85" step="any"></div>
+      </div>
+      <h4>Warmtewisselaar (optioneel)</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>U-waarde (W/m²·K)</label><input type="number" id="c_U" value="1500" step="any"></div>
+        <div class="form-group"><label>Verliezen (%)</label><input type="number" id="c_loss" value="3" step="0.5" min="0"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="calcCond()">Bereken</button></div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="c_msg"></div>
+      <div class="results-grid" id="c_boxes"></div>
+      <h4>Verdeling warmteafgifte per kg stoom</h4>
+      <div class="split-bar" id="c_split"></div>
+      <div class="table-wrap"><table id="c_table"></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="exportTable('c_table','condensatie.csv')">Exporteer CSV</button></div>
+      <div class="formula-box">
+        Q = ṁ<sub>stoom</sub> &middot; (h<sub>stoom,in</sub> &minus; h<sub>condensaat</sub>)<br>
+        &Delta;T<sub>lm</sub> = (T<sub>uit</sub> &minus; T<sub>in</sub>) / ln[(T<sub>sat</sub> &minus; T<sub>in</sub>) / (T<sub>sat</sub> &minus; T<sub>uit</sub>)] &nbsp;&nbsp; (condenserende stoom op T<sub>sat</sub>)<br>
+        A = Q / (U &middot; &Delta;T<sub>lm</sub>)
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 4: FLASH ===================== -->
+<div id="tab-flash" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Invoer</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Warmtevraag proces (kW)</label><input type="number" id="f_Q" value="500" step="any"></div>
+      <div class="form-group"><label id="f_p_lbl">Stoomdruk</label><input type="number" id="f_p" value="7" step="any"></div>
+      <div class="form-group"><label>Dampkwaliteit x</label><input type="number" id="f_x" value="0.98" step="0.01" min="0" max="1"></div>
+      <div class="form-group"><label>Leiding- &amp; ventverlies (%)</label><input type="number" id="f_loss" value="5" step="0.5" min="0"></div>
+      <div class="form-group"><label>Condensaat na purgeur</label>
+        <select id="f_trap"><option value="sat">Verzadigd (T<sub>sat</sub>)</option><option value="sub">Onderkoeld</option></select>
+      </div>
+      <div class="form-group"><label>Onderkoeling (K)</label><input type="number" id="f_sub" value="0" step="1" min="0"></div>
+      <div class="form-group"><label id="f_pb_lbl">Druk condensaatretour / flashvat</label><input type="number" id="f_pb" value="0.5" step="any"></div>
+      <div class="form-group"><label>Ketelvoedingswater (°C)</label><input type="number" id="f_Tfw" value="105" step="any"></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="calcFlash()">Bereken</button></div>
+    <div class="formula-box" style="margin-top:1rem;">
+      ṁ<sub>stoom</sub> = Q &middot; (1 + verlies) / (h<sub>stoom</sub> &minus; h<sub>condensaat</sub>)<br>
+      x<sub>flash</sub> = (h<sub>condensaat</sub> &minus; h<sub>f</sub>(p<sub>retour</sub>)) / h<sub>fg</sub>(p<sub>retour</sub>)
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="f_msg"></div>
+      <div class="results-grid" id="f_boxes"></div>
+      <div class="table-wrap"><table id="f_table"></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="exportTable('f_table','stoomverbruik_flash.csv')">Exporteer CSV</button></div>
+    </div>
+    <div class="section">
+      <h3>Flashfractie als functie van de retourdruk</h3>
+      <div class="chart-container small"><canvas id="flashChart"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 5: DIRECTE STOOMINJECTIE ===================== -->
+<div id="tab-dsi" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Product</h3>
+    <div class="presets">
+      <button class="preset-btn" onclick="dsiPreset('uht')">UHT melk (injectie 140 &deg;C)</button>
+      <button class="preset-btn" onclick="dsiPreset('cream')">Room (infusie 120 &deg;C)</button>
+      <button class="preset-btn" onclick="dsiPreset('starch')">Zetmeel koken (jet cooker 105 &deg;C)</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Product ṁ (kg/h)</label><input type="number" id="d_m" value="10000" step="any"></div>
+      <div class="form-group"><label>c<sub>p</sub> product (kJ/kg·K)</label><input type="number" id="d_cp" value="3.93" step="0.01"></div>
+      <div class="form-group"><label>T in (°C)</label><input type="number" id="d_Tin" value="80" step="any"></div>
+      <div class="form-group"><label>T na injectie (°C)</label><input type="number" id="d_Tout" value="140" step="any"></div>
+      <div class="form-group"><label>Droge stof in (%)</label><input type="number" id="d_ds" value="12.5" step="0.1" min="0" max="100"></div>
+    </div>
+    <h4>Stoom</h4>
+    <div class="form-grid">
+      <div class="form-group"><label id="d_p_lbl">Stoomdruk</label><input type="number" id="d_p" value="9" step="any"></div>
+      <div class="form-group"><label>Oververhitting (K)</label><input type="number" id="d_sup" value="0" step="1" min="0"></div>
+      <div class="form-group"><label>Dampkwaliteit x</label><input type="number" id="d_x" value="1" step="0.01" min="0" max="1"></div>
+    </div>
+    <h4>Flashkoeling (vacuümvat)</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Modus</label>
+        <select id="d_fmode" onchange="setFlashMode()">
+          <option value="water">Precies het toegevoegde water verwijderen</option>
+          <option value="p">Vacuümdruk opgeven</option>
+          <option value="none">Geen flashkoeling</option>
+        </select>
+      </div>
+      <div class="form-group hidden" id="d_pv_grp"><label>Druk vacuümvat (mbar abs)</label><input type="number" id="d_pv" value="250" step="any"></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="calcDSI()">Bereken</button></div>
+    <div class="formula-box" style="margin-top:1rem;">
+      ṁ<sub>stoom</sub> &middot; (h<sub>stoom</sub> &minus; h<sub>w</sub>(T<sub>na</sub>)) = ṁ &middot; c<sub>p</sub> &middot; (T<sub>na</sub> &minus; T<sub>in</sub>)<br>
+      Flash: ṁ<sub>uit</sub> &middot; c<sub>p,mix</sub> &middot; (T<sub>na</sub> &minus; T<sub>flash</sub>) = ṁ<sub>damp</sub> &middot; h<sub>fg</sub>(T<sub>flash</sub>)
+    </div>
+  </div>
+  <div class="section">
+    <h3>Resultaten</h3>
+    <div id="d_msg"></div>
+    <div class="results-grid" id="d_boxes"></div>
+    <div class="table-wrap"><table id="d_table"></table></div>
+    <div class="btn-row"><button class="btn-sm" onclick="exportTable('d_table','stoominjectie.csv')">Exporteer CSV</button></div>
+    <p class="muted" style="margin-top:0.75rem;">Aannames: adiabatisch, volledige condensatie van de stoom in het product, c<sub>p</sub> constant, condensaat met de eigenschappen van water. Culinaire stoom (gefilterd, zonder ketelchemicaliën) vereist voor direct contact met levensmiddelen.</p>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 6: PROJECTTOTALEN ===================== -->
+<div id="tab-proj" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Uitgangspunten</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Bedrijfsuren per jaar</label><input type="number" id="t_hours" value="6000" step="100" min="0"></div>
+      <div class="form-group"><label id="t_p_lbl">Stoomdruk</label><input type="number" id="t_p" value="7" step="any"></div>
+      <div class="form-group"><label>Ketelrendement (–)</label><input type="number" id="t_eta" value="0.88" step="0.01" min="0.3" max="1.1"></div>
+      <div class="form-group"><label>COP koelmachine (–)</label><input type="number" id="t_cop" value="3.5" step="0.1" min="0.5"></div>
+      <div class="form-group"><label>Koeltoren vanaf (°C)</label><input type="number" id="t_tcw" value="28" step="1"></div>
+      <div class="form-group"><label>Koeltoren: elektr. (kWh/MWh)</label><input type="number" id="t_ftw" value="15" step="any" min="0"></div>
+      <div class="form-group"><label>Koeltoren: suppletie (m³/MWh)</label><input type="number" id="t_wtw" value="1.8" step="any" min="0"></div>
+      <div class="form-group"><label>Prijs aardgas (€/MWh)</label><input type="number" id="t_pg" value="45" step="any" min="0"></div>
+      <div class="form-group"><label>Prijs elektriciteit (€/MWh)</label><input type="number" id="t_pe" value="130" step="any" min="0"></div>
+      <div class="form-group"><label>Prijs water (€/m³)</label><input type="number" id="t_pw" value="1.5" step="any" min="0"></div>
+      <div class="form-group"><label>CO₂ aardgas (kg/MWh)</label><input type="number" id="t_cg" value="202" step="any" min="0"></div>
+      <div class="form-group"><label>CO₂ elektriciteit (kg/MWh)</label><input type="number" id="t_ce" value="270" step="any" min="0"></div>
+    </div>
+    <div class="formula-box" style="margin-top:1rem;">
+      jaar = kW &middot; bedrijfsuren (of de jaarhoeveelheid van de module)<br>
+      gas = warmte / &eta;<sub>ketel</sub> &nbsp;&middot;&nbsp; stoom = warmte / h<sub>fg</sub>(p)<br>
+      koeling &lt; grens: elektriciteit = koude / COP<br>
+      koeling &ge; grens (koeltoren): elektriciteit en suppletiewater per MWh
+    </div>
+    <p class="muted" style="margin-top:0.75rem;">Telt de laatste berekening van elke module in het project op (zie het projectmenu rechtsboven). Warmte wordt als stoom uit een gasgestookte ketel gerekend; koude uit Koeltechniek telt via het compressorvermogen. Vink posten uit die elkaar overlappen, bijvoorbeeld als twee modules dezelfde verwarming beschrijven. CO₂-factoren zijn indicatief; vul de factoren van uw eigen leverancier in.</p>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Energie en utilities van het project</h3>
+      <div id="t_msg"></div>
+      <div class="results-grid" id="t_boxes"></div>
+      <div class="table-wrap"><table id="t_table"></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="exportTable('t_table','projecttotalen.csv')">Exporteer CSV</button><button class="btn-sm" onclick="calcTotals()">Ververs</button></div>
+    </div>
+    <div class="section">
+      <h3>Energiekosten per module</h3>
+      <div class="chart-container small"><canvas id="totChart"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+
+<div class="footer">The Processing Suite &mdash; Stoom &amp; Utilities v1.0 &mdash; IAPWS-IF97 via NeutriumJS</div>
+
+<script>
+// ============================================================
+// ALGEMEEN
+// ============================================================
+const $ = id => document.getElementById(id);
+const charts = {};
+const states = [];
+let lastState = null;
+const CP_WATER = 4.19; // kJ/kg·K, voor menging na injectie
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'tab-diagram') drawDiagram();
+  if (id === 'tab-proj') calcTotals();
+}
+
+// ============================================================
+// TAB 6: PROJECTTOTALEN (koppeling met de andere modules)
+// ============================================================
+const CAT = { heat: ['Warmte', '#ef4444'], elec: ['Elektriciteit', '#22c55e'], cool: ['Koude', '#38bdf8'], water: ['Water', '#a855f7'] };
+const COSTCAT = { heat: ['Warmte (gas)', '#ef4444'], elec: ['Elektriciteit', '#22c55e'], water: ['Water', '#a855f7'] };
+const hashId = s => 'tinc_' + [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+function calcTotals() {
+  if (!window.Project) { msg('t_msg', 'status-warn', 'De projectlaag is niet geladen.'); return; }
+  let hrs, eta, cop, pg, pe, pw, cg, ce, hfg, tcw, ftw, wtw;
+  try {
+    hrs = num('t_hours'); eta = num('t_eta'); cop = num('t_cop'); pg = num('t_pg'); pe = num('t_pe'); pw = num('t_pw'); cg = num('t_cg'); ce = num('t_ce');
+    tcw = num('t_tcw'); ftw = num('t_ftw'); wtw = num('t_wtw');
+    if (hrs <= 0 || hrs > 8760) throw new Error('Bedrijfsuren tussen 1 en 8760.');
+    if (eta <= 0 || cop <= 0) throw new Error('Ketelrendement en COP moeten groter dan 0 zijn.');
+    const p = readP('t_p'); hfg = Steam.px(p, 1).h - Steam.px(p, 0).h;
+  } catch (e) { msg('t_msg', 'status-error', e.message); $('t_boxes').innerHTML = ''; $('t_table').innerHTML = ''; return; }
+  // vinkjes van een vorige weergave onthouden
+  const prevOff = new Set([...document.querySelectorAll('#t_table input[type=checkbox]')].filter(c => !c.checked).map(c => c.id));
+  const rowsU = [];
+  Project.collect().forEach(m => Object.entries(m.outputs).forEach(([key, o]) => (o.utilities || []).forEach(u => {
+    const id = hashId(`${m.page}|${key}|${u.cat}|${u.label}`);
+    const year = u.year ?? (u.kW != null ? u.kW * hrs : NaN);          // kWh/jaar (water: m³/jaar)
+    const kWavg = u.cat === 'water' ? NaN : (u.kW ?? year / hrs);
+    let cost = 0, co2 = 0, elec = 0, gas = 0, water = 0, kind = '';
+    if (u.cat === 'heat') { gas = year / eta; cost = gas / 1000 * pg; co2 = gas / 1000 * cg; }
+    else if (u.cat === 'elec') { elec = year; }
+    else if (u.cat === 'cool' && u.covered) kind = 'plant';
+    else if (u.cat === 'cool' && u.T != null && u.T >= tcw) { kind = 'tower'; elec = year / 1000 * ftw; water = year / 1000 * wtw; }
+    else if (u.cat === 'cool') { kind = 'chiller'; elec = year / cop; }
+    else if (u.cat === 'water') { water = year; }
+    cost += elec / 1000 * pe + water * pw; co2 += elec / 1000 * ce;
+    rowsU.push({ id, m, u, year, kWavg, avg: u.kW == null, cost, co2, elec, gas, water, kind, costHeat: gas / 1000 * pg, costElec: elec / 1000 * pe, costWater: water * pw,
+      steam: u.cat === 'heat' ? kWavg * 3600 / hfg : NaN });
+  })));
+  if (!rowsU.length) {
+    msg('t_msg', 'status-info', 'Nog geen verbruik in het project. Reken in Warmtewisselaar, Verdamper, CIP-reiniging, Koeltechniek, Sproeidrogen of Vochtige lucht: die modules geven hun warmte-, koude-, elektriciteits- en waterverbruik automatisch door aan het project.');
+    $('t_boxes').innerHTML = ''; $('t_table').innerHTML = ''; if (charts.tot) { charts.tot.destroy(); delete charts.tot; } return;
+  }
+  const on = r => !prevOff.has(r.id);
+  const sum = (f, c) => rowsU.filter(r => on(r) && (!c || r.u.cat === c)).reduce((a, r) => a + (f(r) || 0), 0);
+  const heatKW = sum(r => r.kWavg, 'heat'), heatMWh = sum(r => r.year, 'heat') / 1000;
+  const coldMWh = sum(r => r.kind === 'chiller' || r.kind === 'plant' ? r.year : 0) / 1000, towerMWh = sum(r => r.kind === 'tower' ? r.year : 0) / 1000;
+  const elecMWh = sum(r => r.elec) / 1000, waterM3 = sum(r => r.water), cost = sum(r => r.cost), co2 = sum(r => r.co2) / 1000;
+  const m = [];
+  const nCoolFree = rowsU.filter(r => on(r) && r.kind === 'chiller').length, hasPlant = rowsU.some(r => on(r) && r.kind === 'plant');
+  if (nCoolFree && hasPlant) m.push('<div class="status-warn">Er staat zowel een koelinstallatie (Koeltechniek) als losse koudevraag onder de koeltorengrens in het project. Als de installatie die koude al levert, vink dan de losse koudeposten uit om dubbeltelling te voorkomen.</div>');
+  if (rowsU.some(r => r.avg)) m.push('<div class="status-info">Posten met een jaarhoeveelheid (zoals CIP) staan als jaargemiddeld vermogen in de kolom kW.</div>');
+  $('t_msg').innerHTML = m.join('');
+  $('t_boxes').innerHTML = box('Warmte (bedrijf)', fmt(heatKW, 0), 'kW', 'hl') + box(`Stoom ${$('t_p').value} ${pLabel()}`, fmt(sum(r => r.steam, 'heat'), 0), 'kg/h') +
+    box('Warmte per jaar', fmt(heatMWh, 0), 'MWh') + box('Elektriciteit per jaar', fmt(elecMWh, 0), 'MWh') + box('Koude per jaar', fmt(coldMWh, 0), 'MWh') + box('Warmteafvoer koeltoren', fmt(towerMWh, 0), 'MWh') +
+    box('Water per jaar', fmt(waterM3, 0), 'm³') + box('Energie- en waterkosten', fmt(cost / 1000, 1), 'k€/jaar', 'hl') + box('CO₂ (scope 1+2)', fmt(co2, 0), 't/jaar');
+  let cur = '';
+  $('t_table').innerHTML = '<tr><th></th><th>Post</th><th>Soort</th><th class="num">kW</th><th class="num">Per jaar</th><th class="num">k€/jaar</th><th class="num">t CO₂</th></tr>' +
+    rowsU.map(r => {
+      const head = r.m.title !== cur ? (cur = r.m.title, `<tr><td colspan="7"><a href="${r.m.page}" style="color:var(--accent);font-weight:600;text-decoration:none">${r.m.title}</a></td></tr>`) : '';
+      const unit = r.u.cat === 'water' ? ' m³' : ' MWh', amt = r.u.cat === 'water' ? r.year : r.year / 1000;
+      return head + `<tr style="${on(r) ? '' : 'opacity:.45'}"><td><input type="checkbox" id="${r.id}" ${on(r) ? 'checked' : ''} onchange="calcTotals()"></td><td>${r.u.label}${r.u.T != null && !/°C/.test(r.u.label) ? ` <span class="muted">· ${fmt(r.u.T, 0)} °C</span>` : ''}</td>
+        <td>${r.kind === 'tower' ? 'Koeling (koeltoren)' : r.kind === 'chiller' ? 'Koude (koelmachine)' : CAT[r.u.cat][0]}${r.kind === 'plant' ? ' <span class="muted" title="De elektriciteit van deze koude staat al bij de compressor">(via compressor)</span>' : ''}</td>
+        <td class="num">${isFinite(r.kWavg) ? fmt(r.kWavg, 1) + (r.avg ? ' gem.' : '') : '–'}</td><td class="num">${isFinite(amt) ? fmt(amt, amt < 10 ? 1 : 0) + unit : '–'}</td>
+        <td class="num">${r.cost ? fmt(r.cost / 1000, 1) : '–'}</td><td class="num">${r.co2 ? fmt(r.co2 / 1000, 1) : '–'}</td></tr>`;
+    }).join('') +
+    `<tr><td></td><td colspan="4"><b>Totaal (aangevinkt)</b></td><td class="num"><b>${fmt(cost / 1000, 1)}</b></td><td class="num"><b>${fmt(co2, 0)}</b></td></tr>`;
+  // grafiek: kosten per module, gestapeld per soort
+  const mods = [...new Set(rowsU.map(r => r.m.title))], cc = chartColors();
+  const key = { heat: 'costHeat', elec: 'costElec', water: 'costWater' };
+  const ds = Object.entries(COSTCAT).map(([k, [l, col]]) => ({ label: l, backgroundColor: col,
+    data: mods.map(t => rowsU.filter(r => on(r) && r.m.title === t).reduce((a, r) => a + r[key[k]], 0) / 1000) }))
+    .filter(d => d.data.some(v => v > 0));
+  if (charts.tot) charts.tot.destroy();
+  charts.tot = new Chart($('totChart'), { type: 'bar', data: { labels: mods, datasets: ds },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: cc.text } } },
+      scales: { x: { stacked: true, title: { display: true, text: 'k€/jaar', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } }, y: { stacked: true, ticks: { color: cc.text }, grid: { display: false } } } } });
+}
+
+function fmt(v, d = 2) {
+  if (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) return '–';
+  if (typeof v !== 'number') return v;
+  const s = v.toFixed(d);
+  return Math.abs(v) >= 10000 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s;
+}
+function sig(v, n = 4) {
+  if (!isFinite(v)) return '–';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  return (a >= 1e-3 && a < 1e6) ? Number(v.toPrecision(n)).toString() : v.toExponential(n - 1);
+}
+function num(id) {
+  const v = parseFloat($(id).value);
+  if (!isFinite(v)) throw new Error('Ongeldige invoer: ' + ($(id).closest('.form-group')?.querySelector('label')?.textContent || id));
+  return v;
+}
+function box(label, value, unit, cls = '') {
+  return `<div class="result-box ${cls}"><div class="value">${value}<span class="unit">${unit || ''}</span></div><div class="label">${label}</div></div>`;
+}
+function rows(list) {
+  return '<tr><th>Grootheid</th><th class="num">Waarde</th><th>Eenheid</th></tr>' +
+    list.map(([k, v, u]) => `<tr><td>${k}</td><td class="num">${v}</td><td>${u || ''}</td></tr>`).join('');
+}
+function msg(id, cls, text) { $(id).innerHTML = text ? `<div class="${cls}">${text}</div>` : ''; }
+function chartColors() { return window.ThemeManager ? ThemeManager.getChartColors() : { grid: 'rgba(148,163,184,0.15)', text: '#94a3b8' }; }
+
+// --- drukeenheid: alle drukvelden met data-p="1" volgen de keuze bar(g)/bar(a)
+const P_FIELDS = ['st_a', 'c_p', 'f_p', 'f_pb', 'd_p', 't_p'];
+function pUnit() { return $('pUnit').value; }
+function pLabel() { return pUnit() === 'barg' ? 'bar(g)' : 'bar(a)'; }
+function readP(id) { // -> MPa absoluut
+  const v = num(id);
+  const bara = pUnit() === 'barg' ? v + Steam.BAR_ATM : v;
+  if (bara <= 0) throw new Error('Absolute druk moet groter zijn dan 0.');
+  return Steam.bar2MPa(bara);
+}
+function showP(MPa) { // tekst in gekozen eenheid
+  const bara = Steam.MPa2bar(MPa);
+  return pUnit() === 'barg' ? fmt(bara - Steam.BAR_ATM, 3) : fmt(bara, 3);
+}
+function onUnitChange() {
+  const prev = localStorage.getItem('ps-steam-punit') || 'barg';
+  const now = pUnit();
+  if (prev !== now) {
+    P_FIELDS.forEach(id => {
+      if (id === 'st_a' && !['pT', 'px', 'pH', 'pS'].includes($('st_mode').value)) return;
+      const v = parseFloat($(id).value);
+      if (isFinite(v)) $(id).value = +(now === 'bara' ? v + Steam.BAR_ATM : v - Steam.BAR_ATM).toFixed(5);
+    });
+    localStorage.setItem('ps-steam-punit', now);
+  }
+  updatePLabels();
+}
+function updatePLabels() {
+  const u = pLabel();
+  $('c_p_lbl').textContent = `Stoomdruk (${u})`;
+  $('f_p_lbl').textContent = `Stoomdruk (${u})`;
+  $('f_pb_lbl').textContent = `Retour- / flashvatdruk (${u})`;
+  $('d_p_lbl').textContent = `Stoomdruk (${u})`;
+  $('t_p_lbl').textContent = `Stoomdruk (${u})`;
+  setStateMode(true);
+  if ($('sat_by').value === 'p') $('sat_by').options[0].textContent = `Druk (${u})`;
+}
+
+// ============================================================
+// TAB 1: STOOMTABEL
+// ============================================================
+function setStateMode(keepValues) {
+  const m = $('st_mode').value, u = pLabel();
+  const cfg = {
+    pT: [`Druk (${u})`, 'Temperatuur (°C)', 2, 200],
+    px: [`Druk (${u})`, 'Dampkwaliteit x (0–1)', 2, 1],
+    Tx: ['Temperatuur (°C)', 'Dampkwaliteit x (0–1)', 121, 1],
+    pH: [`Druk (${u})`, 'Enthalpie h (kJ/kg)', 2, 2000],
+    pS: [`Druk (${u})`, 'Entropie s (kJ/kg·K)', 2, 6.5]
+  }[m];
+  $('st_a_lbl').textContent = cfg[0];
+  $('st_b_lbl').textContent = cfg[1];
+  if (keepValues !== true) { $('st_a').value = cfg[2]; $('st_b').value = cfg[3]; }
+}
+
+function solveFromInputs() {
+  const m = $('st_mode').value;
+  const b = num('st_b');
+  switch (m) {
+    case 'pT': return Steam.pT(readP('st_a'), Steam.C2K(b));
+    case 'px': return Steam.px(readP('st_a'), b);
+    case 'Tx': return Steam.Tx(Steam.C2K(num('st_a')), b);
+    case 'pH': return Steam.pH(readP('st_a'), b);
+    case 'pS': return Steam.pS(readP('st_a'), b);
+  }
+}
+
+function calcState() {
+  try {
+    const r = solveFromInputs();
+    lastState = r;
+    msg('st_msg', '', '');
+    renderState(r);
+    return r;
+  } catch (e) {
+    lastState = null;
+    msg('st_msg', 'status-error', e.message);
+    $('st_boxes').innerHTML = ''; $('st_props').innerHTML = '';
+    return null;
+  }
+}
+
+function renderState(r) {
+  let Tsat = NaN;
+  try { if (r.p <= Steam.limits.P_SAT_MAX) Tsat = Steam.Tsat(r.p); } catch (e) {}
+  $('st_boxes').innerHTML =
+    box('Fase', `<span style="font-size:0.95rem">${r.phase}</span>`, '', 'hl') +
+    box('Temperatuur', fmt(Steam.K2C(r.T), 2), '°C') +
+    box('Druk', showP(r.p), pLabel()) +
+    box('Enthalpie h', fmt(r.h, 1), 'kJ/kg') +
+    box('Dampkwaliteit x', r.x === null ? '–' : fmt(r.x, 4), '') +
+    box('Dichtheid', sig(r.rho, 5), 'kg/m³');
+  $('st_props').innerHTML = rows([
+    ['Druk', fmt(Steam.MPa2bar(r.p), 5) + ' / ' + fmt(Steam.MPa2bar(r.p) - Steam.BAR_ATM, 5), 'bar(a) / bar(g)'],
+    ['Temperatuur', fmt(Steam.K2C(r.T), 3) + ' / ' + fmt(r.T, 3), '°C / K'],
+    ['Verzadigingstemperatuur bij deze druk', isFinite(Tsat) ? fmt(Steam.K2C(Tsat), 3) : '–', '°C'],
+    ['Oververhitting / onderkoeling t.o.v. T<sub>sat</sub>', isFinite(Tsat) && r.x === null ? fmt(r.T - Tsat, 2) : '–', 'K'],
+    ['Specifiek volume v', sig(r.v, 6), 'm³/kg'],
+    ['Dichtheid ρ', sig(r.rho, 6), 'kg/m³'],
+    ['Enthalpie h', fmt(r.h, 3), 'kJ/kg'],
+    ['Inwendige energie u', fmt(r.u, 3), 'kJ/kg'],
+    ['Entropie s', fmt(r.s, 5), 'kJ/(kg·K)'],
+    ['Soortelijke warmte c<sub>p</sub>', sig(r.cp, 5), 'kJ/(kg·K)'],
+    ['Soortelijke warmte c<sub>v</sub>', sig(r.cv, 5), 'kJ/(kg·K)'],
+    ['Geluidssnelheid w', sig(r.w, 5), 'm/s'],
+    ['Dynamische viscositeit μ', sig(r.mu, 5), 'mPa·s'],
+    ['Warmtegeleiding λ', sig(r.k, 5), 'W/(m·K)']
+  ]);
+}
+
+function addState() {
+  const r = calcState();
+  if (!r) return;
+  const label = ($('st_label').value || '').trim() || `Toestand ${states.length + 1}`;
+  states.push({ id: Date.now() + Math.random(), label, ...r });
+  $('st_label').value = '';
+  renderStateList();
+}
+function removeState(id) {
+  const i = states.findIndex(s => s.id === id);
+  if (i >= 0) states.splice(i, 1);
+  renderStateList();
+}
+function clearStates() { states.length = 0; renderStateList(); $('cmpTable').innerHTML = ''; }
+function renderStateList() {
+  const el = $('stateList');
+  if (!states.length) {
+    el.innerHTML = '<p class="muted">Nog geen toestanden. Bereken er één en klik op <b>Aan lijst toevoegen</b>. Ze verschijnen ook in het diagram.</p>';
+  } else {
+    el.innerHTML = states.map((s, i) => `<div class="item"><div><b>${i + 1}. ${escapeHtml(s.label)}</b><br>
+      <span class="muted">${showP(s.p)} ${pLabel()} · ${fmt(Steam.K2C(s.T), 1)} °C · h ${fmt(s.h, 1)} kJ/kg · s ${fmt(s.s, 4)} · ${s.phase}${s.x !== null && s.x > 0 && s.x < 1 ? ' (x = ' + fmt(s.x, 3) + ')' : ''}</span></div>
+      <button class="btn-sm" onclick="removeState(${s.id})" title="Verwijderen">&times;</button></div>`).join('');
+  }
+  const opts = states.map((s, i) => `<option value="${s.id}">${i + 1}. ${escapeHtml(s.label)}</option>`).join('');
+  $('cmp1').innerHTML = opts; $('cmp2').innerHTML = opts;
+  if (states.length >= 2) { $('cmp1').value = states[states.length - 2].id; $('cmp2').value = states[states.length - 1].id; }
+}
+function compareStates() {
+  const a = states.find(s => String(s.id) === $('cmp1').value);
+  const b = states.find(s => String(s.id) === $('cmp2').value);
+  if (!a || !b) { $('cmpTable').innerHTML = '<tr><td>Kies twee toestanden.</td></tr>'; return; }
+  const d = k => b[k] - a[k];
+  $('cmpTable').innerHTML = rows([
+    ['Δp', fmt(Steam.MPa2bar(d('p')), 4), 'bar'],
+    ['ΔT', fmt(d('T'), 3), 'K'],
+    ['Δh', fmt(d('h'), 3), 'kJ/kg'],
+    ['Δs', fmt(d('s'), 5), 'kJ/(kg·K)'],
+    ['Δu', fmt(d('u'), 3), 'kJ/kg'],
+    ['Δv', sig(d('v'), 5), 'm³/kg'],
+    ['Isentroop rendement (expansie, indicatief)', a.p > b.p ? isentropicEff(a, b) : '–', '%']
+  ]);
+}
+function isentropicEff(a, b) {
+  try {
+    const bs = Steam.pS(b.p, a.s);
+    const eta = (a.h - b.h) / (a.h - bs.h) * 100;
+    return isFinite(eta) ? fmt(eta, 1) : '–';
+  } catch (e) { return '–'; }
+}
+function exportStates() {
+  if (!states.length) return;
+  const head = ['naam', 'p_bara', 'p_barg', 'T_C', 'fase', 'x', 'h_kJkg', 's_kJkgK', 'u_kJkg', 'v_m3kg', 'rho_kgm3', 'cp_kJkgK', 'mu_mPas', 'k_WmK'];
+  const lines = [head.join(';')].concat(states.map(s => [
+    '"' + s.label.replace(/"/g, '""') + '"', Steam.MPa2bar(s.p), Steam.MPa2bar(s.p) - Steam.BAR_ATM, Steam.K2C(s.T), s.phase,
+    s.x === null ? '' : s.x, s.h, s.s, s.u, s.v, s.rho, s.cp, s.mu, s.k
+  ].map(v => typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(8)).replace('.', ',') : '') : v).join(';')));
+  download('stoomtoestanden.csv', lines.join('\n'));
+}
+
+function satPreset(k) {
+  const u = pUnit();
+  if (k === 'plant') { $('sat_by').value = 'p'; $('sat_from').value = u === 'barg' ? 0 : 1; $('sat_to').value = u === 'barg' ? 12 : 13; $('sat_step').value = 1; }
+  if (k === 'vacuum') { $('sat_by').value = 'T'; $('sat_from').value = 40; $('sat_to').value = 100; $('sat_step').value = 5; }
+  if (k === 'steril') { $('sat_by').value = 'T'; $('sat_from').value = 100; $('sat_to').value = 150; $('sat_step').value = 2.5; }
+  buildSatTable();
+}
+function buildSatTable() {
+  try {
+    const by = $('sat_by').value, a = num('sat_from'), b = num('sat_to'), st = num('sat_step');
+    if (st <= 0 || b < a) throw new Error('Kies "tot" ≥ "van" en een stap > 0.');
+    if ((b - a) / st > 400) throw new Error('Te veel regels (max. 400). Vergroot de stap.');
+    const out = [];
+    for (let v = a; v <= b + 1e-9; v += st) {
+      let sat;
+      if (by === 'T') sat = Steam.satT(Steam.C2K(v));
+      else {
+        const bara = pUnit() === 'barg' ? v + Steam.BAR_ATM : v;
+        if (bara <= 0) continue;
+        sat = Steam.satP(Steam.bar2MPa(bara));
+      }
+      out.push(sat);
+    }
+    const head = '<tr><th class="num">p (bar a)</th><th class="num">p (bar g)</th><th class="num">T<sub>sat</sub> (°C)</th><th class="num">v<sub>f</sub> (m³/kg)</th><th class="num">v<sub>g</sub> (m³/kg)</th><th class="num">ρ<sub>g</sub> (kg/m³)</th><th class="num">h<sub>f</sub> (kJ/kg)</th><th class="num">h<sub>fg</sub> (kJ/kg)</th><th class="num">h<sub>g</sub> (kJ/kg)</th><th class="num">s<sub>f</sub></th><th class="num">s<sub>g</sub></th></tr>';
+    $('satTable').innerHTML = head + out.map(s => `<tr>
+      <td class="num">${fmt(Steam.MPa2bar(s.p), 4)}</td><td class="num">${fmt(Steam.MPa2bar(s.p) - Steam.BAR_ATM, 3)}</td>
+      <td class="num">${fmt(Steam.K2C(s.T), 2)}</td><td class="num">${sig(s.vf, 5)}</td><td class="num">${sig(s.vg, 5)}</td><td class="num">${sig(1 / s.vg, 5)}</td>
+      <td class="num">${fmt(s.hf, 1)}</td><td class="num">${fmt(s.hfg, 1)}</td><td class="num">${fmt(s.hg, 1)}</td>
+      <td class="num">${fmt(s.sf, 4)}</td><td class="num">${fmt(s.sg, 4)}</td></tr>`).join('');
+    msg('sat_msg', '', '');
+  } catch (e) { msg('sat_msg', 'status-error', e.message); }
+}
+
+// ============================================================
+// TAB 2: DIAGRAM
+// ============================================================
+function domePoints() {
+  const liq = [], vap = [];
+  for (let i = 0; i <= 80; i++) {
+    const Tc = 0.01 + (349.99 * i) / 80;
+    const s = Steam.satT(Steam.C2K(Tc));
+    liq.push({ T: Tc, s: s.sf, h: s.hf });
+    vap.push({ T: Tc, s: s.sg, h: s.hg });
+  }
+  return { liq, vap };
+}
+function isobarPoints(p, TmaxC) {
+  const pts = [];
+  const sub = p <= Steam.limits.P_SAT_MAX;
+  const Ts = sub ? Steam.K2C(Steam.Tsat(p)) : NaN;
+  const add = r => pts.push({ T: Steam.K2C(r.T), s: r.s, h: r.h });
+  const N = 70;
+  for (let i = 0; i <= N; i++) {
+    const Tc = 0.5 + (TmaxC - 0.5) * i / N;
+    if (sub && Math.abs(Tc - Ts) < 0.05) continue;
+    if (sub && i > 0) {
+      const prev = 0.5 + (TmaxC - 0.5) * (i - 1) / N;
+      if (prev < Ts && Tc > Ts) { const sat = Steam.satP(p); add(sat.liq); add(sat.vap); }
+    }
+    try { add(Steam.pT(p, Steam.C2K(Tc))); } catch (e) {}
+  }
+  return pts;
+}
+function drawDiagram() {
+  const type = $('dg_type').value;
+  const col = chartColors();
+  try {
+    const TmaxC = Math.min(Math.max(num('dg_Tmax'), 120), 800);
+    const isobars = $('dg_isobars').value.split(/[,;\s]+/).map(parseFloat).filter(v => v > 0.0062 && v <= 1000);
+    const X = type === 'Ts' ? (pt => pt.s) : (pt => pt.s);
+    const Y = type === 'Ts' ? (pt => pt.T) : (pt => pt.h);
+    const ds = [];
+    const dome = domePoints();
+    const crit = { T: 373.946, s: 4.4120, h: 2087.5 }; // kritisch punt (IAPWS)
+    ds.push({ label: 'Verzadigingslijn', data: dome.liq.concat([crit], dome.vap.slice().reverse()).map(p => ({ x: X(p), y: Y(p) })),
+      borderColor: '#e67e22', borderWidth: 2.5, pointRadius: 0, showLine: true, tension: 0 });
+    if ($('dg_xlines').value === '1') {
+      [0.2, 0.4, 0.6, 0.8].forEach(x => {
+        const d = [];
+        for (let i = 0; i <= 40; i++) {
+          const s = Steam.satT(Steam.C2K(0.01 + 349.99 * i / 40));
+          d.push({ x: s.sf + x * s.sfg, y: type === 'Ts' ? Steam.K2C(s.T) : s.hf + x * s.hfg });
+        }
+        ds.push({ label: 'x = ' + x, data: d, borderColor: 'rgba(148,163,184,0.45)', borderDash: [4, 4], borderWidth: 1, pointRadius: 0, showLine: true });
+      });
+    }
+    const palette = ['#38bdf8', '#22c55e', '#a855f7', '#f43f5e', '#facc15', '#14b8a6', '#fb923c', '#818cf8', '#f472b6'];
+    isobars.forEach((pb, i) => {
+      const pts = isobarPoints(Steam.bar2MPa(pb), TmaxC);
+      ds.push({ label: pb + ' bar(a)', data: pts.map(p => ({ x: X(p), y: Y(p) })), borderColor: palette[i % palette.length], borderWidth: 1.4, pointRadius: 0, showLine: true });
+    });
+    if (states.length) {
+      ds.push({ label: 'Toestanden', data: states.map(s => ({ x: s.s, y: type === 'Ts' ? Steam.K2C(s.T) : s.h, label: s.label })),
+        borderColor: col.text, backgroundColor: '#ffffff', pointRadius: 6, pointHoverRadius: 8, pointBorderWidth: 2, showLine: states.length > 1, borderWidth: 2 });
+    }
+    if (charts.dg) charts.dg.destroy();
+    $('dg_title').textContent = type === 'Ts' ? 'T-s diagram' : 'h-s diagram (Mollier)';
+    charts.dg = new Chart($('dgChart'), {
+      type: 'scatter',
+      data: { datasets: ds },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: {
+          legend: { labels: { color: col.text, boxWidth: 14, font: { size: 11 } } },
+          tooltip: { callbacks: { label: c => (c.raw.label ? c.raw.label + ': ' : c.dataset.label + ': ') + `s = ${c.parsed.x.toFixed(3)}, ${type === 'Ts' ? 'T = ' + c.parsed.y.toFixed(1) + ' °C' : 'h = ' + c.parsed.y.toFixed(1) + ' kJ/kg'}` } }
+        },
+        scales: {
+          x: { title: { display: true, text: 'Entropie s (kJ/kg·K)', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text }, min: 0, max: 10 },
+          y: { title: { display: true, text: type === 'Ts' ? 'Temperatuur T (°C)' : 'Enthalpie h (kJ/kg)', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text },
+               min: 0, max: type === 'Ts' ? TmaxC : undefined }
+        }
+      }
+    });
+    msg('dg_msg', '', '');
+  } catch (e) { msg('dg_msg', 'status-error', e.message); }
+}
+
+// ============================================================
+// TAB 3: CONDENSATIE
+// ============================================================
+function setCondMode() {
+  const prod = $('c_mode').value === 'product';
+  $('c_prodFields').style.display = prod ? '' : 'none';
+  $('c_steamFields').style.display = prod ? 'none' : '';
+}
+function steamInlet(p, supK, x) {
+  const sat = Steam.satP(p);
+  if (supK > 0) return { sat, st: Steam.pT(p, sat.T + supK) };
+  return { sat, st: Steam.mix(sat, Math.min(Math.max(x, 0), 1)) };
+}
+function lmtd(dT1, dT2) {
+  if (dT1 <= 0 || dT2 <= 0) return NaN;
+  return Math.abs(dT1 - dT2) < 1e-6 ? dT1 : (dT1 - dT2) / Math.log(dT1 / dT2);
+}
+function calcCond() {
+  try {
+    const p = readP('c_p'), sup = num('c_sup'), x = sup > 0 ? 1 : num('c_x');
+    const loss = num('c_loss') / 100;
+    const { sat, st } = steamInlet(p, sup, x);
+    const TsatC = Steam.K2C(sat.T);
+    const TcondRaw = $('c_Tcond').value.trim();
+    const TcondC = TcondRaw === '' ? TsatC : parseFloat(TcondRaw);
+    if (!isFinite(TcondC) || TcondC > TsatC + 1e-9) throw new Error('Condensaattemperatuur moet ≤ T_sat (' + fmt(TsatC, 1) + ' °C) zijn.');
+    const cond = TcondC >= TsatC - 1e-9 ? sat.liq : Steam.liquid(p, Steam.C2K(TcondC));
+
+    // Verdeling per kg stoom (gecorrigeerd: oververhitting t.o.v. h_g, latent = x·h_fg)
+    const dh_sup = sup > 0 ? st.h - sat.hg : 0;
+    const dh_lat = sup > 0 ? sat.hfg : x * sat.hfg;
+    const dh_sub = sat.hf - cond.h;
+    const dh_tot = st.h - cond.h;
+
+    let ms, Q, Tin, Tout, mProd = NaN, cp = NaN;
+    if ($('c_mode').value === 'product') {
+      mProd = num('c_m'); cp = num('c_cp'); Tin = num('c_Tin'); Tout = num('c_Tout');
+      Q = mProd * cp * (Tout - Tin) / 3600;           // kW naar product
+      ms = Q * (1 + loss) / dh_tot * 3600;             // kg/h
+    } else {
+      ms = num('c_ms'); Tin = num('c_Tin2'); Tout = num('c_Tout2');
+      Q = ms / 3600 * dh_tot / (1 + loss);            // kW naar product
+    }
+    const Qsteam = ms / 3600 * dh_tot;
+    const dT1 = TsatC - Tin, dT2 = TsatC - Tout;
+    const LM = lmtd(dT1, dT2);
+    const U = parseFloat($('c_U').value);
+    const A = isFinite(U) && U > 0 && isFinite(LM) ? Q * 1000 / (U * LM) : NaN;
+
+    const warn = [];
+    if (dT2 <= 0) warn.push('Product-uitlaattemperatuur ≥ T<sub>sat</sub>: met deze stoomdruk niet haalbaar. Verhoog de stoomdruk.');
+    else if (dT2 < 5) warn.push('Kleine eindtemperatuurverschil (&lt; 5 K): groot oppervlak nodig, overweeg een hogere stoomdruk.');
+    if (sup > 25) warn.push('Sterk oververhitte stoom geeft een lage warmteoverdracht in het oververhittingsdeel; ontoververhitten wordt aanbevolen.');
+    if (x < 0.95 && sup === 0) warn.push('Dampkwaliteit &lt; 0,95: natte stoom verlaagt de beschikbare warmte. Controleer waterafscheider en purgeurs.');
+    $('c_msg').innerHTML = warn.map(w => `<div class="status-warn">${w}</div>`).join('');
+
+    $('c_boxes').innerHTML =
+      box('Stoomverbruik', fmt(ms, 1), 'kg/h', 'hl') +
+      box('Warmte naar product', fmt(Q, 1), 'kW') +
+      box('T<sub>sat</sub>', fmt(TsatC, 1), '°C') +
+      box('ΔT<sub>lm</sub>', fmt(LM, 1), 'K') +
+      box('Benodigd oppervlak', fmt(A, 2), 'm²') +
+      box('Δh per kg stoom', fmt(dh_tot, 0), 'kJ/kg');
+
+    const parts = [[dh_sup, '#f43f5e', 'Oververhitting'], [dh_lat, '#e67e22', 'Latent'], [dh_sub, '#38bdf8', 'Onderkoeling']];
+    $('c_split').innerHTML = parts.filter(p => p[0] > 0.01).map(([v, c, l]) => {
+      const pct = v / dh_tot * 100;
+      return `<div style="width:${pct}%;background:${c}" title="${l}: ${fmt(v, 1)} kJ/kg">${pct > 9 ? l + ' ' + fmt(pct, 1) + '%' : ''}</div>`;
+    }).join('');
+
+    $('c_table').innerHTML = rows([
+      ['Stoomdruk', fmt(Steam.MPa2bar(p), 3) + ' / ' + fmt(Steam.MPa2bar(p) - Steam.BAR_ATM, 3), 'bar(a) / bar(g)'],
+      ['Verzadigingstemperatuur T<sub>sat</sub>', fmt(TsatC, 2), '°C'],
+      ['Stoomtemperatuur in', fmt(Steam.K2C(st.T), 2), '°C'],
+      ['Dampkwaliteit x', sup > 0 ? '1 (oververhit)' : fmt(x, 3), ''],
+      ['h stoom in', fmt(st.h, 1), 'kJ/kg'],
+      ['h condensaat uit (' + fmt(TcondC, 1) + ' °C)', fmt(cond.h, 1), 'kJ/kg'],
+      ['Δh oververhitting', fmt(dh_sup, 1), 'kJ/kg'],
+      ['Δh latent (condensatie)', fmt(dh_lat, 1), 'kJ/kg'],
+      ['Δh onderkoeling condensaat', fmt(dh_sub, 1), 'kJ/kg'],
+      ['Δh totaal', fmt(dh_tot, 1), 'kJ/kg'],
+      ['Stoomverbruik', fmt(ms, 2), 'kg/h'],
+      ['Condensaatstroom', fmt(ms, 2), 'kg/h'],
+      ['Warmte afgegeven door stoom', fmt(Qsteam, 2), 'kW'],
+      ['Warmte naar product (na ' + fmt(loss * 100, 1) + '% verlies)', fmt(Q, 2), 'kW'],
+      ['ΔT begin (T<sub>sat</sub> − T<sub>in</sub>)', fmt(dT1, 2), 'K'],
+      ['ΔT eind (T<sub>sat</sub> − T<sub>uit</sub>)', fmt(dT2, 2), 'K'],
+      ['ΔT<sub>lm</sub>', fmt(LM, 2), 'K'],
+      ['U-waarde', isFinite(U) ? fmt(U, 0) : '–', 'W/(m²·K)'],
+      ['Benodigd oppervlak A', fmt(A, 3), 'm²'],
+      ['Stoomvolumestroom (toevoer)', fmt(ms / 3600 * st.v * 3600, 1), 'm³/h']
+    ]);
+  } catch (e) {
+    msg('c_msg', 'status-error', e.message);
+    $('c_boxes').innerHTML = ''; $('c_table').innerHTML = ''; $('c_split').innerHTML = '';
+  }
+}
+
+// ============================================================
+// TAB 4: STOOMVERBRUIK & FLASH
+// ============================================================
+function flashFraction(hIn, pBack) {
+  const s = Steam.satP(pBack);
+  return { x: Math.max(0, Math.min(1, (hIn - s.hf) / s.hfg)), sat: s };
+}
+function calcFlash() {
+  try {
+    const Q = num('f_Q'), p = readP('f_p'), x = num('f_x'), loss = num('f_loss') / 100;
+    const pb = readP('f_pb'), sub = $('f_trap').value === 'sub' ? num('f_sub') : 0;
+    const Tfw = num('f_Tfw');
+    if (pb >= p) throw new Error('De retourdruk moet lager zijn dan de stoomdruk.');
+    const sat = Steam.satP(p);
+    const st = Steam.mix(sat, Math.min(Math.max(x, 0), 1));
+    const cond = sub > 0 ? Steam.liquid(p, sat.T - sub) : sat.liq;
+    const dh = st.h - cond.h;
+    const Qeff = Q * (1 + loss);
+    const ms = Qeff / dh * 3600;
+    const { x: xf, sat: satB } = flashFraction(cond.h, pb);
+    const mFlash = ms * xf, mCond = ms - mFlash;
+    const Qflash = mFlash / 3600 * satB.hg;   // energie-inhoud flashstoom t.o.v. 0 °C-water
+    const Qflashuse = mFlash / 3600 * satB.hfg; // terugwinbaar via condensatie
+    const VflashH = mFlash * satB.vg;           // m³/h
+    // Ketelvermogen: voedingswater -> stoom
+    const hFw = Steam.liquid(Math.max(p, Steam.Psat(Steam.C2K(Math.min(Tfw, 349)))) + 0.05, Steam.C2K(Tfw)).h;
+    const Qboiler = ms / 3600 * (st.h - hFw);
+
+    $('f_msg').innerHTML = xf > 0.15 ? '<div class="status-info">Meer dan 15% flashstoom: een flashvat met hergebruik van de lagedrukstoom is vaak rendabel.</div>' : '';
+    $('f_boxes').innerHTML =
+      box('Stoomverbruik', fmt(ms, 1), 'kg/h', 'hl') +
+      box('Flashfractie', fmt(xf * 100, 2), '%') +
+      box('Flashstoom', fmt(mFlash, 1), 'kg/h') +
+      box('Terugwinbaar', fmt(Qflashuse, 1), 'kW') +
+      box('Ketelvermogen', fmt(Qboiler, 1), 'kW') +
+      box('T<sub>sat</sub> stoom', fmt(Steam.K2C(sat.T), 1), '°C');
+    $('f_table').innerHTML = rows([
+      ['Warmtevraag proces', fmt(Q, 1), 'kW'],
+      ['Incl. verliezen', fmt(Qeff, 1), 'kW'],
+      ['Stoomdruk', fmt(Steam.MPa2bar(p), 3) + ' / ' + fmt(Steam.MPa2bar(p) - Steam.BAR_ATM, 3), 'bar(a) / bar(g)'],
+      ['T<sub>sat</sub>', fmt(Steam.K2C(sat.T), 2), '°C'],
+      ['h stoom (x = ' + fmt(x, 3) + ')', fmt(st.h, 1), 'kJ/kg'],
+      ['h condensaat na purgeur', fmt(cond.h, 1), 'kJ/kg'],
+      ['Beschikbare Δh', fmt(dh, 1), 'kJ/kg'],
+      ['Stoomverbruik', fmt(ms, 2), 'kg/h'],
+      ['Retourdruk', fmt(Steam.MPa2bar(pb), 3) + ' / ' + fmt(Steam.MPa2bar(pb) - Steam.BAR_ATM, 3), 'bar(a) / bar(g)'],
+      ['T<sub>sat</sub> retour', fmt(Steam.K2C(satB.T), 2), '°C'],
+      ['Flashfractie', fmt(xf * 100, 3), '%'],
+      ['Flashstoom', fmt(mFlash, 2), 'kg/h'],
+      ['Condensaat naar retour', fmt(mCond, 2), 'kg/h'],
+      ['Volumestroom flashstoom', fmt(VflashH, 1), 'm³/h'],
+      ['Terugwinbare warmte flashstoom (condensatie)', fmt(Qflashuse, 2), 'kW'],
+      ['Warmte-inhoud flashstoom (t.o.v. 0 °C)', fmt(Qflash, 2), 'kW'],
+      ['Voedingswater', fmt(Tfw, 1) + ' °C, h = ' + fmt(hFw, 1), 'kJ/kg'],
+      ['Ketelvermogen (stoomproductie)', fmt(Qboiler, 2), 'kW']
+    ]);
+
+    // Grafiek flashfractie vs. retourdruk
+    const col = chartColors();
+    const pts = [];
+    const pMinBar = 0.05, pMaxBar = Steam.MPa2bar(p) * 0.98;
+    for (let i = 0; i <= 60; i++) {
+      const pbBar = pMinBar + (pMaxBar - pMinBar) * i / 60;
+      const xfi = flashFraction(cond.h, Steam.bar2MPa(pbBar)).x;
+      pts.push({ x: pUnit() === 'barg' ? pbBar - Steam.BAR_ATM : pbBar, y: xfi * 100 });
+    }
+    if (charts.flash) charts.flash.destroy();
+    charts.flash = new Chart($('flashChart'), {
+      type: 'scatter',
+      data: { datasets: [
+        { label: 'Flashfractie (%)', data: pts, showLine: true, pointRadius: 0, borderColor: '#38bdf8', borderWidth: 2 },
+        { label: 'Huidige retourdruk', data: [{ x: pUnit() === 'barg' ? Steam.MPa2bar(pb) - Steam.BAR_ATM : Steam.MPa2bar(pb), y: xf * 100 }], pointRadius: 7, backgroundColor: '#e67e22', borderColor: '#e67e22' }
+      ] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: { legend: { labels: { color: col.text } } },
+        scales: {
+          x: { title: { display: true, text: 'Retourdruk (' + pLabel() + ')', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text } },
+          y: { title: { display: true, text: 'Flashfractie (%)', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text }, min: 0 }
+        } }
+    });
+  } catch (e) {
+    msg('f_msg', 'status-error', e.message);
+    $('f_boxes').innerHTML = ''; $('f_table').innerHTML = '';
+  }
+}
+
+// ============================================================
+// TAB 5: DIRECTE STOOMINJECTIE
+// ============================================================
+function setFlashMode() { $('d_pv_grp').classList.toggle('hidden', $('d_fmode').value !== 'p'); }
+function dsiPreset(k) {
+  const P = {
+    uht:    { m: 10000, cp: 3.93, Tin: 80, Tout: 140, ds: 12.5, p: 9, fmode: 'water' },
+    cream:  { m: 3000,  cp: 3.4,  Tin: 75, Tout: 120, ds: 45,   p: 4, fmode: 'water' },
+    starch: { m: 2000,  cp: 3.6,  Tin: 40, Tout: 105, ds: 30,   p: 6, fmode: 'none' }
+  }[k];
+  $('d_m').value = P.m; $('d_cp').value = P.cp; $('d_Tin').value = P.Tin; $('d_Tout').value = P.Tout; $('d_ds').value = P.ds;
+  $('d_p').value = pUnit() === 'barg' ? P.p : +(P.p + Steam.BAR_ATM).toFixed(5);
+  $('d_sup').value = 0; $('d_x').value = 1; $('d_fmode').value = P.fmode; setFlashMode();
+  calcDSI();
+}
+function calcDSI() {
+  try {
+    const m = num('d_m'), cp = num('d_cp'), Tin = num('d_Tin'), Tout = num('d_Tout'), ds = num('d_ds');
+    const p = readP('d_p'), sup = num('d_sup'), x = sup > 0 ? 1 : num('d_x');
+    if (Tout <= Tin) throw new Error('T na injectie moet hoger zijn dan T in.');
+    const { sat, st } = steamInlet(p, sup, x);
+    const TsatC = Steam.K2C(sat.T);
+    if (Tout >= TsatC) throw new Error('T na injectie (' + fmt(Tout, 1) + ' °C) moet lager zijn dan T_sat van de stoom (' + fmt(TsatC, 1) + ' °C). Verhoog de stoomdruk.');
+    const hw = Steam.satT(Steam.C2K(Tout)).hf;           // condensaat in product op T_na
+    const ms = m * cp * (Tout - Tin) / (st.h - hw);      // kg/h
+    const mOut = m + ms;
+    const dsOut = ds * m / mOut;
+    const pHold = Steam.Psat(Steam.C2K(Tout));           // minimale druk in houdbuis (geen koken)
+    const cpMix = (m * cp + ms * CP_WATER) / mOut;
+
+    // Flashkoeling
+    const fm = $('d_fmode').value;
+    let Tf = NaN, mv = NaN, pv = NaN;
+    if (fm !== 'none') {
+      const vapour = TfC => mOut * cpMix * (Tout - TfC) / Steam.satT(Steam.C2K(TfC)).hfg; // kg/h damp
+      if (fm === 'water') {
+        let lo = 1, hi = Tout - 1e-6;
+        if (vapour(lo) < ms) throw new Error('Zelfs bij 1 °C wordt niet al het toegevoegde water verdampt.');
+        for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (vapour(mid) > ms) lo = mid; else hi = mid; }
+        Tf = (lo + hi) / 2;
+      } else {
+        pv = num('d_pv') / 10000; // mbar -> MPa
+        Tf = Steam.K2C(Steam.Tsat(pv));
+        if (Tf >= Tout) throw new Error('De vacuümdruk is te hoog: T_sat (' + fmt(Tf, 1) + ' °C) ligt boven T na injectie.');
+      }
+      mv = vapour(Tf);
+      pv = Steam.Psat(Steam.C2K(Tf));
+    }
+    const mFinal = fm === 'none' ? mOut : mOut - mv;
+    const dsFinal = ds * m / mFinal;
+
+    const warn = [];
+    if (sup > 0) warn.push('Oververhitte stoom bij direct contact kan aanbranden en smaakafwijkingen geven; meestal wordt (licht natte) verzadigde stoom gebruikt.');
+    if (fm !== 'none' && Math.abs(dsFinal - ds) / ds > 0.01) warn.push(`Droge stof na flash (${fmt(dsFinal, 2)} %) wijkt meer dan 1% af van de ingang (${fmt(ds, 2)} %).`);
+    $('d_msg').innerHTML = warn.map(w => `<div class="status-warn">${w}</div>`).join('');
+
+    $('d_boxes').innerHTML =
+      box('Stoomverbruik', fmt(ms, 1), 'kg/h', 'hl') +
+      box('Toegevoegd water', fmt(ms / m * 100, 2), '% van product') +
+      box('Droge stof na injectie', fmt(dsOut, 2), '%') +
+      box('Min. druk houdbuis', fmt(Steam.MPa2bar(pHold), 2), 'bar(a)') +
+      box('T na flash', fmt(Tf, 1), '°C') +
+      box('Vacuüm flashvat', fmt(pv * 10000, 0), 'mbar abs');
+
+    $('d_table').innerHTML = rows([
+      ['Product ṁ in', fmt(m, 1), 'kg/h'],
+      ['Opwarming', fmt(Tin, 1) + ' → ' + fmt(Tout, 1), '°C'],
+      ['Warmte naar product', fmt(m * cp * (Tout - Tin) / 3600, 2), 'kW'],
+      ['Stoomdruk', fmt(Steam.MPa2bar(p), 3) + ' / ' + fmt(Steam.MPa2bar(p) - Steam.BAR_ATM, 3), 'bar(a) / bar(g)'],
+      ['T<sub>sat</sub> stoom', fmt(TsatC, 2), '°C'],
+      ['h stoom', fmt(st.h, 1), 'kJ/kg'],
+      ['h water bij T na injectie', fmt(hw, 1), 'kJ/kg'],
+      ['Stoomverbruik', fmt(ms, 2), 'kg/h'],
+      ['Toegevoegd water', fmt(ms / m * 100, 3), '% van product'],
+      ['Massastroom na injectie', fmt(mOut, 1), 'kg/h'],
+      ['Droge stof in / na injectie', fmt(ds, 2) + ' / ' + fmt(dsOut, 2), '%'],
+      ['Min. druk houdbuis (verzadiging bij T na)', fmt(Steam.MPa2bar(pHold), 3) + ' bar(a) — kies ≥ ' + fmt(Steam.MPa2bar(pHold) + 1, 1), 'bar(a)'],
+      ['Flashkoeling', fm === 'none' ? 'nee' : fm === 'water' ? 'toegevoegd water verwijderen' : 'opgegeven vacuüm', ''],
+      ['T na flash', fmt(Tf, 2), '°C'],
+      ['Druk flashvat', fmt(pv * 10000, 1), 'mbar abs'],
+      ['Verdampt water (dampstroom)', fmt(mv, 2), 'kg/h'],
+      ['Dampvolumestroom (naar condensor)', isFinite(mv) ? fmt(mv * Steam.satT(Steam.C2K(Tf)).vg, 0) : '–', 'm³/h'],
+      ['Massastroom na flash', fmt(mFinal, 1), 'kg/h'],
+      ['Droge stof na flash', fmt(dsFinal, 3), '%']
+    ]);
+  } catch (e) {
+    msg('d_msg', 'status-error', e.message);
+    $('d_boxes').innerHTML = ''; $('d_table').innerHTML = '';
+  }
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function download(name, text) {
+  const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportTable(id, name) {
+  const t = $(id);
+  if (!t || !t.rows.length) return;
+  const lines = [...t.rows].map(r => [...r.cells].map(c => {
+    const s = c.textContent.trim();
+    return /^-?[\d ]+(\.\d+)?$/.test(s) ? s.replace(/ /g, '').replace('.', ',') : '"' + s.replace(/"/g, '""') + '"';
+  }).join(';'));
+  download(name, lines.join('\n'));
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  if (!window.NeutriumJS || !window.Steam) {
+    const e = $('libError');
+    e.style.display = 'block';
+    e.textContent = 'De stoombibliotheek kon niet worden geladen. Controleer of de map lib/ naast deze pagina staat.';
+    return;
+  }
+  const saved = localStorage.getItem('ps-steam-punit');
+  if (saved) $('pUnit').value = saved; else localStorage.setItem('ps-steam-punit', 'barg');
+  if (pUnit() === 'bara') { P_FIELDS.forEach(id => { const v = parseFloat($(id).value); if (isFinite(v)) $(id).value = +(v + Steam.BAR_ATM).toFixed(5); }); }
+  updatePLabels();
+  setStateMode();
+  if (pUnit() === 'bara') $('st_a').value = +(2 + Steam.BAR_ATM).toFixed(5);
+  calcState();
+  buildSatTable();
+  calcCond();
+  calcFlash();
+  calcDSI();
+  // projecttotalen: herberekenen bij elke wijziging, en verversen als de gebruiker terugkomt uit een andere module
+  document.querySelectorAll('#tab-proj .form-group input').forEach(el => el.addEventListener('change', calcTotals));
+  window.addEventListener('focus', () => { if ($('tab-proj').classList.contains('active')) calcTotals(); });
+  if (location.hash === '#totalen') showTab('tab-proj', $('tabBtnProj'));
+  document.querySelectorAll('.form-group input, .form-group select').forEach(el => {
+    el.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter') return;
+      const tab = el.closest('.tab-content');
+      const btn = tab && tab.querySelector('.btn-primary');
+      if (btn) btn.click();
+    });
+  });
+});
+</script>
+</body>
+</html>

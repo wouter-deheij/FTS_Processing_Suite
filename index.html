@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Processing Suite — Food Process Engineering Dashboard</title>
+    <style>
+        :root {
+            --bg-primary: #0a1628;
+            --bg-secondary: #0f1d32;
+            --bg-card: #0f1d32;
+            --border: #1e3a5f;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --hover-bg: rgba(230, 126, 34, 0.05);
+            --input-bg: #0a1628;
+            --btn-secondary-bg: #1e3a5f;
+            --btn-secondary-hover: #2d4a6f;
+            --accent: #e67e22;
+            --accent-hover: #d35400;
+            --accent-light: rgba(230, 126, 34, 0.15);
+            --shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+
+        /* HEADER */
+        .header { background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-bottom: 1px solid var(--border); padding: 1.5rem 2rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.3s, border-color 0.3s; }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .header-left .logo { font-size: 2rem; }
+        .header-left h1 { font-size: 1.5rem; font-weight: 700; background: linear-gradient(135deg, #e67e22, #d35400); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header-left .subtitle { font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.25rem; }
+        .header-right { display: flex; align-items: center; gap: 1rem; }
+        .search-box { display: flex; align-items: center; background: var(--input-bg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 1rem; gap: 0.5rem; transition: background 0.3s, border-color 0.3s; }
+        .search-box input { background: transparent; border: none; color: var(--text-primary); outline: none; width: 200px; font-size: 0.875rem; }
+        .search-box input::placeholder { color: var(--text-muted); }
+        .btn-icon { background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; transition: background 0.2s, color 0.2s; }
+        .btn-icon:hover { background: var(--btn-secondary-hover); color: var(--text-primary); }
+
+        /* HERO */
+        .hero { background: linear-gradient(135deg, rgba(230, 126, 34, 0.08) 0%, rgba(211, 84, 0, 0.03) 100%); border-bottom: 1px solid rgba(230, 126, 34, 0.15); padding: 2rem; text-align: center; }
+        .hero h2 { font-size: 1.25rem; color: #e67e22; margin-bottom: 0.5rem; }
+        .hero p { color: var(--text-secondary); max-width: 900px; margin: 0 auto; line-height: 1.6; font-size: 0.925rem; }
+        .hero-stats { display: flex; justify-content: center; gap: 3rem; margin-top: 1.5rem; }
+        .hero-stat { text-align: center; }
+        .hero-stat .number { font-size: 2rem; font-weight: 700; color: #e67e22; }
+        .hero-stat .label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* MAIN */
+        .main { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+
+        /* INFO BANNER */
+        .info-banner { background: rgba(230, 126, 34, 0.08); border: 1px solid rgba(230, 126, 34, 0.25); border-radius: 0.5rem; padding: 1rem 1.25rem; margin-bottom: 2rem; display: none; }
+        .info-banner.show { display: block; }
+        .info-banner h3 { color: #e67e22; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .info-banner p { color: var(--text-secondary); font-size: 0.8125rem; line-height: 1.6; margin-bottom: 0.5rem; }
+        .info-banner code { background: var(--input-bg); padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-family: 'Monaco', 'Menlo', monospace; font-size: 0.75rem; color: var(--text-primary); }
+        .info-banner .close-btn { float: right; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.25rem; margin-top: -0.5rem; }
+        .info-banner .close-btn:hover { color: var(--text-secondary); }
+
+        /* SECTIONS */
+        .section-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; margin-top: 2.5rem; }
+        .section-header:first-child { margin-top: 0; }
+        .section-header h2 { font-size: 1.125rem; font-weight: 600; color: var(--text-primary); }
+        .section-header .icon { font-size: 1.25rem; }
+        .section-header .count { background: var(--btn-secondary-bg); color: var(--text-secondary); padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; }
+
+        /* CARDS */
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 1.5rem; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 0.75rem; padding: 1.5rem; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
+        .card:hover { border-color: #e67e22; box-shadow: 0 0 0 1px #e67e22, 0 10px 40px rgba(230, 126, 34, 0.1); transform: translateY(-2px); }
+        .card-header { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .card-icon { font-size: 1.5rem; }
+        .card-title { font-size: 1.1rem; font-weight: 600; color: var(--text-primary); }
+        .card-description { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem; min-height: 3rem; }
+        .card-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+        .tag { padding: 0.25rem 0.625rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 500; }
+        .tag-heat { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .tag-pressure { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+        .tag-food { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+        .tag-freeze { background: rgba(6, 182, 212, 0.15); color: #22d3ee; }
+        .tag-mix { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+        .tag-pump { background: rgba(251, 146, 60, 0.15); color: #fb923c; }
+        .tag-nusselt { background: rgba(250, 204, 21, 0.15); color: #facc15; }
+        .tag-version { background: var(--btn-secondary-bg); color: var(--text-secondary); }
+        .tag-standalone { background: rgba(34, 197, 94, 0.15); color: #4ade80; display: flex; align-items: center; gap: 0.25rem; }
+        .tag-server { background: var(--btn-secondary-bg); color: var(--text-secondary); display: flex; align-items: center; gap: 0.25rem; }
+        .tag-external { background: rgba(99, 102, 241, 0.15); color: #818cf8; }
+        .tag-database { background: rgba(20, 184, 166, 0.15); color: #2dd4bf; }
+        .tag-calculator { background: rgba(244, 114, 182, 0.15); color: #f472b6; }
+        .tag-steam { background: rgba(248, 113, 113, 0.15); color: #f87171; }
+        .tag-thermo { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+        .card-external .card-path { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 0.75rem; color: var(--text-muted); }
+        .btn-external { background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; text-decoration: none; transition: background 0.2s, color 0.2s; }
+        .btn-external:hover { background: var(--btn-secondary-hover); color: var(--text-primary); }
+        .card-path { background: var(--input-bg); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-family: 'Monaco', 'Menlo', monospace; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background 0.3s, border-color 0.3s; }
+        .card-footer { display: flex; justify-content: space-between; align-items: center; }
+        .card-buttons { display: flex; gap: 0.5rem; }
+        .btn-open { background: #e67e22; color: white; border: none; padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; text-decoration: none; transition: background 0.2s; }
+        .btn-open:hover { background: #d35400; }
+        .btn-copy { background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.625rem 0.875rem; border-radius: 0.5rem; font-size: 0.875rem; cursor: pointer; display: flex; align-items: center; gap: 0.375rem; transition: background 0.2s, color 0.2s; }
+        .btn-copy:hover { background: var(--btn-secondary-hover); color: var(--text-primary); }
+        .btn-copy.copied { background: #e67e22; color: white; }
+        .card-status { color: var(--text-muted); font-size: 1rem; }
+
+        /* TOAST */
+        .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--bg-secondary); border: 1px solid #e67e22; border-radius: 0.5rem; padding: 0.875rem 1.25rem; display: flex; align-items: center; gap: 0.75rem; box-shadow: var(--shadow); transform: translateY(100px); opacity: 0; transition: transform 0.3s, opacity 0.3s; z-index: 1000; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast .toast-message { color: var(--text-primary); font-size: 0.875rem; }
+
+        /* FOOTER */
+        .footer { text-align: center; padding: 2rem; border-top: 1px solid var(--border); margin-top: 3rem; transition: border-color 0.3s; }
+        .footer p { color: var(--text-muted); font-size: 0.875rem; line-height: 1.8; }
+        .footer a { color: #e67e22; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 1rem; text-align: center; }
+            .cards-grid { grid-template-columns: 1fr; }
+            .search-box input { width: 150px; }
+            .card-buttons { flex-direction: column; }
+            .hero-stats { flex-direction: column; gap: 1rem; }
+        }
+    </style>
+    <script src="theme.js"></script>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <span class="logo">&#9881;&#65039;</span>
+            <div>
+                <h1>The Processing Suite</h1>
+                <p class="subtitle">Food Process Engineering — Ontwerp, Analyse & Simulatie</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="search-box">
+                <span>&#128269;</span>
+                <input type="text" id="searchInput" placeholder="Zoek tools... (⌘K / Ctrl+K)" oninput="filterCards()">
+            </div>
+            <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#127769;</button>
+            <button class="btn-icon" onclick="toggleHelp()" title="Help & Instructies" style="font-weight:700">?</button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="eyebrow">Food Technology Services</div>
+        <h2>Uw Centrale Hub voor Food Process Engineering</h2>
+        <p>Een verzameling krachtige, standalone HTML-applicaties voor het ontwerpen en doorrekenen van warmtewisselaars, leidingsystemen, invries- en mengprocessen. Alle tools draaien in uw browser met interactieve grafieken, Monte Carlo analyses en scenario-opslag.</p>
+        <div class="hero-stats">
+            <div class="hero-stat"><div class="number">21</div><div class="label">Applicaties</div></div>
+            <div class="hero-stat"><div class="number">60+</div><div class="label">Rekenmodellen</div></div>
+            <div class="hero-stat"><div class="number">100%</div><div class="label">Browser-Based</div></div>
+            <div class="hero-stat"><div class="number">0</div><div class="label">Installatie Vereist</div></div>
+        </div>
+    </section>
+
+    <main class="main">
+        <div class="info-banner" id="helpBanner">
+            <button class="close-btn" onclick="toggleHelp()">&times;</button>
+            <h3>Aan de slag</h3>
+            <p>De meeste applicaties werken standalone — open ze direct in uw browser. De <strong>Food Properties Database</strong> vereist een lokale server vanwege CSV-bestanden in de <code>data/</code> map.</p>
+            <p><strong>Python:</strong> <code>python -m http.server 8080</code></p>
+            <p><strong>Node.js:</strong> <code>npx serve -p 8080</code></p>
+            <p style="margin-top: 0.75rem;">Open vervolgens <code>http://localhost:8080</code> in uw browser om dit dashboard te openen.</p>
+            <p style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.75rem;">Alle berekeningen draaien lokaal in uw browser. Geen data wordt verstuurd naar externe servers.</p>
+        </div>
+
+        <!-- WARMTEOVERDRACHT -->
+        <div class="section-header">
+            <span class="icon">&#128293;</span>
+            <h2>Warmteoverdracht & Warmtewisselaars</h2>
+            <span class="count">3 apps</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card" data-search="warmtewisselaar heat exchanger plaat buis pasteurisatie HTST regeneratie nusselt U-waarde LMTD multi-sectie">
+                <div class="card-header"><span class="card-icon">&#9878;&#65039;</span><span class="card-title">Warmtewisselaar Rekentool</span></div>
+                <p class="card-description">Ontwerp platen- en buizenwarmtewisselaars (mono- en multitube). Berekent U-waarde via Nusselt-correlaties, LMTD, benodigd oppervlak, drukval en multi-sectie HTST-pasteurisatie met regeneratie. Wervelbed: fluïdisatiesnelheid, valsnelheid, Geldart-klasse, gas–deeltje- en bed–wand-warmteoverdracht en ventilatorvermogen.</p>
+                <div class="card-tags">
+                    <span class="tag tag-heat">Warmte</span>
+                    <span class="tag tag-nusselt">Nusselt</span>
+                    <span class="tag tag-food">Pasteurisatie</span>
+                    <span class="tag tag-version">v2.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">HEX_Module1.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="HEX_Module1.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'HEX_Module1.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#9878;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="tube-in-tube warmtewisselaar single segment multi segment tegenstroom meestroom olie melk drukval viscositeit regeneratief regeneratie pasteurisatie">
+                <div class="card-header"><span class="card-icon">&#128295;</span><span class="card-title">Tube-in-Tube Simulator</span></div>
+                <p class="card-description">Simuleer tube-in-tube warmtewisselaars met single en multi-segment modellen, drukvalberekening en regeneratief systeem (pasteurisatie). Tegenstroom, kruisstroom, 4-secties regeneratie met energiebesparing.</p>
+                <div class="card-tags">
+                    <span class="tag tag-heat">Warmte</span>
+                    <span class="tag tag-pressure">Drukval</span>
+                    <span class="tag tag-nusselt">Solver</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">HEX_Module3.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="HEX_Module3.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'HEX_Module3.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#128295;</span>
+                </div>
+            </div>
+            <div class="card" data-search="hittepenetratie warmtepenetratie heat penetration Fourier Heisler Biot eindige differenties plaat cilinder pot retort sterilisatie pasteurisatie koeling thermocouple heatmap Monte Carlo">
+                <div class="card-header"><span class="card-icon">&#127777;&#65039;</span><span class="card-title">Hittepenetratie Calculator</span></div>
+                <p class="card-description">Simuleer warmtepenetratie in platen, oneindige cilinders en eindige cilinders (potten/blikken) met expliciete eindige differenties. 2D heatmap, Biot/Fourier analyse, Heisler-vergelijking, Monte Carlo gevoeligheidsanalyse, volumetrisch verwarmen (ohmisch, RF, microgolf), CSV export (s/min) en scenario-opslag.</p>
+                <div class="card-tags">
+                    <span class="tag tag-heat">Warmte</span>
+                    <span class="tag tag-food">Sterilisatie</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Hittepenetratie_Calculator.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Hittepenetratie_Calculator.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Hittepenetratie_Calculator.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#127777;&#65039;</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VLOEISTOFMECHANICA -->
+        <div class="section-header">
+            <span class="icon">&#128167;</span>
+            <h2>Vloeistofmechanica & Pompen</h2>
+            <span class="count">3 apps</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card" data-search="drukval pressure drop darcy weisbach colebrook reynolds laminair turbulent bochten kleppen K-factor leiding pijp">
+                <div class="card-header"><span class="card-icon">&#128200;</span><span class="card-title">Drukval Calculator</span></div>
+                <p class="card-description">Bereken de drukval in leidingsystemen met 53 componenten (bochten, kleppen, sensoren). Darcy-Weisbach met Colebrook-White, Reynolds-analyse, pompvermogen en debiet-sweep grafieken.</p>
+                <div class="card-tags">
+                    <span class="tag tag-pressure">Drukval</span>
+                    <span class="tag tag-pump">Pompen</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Drukval_Calculator.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Drukval_Calculator.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Drukval_Calculator.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#128200;</span>
+                </div>
+            </div>
+            <div class="card" data-search="pomp pump curve systeem werkpunt affiniteit serie parallel centrifugaal impeller NPSH rendement">
+                <div class="card-header"><span class="card-icon">&#9881;&#65039;</span><span class="card-title">Pomp & Systeem Curve Analyse</span></div>
+                <p class="card-description">Match pompcurves met systeemcurves om het werkpunt te bepalen. Affiniteitswetten, serie/parallel pompen, NPSH-analyse, rendement en gevoeligheidsanalyse.</p>
+                <div class="card-tags">
+                    <span class="tag tag-pump">Pompen</span>
+                    <span class="tag tag-pressure">Hydraulica</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Pomp_Curve.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Pomp_Curve.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Pomp_Curve.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#9881;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="reologie rheologie viscositeit niet-Newtons power-law Herschel-Bulkley Bingham Casson vloeigrens yield stress fitten reometer yoghurt ketchup mayonaise saus puree chocolade drukval pompvermogen leiding laminair Metzner-Reed propstroming leidingdiameter">
+                <div class="card-header"><span class="card-icon">&#127855;</span><span class="card-title">Reologie &amp; niet-Newtonse stroming</span></div>
+                <p class="card-description">Fit Newton, power-law, Bingham, Herschel-Bulkley en Casson op reometerdata. Drukval, pompvermogen, opstartdruk bij een vloeigrens en snelheidsprofiel (propstroming) voor yoghurt, sauzen, puree en chocolade, plus een vergelijking van leidingdiameters.</p>
+                <div class="card-tags">
+                    <span class="tag tag-pressure">Vloeistof</span>
+                    <span class="tag tag-food">Reologie</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Reologie.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Reologie.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Reologie.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#127855;</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VOEDSELVERWERKING -->
+        <div class="section-header">
+            <span class="icon">&#127860;</span>
+            <h2>Voedselverwerking & Conservering</h2>
+            <span class="count">6 apps</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card" data-search="verdamper evaporator concentratie multi-effect single-effect stoomeconomie BPE kookpuntverhoging melk sap suiker falling film rising film forced circulation">
+                <div class="card-header"><span class="card-icon">&#9749;</span><span class="card-title">Verdamper & Concentratie Calculator</span></div>
+                <p class="card-description">Enkel- en multi-effect verdamperberekeningen (1–7 effecten), stoomeconomie, BPE-correlaties (Capriste & Lozano), Dühring-diagram, kostenoptimalisatie optimaal aantal effecten, processtroomdiagram en Monte Carlo gevoeligheidsanalyse.</p>
+                <div class="card-tags">
+                    <span class="tag tag-thermo">Verdamping</span>
+                    <span class="tag tag-food">Voedsel</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Verdamper_Calculator.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Verdamper_Calculator.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Verdamper_Calculator.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#9749;</span>
+                </div>
+            </div>
+            <div class="card" data-search="invriezen ontdooien freezing thawing plank pham koellast holding time bevroren voedsel rundvlees kip vis">
+                <div class="card-header"><span class="card-icon">&#10052;&#65039;</span><span class="card-title">Invries- & Ontdooitijd Calculator</span></div>
+                <p class="card-description">Voorspel invriestijden met Plank en Pham, ontdooitijden, koellast en Monte Carlo gevoeligheidsanalyse. 12 productpresets, 5 geometrieën en meerdere vriesapparaat-typen.</p>
+                <div class="card-tags">
+                    <span class="tag tag-freeze">Invriezen</span>
+                    <span class="tag tag-food">Voedsel</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Invries_Ontdooi.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Invries_Ontdooi.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Invries_Ontdooi.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#10052;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="mengen blenden mixer impeller vermogen power number rushton turbine scale-up mengtijd roerwerk">
+                <div class="card-header"><span class="card-icon">&#127744;</span><span class="card-title">Mengen & Blenden Calculator</span></div>
+                <p class="card-description">Bereken mengseleigenschappen, impellervermogen (5 typen), mengtijd en scale-up analyse. Met Np vs Re curves, pilot-naar-productie schaling en Monte Carlo analyse.</p>
+                <div class="card-tags">
+                    <span class="tag tag-mix">Mengen</span>
+                    <span class="tag tag-food">Voedsel</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Mengen.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Mengen.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Mengen.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#127744;</span>
+                </div>
+            </div>
+            <div class="card" data-search="drogen drying droogcurve moisture ratio page newton henderson weibull midilli diffusiviteit arrhenius droger ontwerp monte carlo droogsnelheid">
+                <div class="card-header"><span class="card-icon">&#9728;&#65039;</span><span class="card-title">Droogproces Calculator</span></div>
+                <p class="card-description">Fit 10 thin-layer droogmodellen (Newton, Page, Weibull, Midilli-Kucuk, etc.), droogsnelheid analyse, effectieve diffusiviteit (Fick & Arrhenius), droger ontwerp met energiebalans, convectief drogen (droogtijd uit luchtconditie: constante en afnemende snelheid) en Monte Carlo gevoeligheidsanalyse.</p>
+                <div class="card-tags">
+                    <span class="tag tag-food">Drogen</span>
+                    <span class="tag tag-thermo">Thermodynamica</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Droogproces_Calculator.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Droogproces_Calculator.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Droogproces_Calculator.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#9728;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="sproeidrogen sproeidroger spray drying spray dryer poeder melkpoeder wei maltodextrine glasovergang Tg gordon taylor plakpunt sticky point GAB sorptie isotherm wateractiviteit aw druppel droplet verstuiver atomizer rotatieverstuiver cycloon cyclone lapple stairmand warmtebalans uitlaattemperatuur">
+                <div class="card-header"><span class="card-icon">&#127787;&#65039;</span><span class="card-title">Sproeidrogen</span></div>
+                <p class="card-description">Warmtebalans van een sproeidroger met werkvenster voor de uitlaattemperatuur (evenwichtsvocht en plakpunt). Glasovergang (Gordon-Taylor) en sorptie (GAB) per product, simulatie van een enkele druppel, rotatieverstuiver en cycloonrendement (Lapple).</p>
+                <div class="card-tags">
+                    <span class="tag tag-food">Drogen</span>
+                    <span class="tag tag-thermo">Poeder</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Sproeidrogen.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Sproeidrogen.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Sproeidrogen.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#127787;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="membraanfiltratie membraan ultrafiltratie UF microfiltratie MF nanofiltratie omgekeerde osmose RO reverse osmosis flux TMP concentratiepolarisatie gellaag vervuiling indikken VCR diafiltratie wei WPC melkeiwit MPC bier klaren sap concentreren membraanoppervlak">
+                <div class="card-header"><span class="card-icon">&#129533;</span><span class="card-title">Membraanfiltratie</span></div>
+                <p class="card-description">MF, UF en RO: flux met concentratiepolarisatie, osmotische druk en gellaag. Membraanoppervlak voor batch of continu indikken in trappen, energieverbruik en diafiltratie (diavolumes, waswater, productverlies) voor melk, wei, sap en bier.</p>
+                <div class="card-tags">
+                    <span class="tag tag-mix">Scheiding</span>
+                    <span class="tag tag-calculator">Calculator</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Membraanfiltratie.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Membraanfiltratie.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Membraanfiltratie.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#129533;</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- STOOM & UTILITIES -->
+        <div class="section-header">
+            <span class="icon">&#9832;&#65039;</span>
+            <h2>Stoom, Koeling, Lucht, Utilities &amp; Balansen</h2>
+            <span class="count">6 apps</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card" data-search="stoom stoomtabel steam IAPWS IF97 verzadiging enthalpie entropie mollier T-s h-s condensatie condensaat purgeur flashstoom flash ketel stoomverbruik directe stoominjectie DSI infusie UHT vacuüm flashkoeling utilities">
+                <div class="card-header"><span class="card-icon">&#9832;&#65039;</span><span class="card-title">Stoom &amp; Utilities</span></div>
+                <p class="card-description">Stoomtabellen volgens IAPWS-IF97 (incl. natte stoom), T-s- en h-s-diagram met procespad, condensatievermogen en benodigd oppervlak, stoomverbruik en flashstoom, en directe stoominjectie met vacuüm-flashkoeling.</p>
+                <div class="card-tags">
+                    <span class="tag tag-steam">Stoom</span>
+                    <span class="tag tag-thermo">IAPWS-IF97</span>
+                    <span class="tag tag-heat">Warmte</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Stoom_Utilities.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Stoom_Utilities.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Stoom_Utilities.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#9832;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="vochtige lucht mollier h-x diagram psychrometrie psychrometrische kaart relatieve vochtigheid dauwpunt natte bol enthalpie luchtbehandeling LBK koelbatterij ontvochtigen bevochtigen mengen WTW warmteterugwinning enthalpiewiel drooglucht droger verwarmer recirculatie koelcel HVAC">
+                <div class="card-header"><span class="card-icon">&#127788;&#65039;</span><span class="card-title">Vochtige Lucht &amp; Mollier</span></div>
+                <p class="card-description">Interactief Mollier h-x diagram (of psychrometrische kaart) met toestanden uit elke twee grootheden. Luchtbehandeling van begin- naar doeltoestand (koelbatterij met ADP en bypassfactor, stoom- of adiabatische bevochtiging), mengen, WTW met condensatiecontrole en de luchtzijde van een droger met recirculatie.</p>
+                <div class="card-tags">
+                    <span class="tag tag-freeze">Lucht</span>
+                    <span class="tag tag-thermo">ASHRAE</span>
+                    <span class="tag tag-heat">Drogen</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Vochtige_Lucht.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Vochtige_Lucht.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Vochtige_Lucht.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#127788;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="massabalans energiebalans sankey diagram stromen processchema droge stof vet water opbrengst rendement stoomverbruik kWh per ton fabriek melkpoeder sapconcentraat kaas balans sluiten onbekende stroom">
+                <div class="card-header"><span class="card-icon">&#128256;</span><span class="card-title">Massa- &amp; Energiebalans</span></div>
+                <p class="card-description">Sankey-diagram van een fabriek of proceslijn voor totale massa, droge stof, water, vet of energie. Onbekende stromen worden uit de balans per processtap opgelost; de tool controleert of elke stap sluit en geeft opbrengst en energie per ton product.</p>
+                <div class="card-tags">
+                    <span class="tag tag-thermo">Balans</span>
+                    <span class="tag tag-food">Sankey</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Massa_Energiebalans.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Massa_Energiebalans.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Massa_Energiebalans.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#128256;</span>
+                </div>
+            </div>
+            <div class="card" data-search="pinch pinchanalyse pinch analysis warmteterugwinning heat recovery samengestelde curves composite curves grand composite GCC utilities stoom koelwater ijswater delta T min supertargeting warmtewisselaarnetwerk HEN energiebesparing warmtepomp WKK">
+                <div class="card-header"><span class="card-icon">&#128200;</span><span class="card-title">Pinch-analyse</span></div>
+                <p class="card-description">Minimale verwarming en koeling, pinchtemperatuur en maximale warmteterugwinning uit een lijst processtromen. Samengestelde curves, grand composite met verdeling over stoom, warm water, koelwater en ijswater, oppervlakdoel, ΔT<sub>min</sub>-optimalisatie en netwerkrooster.</p>
+                <div class="card-tags">
+                    <span class="tag tag-thermo">Energie</span>
+                    <span class="tag tag-heat">Warmteterugwinning</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Pinch_Analyse.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Pinch_Analyse.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Pinch_Analyse.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#128200;</span>
+                </div>
+            </div>
+            <div class="card" data-search="koeltechniek koeling refrigeration koudemiddel ammoniak NH3 R717 CO2 R744 propaan R290 R134a R404A log p-h diagram COP compressor tweetraps transkritisch koelcel koellast vriestunnel vriezen deur infiltratie">
+                <div class="card-header"><span class="card-icon">&#10052;&#65039;</span><span class="card-title">Koeltechniek</span></div>
+                <p class="card-description">Koelkringloop met log p-h-diagram voor NH₃, CO₂, propaan, R134a en R404A: COP, compressorvermogen, perstemperatuur, eentraps, tweetraps en CO₂ transkritisch. Koudemiddelen vergelijken, koellast van een koelcel (incl. deurinfiltratie) en vrieslast van een tunnel.</p>
+                <div class="card-tags">
+                    <span class="tag tag-thermo">Koeling</span>
+                    <span class="tag tag-heat">Utilities</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Koeltechniek.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Koeltechniek.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Koeltechniek.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#10052;&#65039;</span>
+                </div>
+            </div>
+            <div class="card" data-search="CIP cleaning in place reiniging reinigen loog NaOH zuur salpeterzuur spoelen voorspoelen naspoelen terugwinning verloren CIP single-use sproeibal sproeikop straalkop tankreiniging leidingsnelheid 1,5 m/s wandschuifspanning water afvalwater chemie energie jaarkosten">
+                <div class="card-header"><span class="card-icon">&#129532;</span><span class="card-title">CIP-reiniging</span></div>
+                <p class="card-description">Hydrauliek van het reinigingscircuit: benodigd debiet (leidingsnelheid, sproeibelasting tank), drukval en pompvermogen. Programma met water, loog, zuur, energie en cyclustijd per stap, en jaarkosten van verloren CIP tegenover terugwinning.</p>
+                <div class="card-tags">
+                    <span class="tag tag-pump">Reiniging</span>
+                    <span class="tag tag-calculator">Calculator</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">CIP_Reiniging.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="CIP_Reiniging.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'CIP_Reiniging.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#129532;</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VOEDSELVEILIGHEID -->
+        <div class="section-header">
+            <span class="icon">&#128737;</span>
+            <h2>Voedselveiligheid & Sterilisatie</h2>
+            <span class="count">1 app</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card" data-search="food safety simulation sterilisatie pasteurisatie F0 lethality C. botulinum L. monocytogenes retort FDA 21 CFR 113 HTST LTLT UHT sous vide hot fill Runge-Kutta Crank-Nicolson eindige differenties microbieel inactivatie D-waarde z-waarde">
+                <div class="card-header"><span class="card-icon">&#128737;</span><span class="card-title">Food Safety Simulation v8.0</span></div>
+                <p class="card-description">Simuleer hittepenetratie met tijd-temperatuur procesprofielen (11 presets incl. FDA Low-Acid, Retort Pouch, UHT, Sous Vide). 4 geometrieën, 3 numerieke methoden (RK45, Implicit FD, Crank-Nicolson), F₀-berekening, microbiële inactivatie (6 pathogenen), CSV export (s/min) en scenario-opslag.</p>
+                <div class="card-tags">
+                    <span class="tag tag-food">Voedselveiligheid</span>
+                    <span class="tag tag-heat">Sterilisatie</span>
+                    <span class="tag tag-version">v8.0</span>
+                    <span class="tag tag-standalone">Standalone</span>
+                </div>
+                <div class="card-path">Food_Safety_Simulation.html</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Food_Safety_Simulation.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Food_Safety_Simulation.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#128737;</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- DATABASES -->
+        <div class="section-header">
+            <span class="icon">&#128218;</span>
+            <h2>Databases & Stofeigenschappen</h2>
+            <span class="count">2 apps</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card" data-search="USDA Foundation Foods nutriënten samenstelling water eiwit vet koolhydraten mineralen vitaminen vergelijking mengsel thermisch Choi Okos vriespunt latente warmte">
+                <div class="card-header"><span class="card-icon">&#127813;</span><span class="card-title">USDA Food Explorer</span></div>
+                <p class="card-description">Verken 436 producten uit de USDA Foundation Foods database. Vergelijk nutriënten, bereken thermische eigenschappen (Choi & Okos), stel virtuele mengsels samen, analyseer nutriëntdichtheid en bereken vriespunt & latente warmte. Eigenschappen van −40 tot 140 °C inclusief ijsfractie, schijnbare cp en enthalpie.</p>
+                <div class="card-tags">
+                    <span class="tag tag-food">Voedsel</span>
+                    <span class="tag tag-database">USDA</span>
+                    <span class="tag tag-freeze">Thermisch</span>
+                    <span class="tag tag-version">v1.0</span>
+                    <span class="tag tag-server">Localhost</span>
+                </div>
+                <div class="card-path">USDA_Explorer.html + data/usda_foods.json</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="USDA_Explorer.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'USDA_Explorer.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#127813;</span>
+                </div>
+            </div>
+            <div class="card" data-search="food properties database stofeigenschappen thermisch dichtheid viscositeit geleidbaarheid Cp Choi Okos verpakking U-waarde predictie">
+                <div class="card-header"><span class="card-icon">&#128202;</span><span class="card-title">Food Processing Database</span></div>
+                <p class="card-description">Verken 140+ thermische records, 46 warmteoverdrachtscoefficienten en 61 verpakkingen. Voorspel stofeigenschappen met Choi & Okos correlaties, U-waarden, en vergelijk producten.</p>
+                <div class="card-tags">
+                    <span class="tag tag-food">Voedsel</span>
+                    <span class="tag tag-nusselt">Predictie</span>
+                    <span class="tag tag-version">v3.0</span>
+                    <span class="tag tag-server">Localhost</span>
+                </div>
+                <div class="card-path">Food_Properties.html + data/</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="Food_Properties.html" class="btn-open"><span>&#8599;</span> Openen</a>
+                        <button class="btn-copy" onclick="copyLink(this, 'Food_Properties.html')"><span>&#128203;</span> Kopieer</button>
+                    </div>
+                    <span class="card-status">&#128202;</span>
+                </div>
+            </div>
+        </div>
+        <!-- FTS ENGINEERING SUITE -->
+        <div class="section-header">
+            <span class="icon">&#129513;</span>
+            <h2>FTS Engineering Suite</h2>
+            <span class="count">3 apps</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card card-external" data-search="FlowBite FTS flowsheet processchema processimulatie unit operations massabalans energiebalans productielijn melk pasteurisatie revisies">
+                <div class="card-header"><span class="card-icon">&#128260;</span><span class="card-title">FlowBite</span></div>
+                <p class="card-description">Bouw een processchema uit gekoppelde unit operations (37 stuks) en bekijk massa- en energiebalansen met waarschuwingen. Voorbeeld: melkpasteurisatie. Revisies opslaan en ontwerpkeuzes vergelijken.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">FTS Suite</span>
+                    <span class="tag tag-calculator">Flowsheet</span>
+                    <span class="tag tag-heat">Balansen</span>
+                </div>
+                <div class="card-path">fts-suite.nl/software/flowbite</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://fts-suite.nl/software/flowbite?lang=en" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#127760;</span>
+                </div>
+            </div>
+            <div class="card card-external" data-search="BioFlow FTS bioproces fermentatie bioreactor upstream downstream productopwerking kristallisatie drogen lysine TEA LCA">
+                <div class="card-header"><span class="card-icon">&#129514;</span><span class="card-title">BioFlow</span></div>
+                <p class="card-description">Fermentatie en productopwerking in één visueel processchema: mediabereiding, bioreactor, celafscheiding, indampen, kristallisatie en drogen. 34 unit operations, met sjablonen voor upstream en downstream.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">FTS Suite</span>
+                    <span class="tag tag-calculator">Bioproces</span>
+                    <span class="tag tag-heat">Flowsheet</span>
+                </div>
+                <div class="card-path">fts-suite.nl/software/bioflow</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://fts-suite.nl/software/bioflow?lang=en" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#127760;</span>
+                </div>
+            </div>
+            <div class="card card-external" data-search="PackBite FTS verpakkingslijn packaging lijn capaciteit bottleneck knelpunt OEE kosten per verpakking machine trayseal weger">
+                <div class="card-header"><span class="card-icon">&#128230;</span><span class="card-title">PackBite</span></div>
+                <p class="card-description">Ontwerp een verpakkingslijn rond je product: kies een verpakkingsvorm, stel doorzet en machines in en bekijk capaciteit, knelpunten, OEE, energie, materialen en kosten per verpakking.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">FTS Suite</span>
+                    <span class="tag tag-calculator">Verpakking</span>
+                    <span class="tag tag-pressure">Capaciteit</span>
+                </div>
+                <div class="card-path">fts-suite.nl/software/packbite</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://fts-suite.nl/software/packbite?lang=en" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#127760;</span>
+                </div>
+            </div>
+        </div>
+        <!-- EXTERNE REFERENTIES -->
+        <div class="section-header">
+            <span class="icon">&#127760;</span>
+            <h2>Externe Referenties & Databases</h2>
+            <span class="count">6 links</span>
+        </div>
+        <div class="cards-grid">
+            <div class="card card-external" data-search="engineering toolbox U-waarde warmteoverdracht stofeigenschappen Moody diagram pipe sizing referentie data tabellen">
+                <div class="card-header"><span class="card-icon">&#128214;</span><span class="card-title">Engineering Toolbox</span></div>
+                <p class="card-description">De meest uitgebreide gratis referentie voor engineering data: U-waarden tabellen, stofeigenschappen, Moody diagram, pipe sizing en warmteoverdrachtscoëfficiënten.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">Extern</span>
+                    <span class="tag tag-database">Database</span>
+                    <span class="tag tag-heat">Warmte</span>
+                    <span class="tag tag-pressure">Vloeistof</span>
+                </div>
+                <div class="card-path">www.engineeringtoolbox.com</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://www.engineeringtoolbox.com/" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#128214;</span>
+                </div>
+            </div>
+            <div class="card card-external" data-search="MyEngineeringTools PowderProcess proces engineer warmtewisselaar drukval agitatie pompen Excel tools calculators">
+                <div class="card-header"><span class="card-icon">&#128736;</span><span class="card-title">MyEngineeringTools</span></div>
+                <p class="card-description">Online calculators specifiek voor proces-engineers: warmtewisselaars, drukval, agitatie en pompen. Inclusief downloadbare Excel-tools en gedetailleerde formule-uitleg.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">Extern</span>
+                    <span class="tag tag-calculator">Calculators</span>
+                    <span class="tag tag-heat">Warmte</span>
+                    <span class="tag tag-mix">Mengen</span>
+                </div>
+                <div class="card-path">www.myengineeringtools.com</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://www.myengineeringtools.com/" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#128736;</span>
+                </div>
+            </div>
+            <div class="card card-external" data-search="TLV stoom steam condensaat boiler pijp pipe sizing drukval pressure loss water lucht gas calculator">
+                <div class="card-header"><span class="card-icon">&#9749;</span><span class="card-title">TLV Engineering Calculator</span></div>
+                <p class="card-description">50+ online calculators voor stoom, water, lucht en gas: pipe sizing, condensaatbelasting, stoomtabellen, boiler efficiency en economische analyse.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">Extern</span>
+                    <span class="tag tag-calculator">Calculators</span>
+                    <span class="tag tag-steam">Stoom</span>
+                    <span class="tag tag-pressure">Hydraulica</span>
+                </div>
+                <div class="card-path">toolbox.tlv.com/global/US/calculator</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://toolbox.tlv.com/global/US/calculator/" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#9749;</span>
+                </div>
+            </div>
+            <div class="card card-external" data-search="USDA FoodData Central voedsel samenstelling nutriënten water vet eiwit koolhydraat database food composition">
+                <div class="card-header"><span class="card-icon">&#127813;</span><span class="card-title">USDA FoodData Central</span></div>
+                <p class="card-description">De grootste publieke database voor voedselsamenstelling: nutriënten, watergehalte, vetpercentage, eiwitgehalte en meer. Directe aanvulling op de Food Properties Database.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">Extern</span>
+                    <span class="tag tag-database">Database</span>
+                    <span class="tag tag-food">Voedsel</span>
+                </div>
+                <div class="card-path">fdc.nal.usda.gov</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#127813;</span>
+                </div>
+            </div>
+            <div class="card card-external" data-search="Peacesoftware water stoom steam thermodynamisch eigenschappen dichtheid viscositeit enthalpie IAPWS-IF97 fluid properties">
+                <div class="card-header"><span class="card-icon">&#128167;</span><span class="card-title">Peacesoftware — Fluid Properties</span></div>
+                <p class="card-description">Online calculator voor thermodynamische eigenschappen van water en stoom (IAPWS-IF97): dichtheid, viscositeit, enthalpie en geleidbaarheid bij elke druk en temperatuur.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">Extern</span>
+                    <span class="tag tag-calculator">Calculator</span>
+                    <span class="tag tag-thermo">Thermodynamica</span>
+                    <span class="tag tag-steam">Stoom</span>
+                </div>
+                <div class="card-path">www.peacesoftware.de</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://www.peacesoftware.de/einigewerte/wasser_dampf_e.html" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#128167;</span>
+                </div>
+            </div>
+            <div class="card card-external" data-search="CoolProp thermodynamisch vloeistof fluid properties open source 100+ fluids koelmiddel refrigerant ammoniak">
+                <div class="card-header"><span class="card-icon">&#129514;</span><span class="card-title">CoolProp Online</span></div>
+                <p class="card-description">Open-source thermodynamische bibliotheek met 100+ vloeistoffen. Online calculator voor alle relevante eigenschappen. Wetenschappelijk onderbouwd en breed gebruikt in de industrie.</p>
+                <div class="card-tags">
+                    <span class="tag tag-external">Extern</span>
+                    <span class="tag tag-database">Database</span>
+                    <span class="tag tag-thermo">Thermodynamica</span>
+                </div>
+                <div class="card-path">coolprop.org/online</div>
+                <div class="card-footer">
+                    <div class="card-buttons">
+                        <a href="https://coolprop.org/online/index.html" target="_blank" rel="noopener" class="btn-external"><span>&#8599;</span> Openen</a>
+                    </div>
+                    <span class="card-status">&#129514;</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>
+            <strong>The Processing Suite v1.0</strong> — Food Process Engineering Dashboard<br>
+            Warmteoverdracht &bull; Vloeistofmechanica &bull; Voedselverwerking &bull; Databases<br>
+            <span style="font-size: 0.75rem;">Alle berekeningen draaien lokaal in uw browser. Geen installatie of externe servers vereist.</span>
+        </p>
+    </footer>
+
+    <div class="toast" id="toast">
+        <span>&#9989;</span>
+        <span class="toast-message" id="toastMessage">Link gekopieerd!</span>
+    </div>
+
+    <script>
+        function toggleHelp() { document.getElementById('helpBanner').classList.toggle('show'); }
+        function filterCards() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.card').forEach(card => {
+                const s = (card.getAttribute('data-search') || '').toLowerCase();
+                const t = card.querySelector('.card-title').textContent.toLowerCase();
+                const d = card.querySelector('.card-description').textContent.toLowerCase();
+                card.style.display = (s.includes(term) || t.includes(term) || d.includes(term)) ? 'block' : 'none';
+            });
+            document.querySelectorAll('.section-header').forEach(section => {
+                const grid = section.nextElementSibling;
+                if (grid && grid.classList.contains('cards-grid')) {
+                    let hasVisible = false;
+                    grid.querySelectorAll('.card').forEach(c => { if (c.style.display !== 'none') hasVisible = true; });
+                    section.style.display = hasVisible ? 'flex' : 'none';
+                    grid.style.display = hasVisible ? 'grid' : 'none';
+                }
+            });
+            const anyVisible = [...document.querySelectorAll('.card')].some(c => c.style.display !== 'none');
+            let empty = document.getElementById('noResults');
+            if (!empty) {
+                empty = document.createElement('p');
+                empty.id = 'noResults';
+                empty.style.cssText = 'text-align:center;color:var(--text-muted);padding:3rem 1rem;';
+                document.querySelector('.main').appendChild(empty);
+            }
+            empty.textContent = anyVisible ? '' : 'Geen tools gevonden voor \u201c' + term + '\u201d. Druk op Esc om het zoeken te wissen.';
+            empty.style.display = anyVisible ? 'none' : 'block';
+        }
+        function copyLink(button, link) {
+            const fullLink = window.location.href.replace(/\/[^\/]*$/, '/') + link;
+            navigator.clipboard.writeText(fullLink).then(() => {
+                showToast('Link gekopieerd naar klembord!');
+                button.classList.add('copied');
+                button.innerHTML = '<span>&#10003;</span> Gekopieerd!';
+                setTimeout(() => { button.classList.remove('copied'); button.innerHTML = '<span>&#128203;</span> Kopieer'; }, 2000);
+            });
+        }
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        document.addEventListener('keydown', function(e) {
+            const input = document.getElementById('searchInput');
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); input.focus(); input.select(); }
+            else if (e.key === 'Escape' && document.activeElement === input) { input.value = ''; filterCards(); input.blur(); }
+        });
+    </script>
+</body>
+</html>

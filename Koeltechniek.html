@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Koeltechniek — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/refrig.js"></script>
+<script src="lib/psychro.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; }
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); padding:0.5rem 1rem; border-radius:0.5rem; text-decoration:none; font-size:0.85rem; }
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); } .tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; } .tab-content.active { display:block; }
+.container { max-width:1450px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:minmax(300px,420px) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1000px){ .grid-2{grid-template-columns:1fr;} .container{padding:1rem;} }
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.4rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { font-size:0.88rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0.8rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+.form-group input,.form-group select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.45rem 0.7rem; border-radius:0.375rem; font-size:0.875rem; width:100%; }
+.form-group input:disabled { opacity:0.45; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--accent); }
+.full { grid-column:1/-1; }
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem; }
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.6rem 1.2rem; border-radius:0.5rem; font-size:0.85rem; font-weight:600; cursor:pointer; }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.45rem 0.85rem; border-radius:0.375rem; cursor:pointer; font-size:0.78rem; }
+.btn-sm:hover { color:var(--text-primary); }
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.35rem 0.7rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.8rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.7rem 0.9rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.2rem; font-weight:700; }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hl { border-left-color:#22c55e; } .result-box.cold { border-left-color:#38bdf8; } .result-box.hot { border-left-color:#ef4444; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); padding:0.5rem 0.6rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.4rem 0.6rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+tr.best td { color:#22c55e; font-weight:600; }
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.78rem; color:var(--text-secondary); margin-top:0.75rem; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.6rem 0.9rem; font-size:0.8125rem; margin:0.4rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+.status-ok { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#22c55e; }
+.chart-container { position:relative; height:520px; } .chart-container.sm { height:320px; }
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<header class="header">
+  <h1>Koeltechniek <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-cyc',this)">Kringloop &amp; log p-h</button>
+  <button class="tab-btn" onclick="showTab('tab-cmp',this)">Koudemiddelen vergelijken</button>
+  <button class="tab-btn" onclick="showTab('tab-room',this)">Koellast koelcel</button>
+  <button class="tab-btn" onclick="showTab('tab-frz',this)">Vriestunnel</button>
+</div>
+
+<div class="container">
+<!-- ===================== KRINGLOOP ===================== -->
+<div id="tab-cyc" class="tab-content active">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Kringloop</h3>
+      <div class="presets">
+        <button class="preset-btn" onclick="cyPreset('nh3cold')">NH₃ koelhuis 0 °C</button>
+        <button class="preset-btn" onclick="cyPreset('nh3frz')">NH₃ vriezen −40 °C, tweetraps</button>
+        <button class="preset-btn" onclick="cyPreset('co2sub')">CO₂ subkritisch (cascade)</button>
+        <button class="preset-btn" onclick="cyPreset('co2trans')">CO₂ transkritisch (zomer)</button>
+        <button class="preset-btn" onclick="cyPreset('r290')">Propaan koelwater</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Koudemiddel</label><select id="fluid" onchange="cyUI();cyRun()"></select></div>
+        <div class="form-group"><label>Kringloop</label><select id="mode" onchange="cyUI();cyRun()"><option value="1">Eentraps</option><option value="2">Tweetraps, open tussenkoeler</option></select></div>
+        <div class="form-group"><label>Koelvermogen Q₀ (kW)</label><input type="number" id="Q0" step="any"></div>
+        <div class="form-group"><label>Verdampingstemp. (°C)</label><input type="number" id="Te" step="any"></div>
+        <div class="form-group" id="gTc"><label>Condensatietemp. (°C)</label><input type="number" id="Tc" step="any"></div>
+        <div class="form-group" id="gTgc" style="display:none"><label>Uitgang gaskoeler (°C)</label><input type="number" id="Tgc" step="any"></div>
+        <div class="form-group" id="gPh" style="display:none"><label>Hoge druk (bar)</label><input type="number" id="pHigh" step="any"></div>
+        <div class="form-group" id="gPopt" style="display:none"><label>&nbsp;</label><button class="btn-sm" onclick="$('pHigh').value=Refrig.co2Popt(+$('Te').value,+$('Tgc').value).toFixed(1);cyRun()">Optimale druk</button></div>
+        <div class="form-group"><label>Nuttige oververhitting (K)</label><input type="number" id="SHu" step="any"></div>
+        <div class="form-group"><label>Oververhitting zuigleiding (K)</label><input type="number" id="SHs" step="any"></div>
+        <div class="form-group"><label>Onderkoeling (K)</label><input type="number" id="SC" step="any"></div>
+        <div class="form-group"><label>Isentroop rendement</label><input type="number" id="etaIs" step="0.01"></div>
+        <div class="form-group"><label>Volumetrisch rendement λ</label><input type="number" id="lambda" step="0.01"></div>
+        <div class="form-group"><label>Bedrijfsuren / jaar</label><input type="number" id="hours" step="100"></div>
+        <div class="form-group"><label>Stroomprijs (€/MWh)</label><input type="number" id="price" step="any"></div>
+      </div>
+      <div class="formula-box">
+        COP = q₀ / w = (h₁ − h₄)/(h₂ − h₁′); h₂ = h₁′ + (h₂ₛ − h₁′)/η<sub>is</sub><br>
+        COP<sub>Carnot</sub> = T₀/(T<sub>c</sub> − T₀); slagvolume = ṁ·v₁′/λ<br>
+        Eigenschappen: Peng–Robinson, referentie IIR (h = 200 kJ/kg, s = 1 kJ/kg·K vloeistof 0 °C). Indicatief: druk ±1–2 %, verdampingswarmte ±4 %.
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="cyMsg"></div>
+      <div class="results-grid" id="cyKpi"></div>
+      <div class="table-wrap"><table><thead><tr><th>Punt</th><th class="num">T (°C)</th><th class="num">p (bar)</th><th class="num">h (kJ/kg)</th><th class="num">s (kJ/kg·K)</th><th class="num">v (m³/kg)</th><th class="num">x</th></tr></thead><tbody id="cyPts"></tbody></table></div>
+    </div>
+    <div class="section">
+      <h3>log p-h-diagram</h3>
+      <div class="chart-container"><canvas id="chPH"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== VERGELIJKING ===================== -->
+<div id="tab-cmp" class="tab-content">
+  <div class="section">
+    <h3>Alle koudemiddelen bij dezelfde condities</h3>
+    <p class="muted" style="margin-bottom:0.75rem">Verdamping, condensatie, oververhitting, onderkoeling, rendement en koelvermogen uit het tabblad Kringloop (eentraps). CO₂ boven 31 °C condensatie wordt transkritisch gerekend met de optimale hoge druk en gaskoeleruitgang = condensatietemperatuur.</p>
+    <div class="table-wrap"><table><thead><tr><th>Koudemiddel</th><th class="num">p₀ (bar)</th><th class="num">p<sub>c</sub> (bar)</th><th class="num">Drukverh.</th><th class="num">q₀ (kJ/kg)</th><th class="num">q<sub>vol</sub> (kJ/m³)</th><th class="num">COP</th><th class="num">T pers (°C)</th><th class="num">ṁ (kg/s)</th><th class="num">V<sub>zuig</sub> (m³/h)</th><th class="num">GWP</th><th>Opmerking</th></tr></thead><tbody id="cmpBody"></tbody></table></div>
+    <div class="chart-container sm" style="margin-top:1rem"><canvas id="chCmp"></canvas></div>
+  </div>
+</div>
+
+<!-- ===================== KOELCEL ===================== -->
+<div id="tab-room" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Koelcel</h3>
+      <div class="presets">
+        <button class="preset-btn" onclick="rmPreset('fruit')">Fruit 1 °C</button>
+        <button class="preset-btn" onclick="rmPreset('dairy')">Zuivel 4 °C</button>
+        <button class="preset-btn" onclick="rmPreset('frozen')">Diepvries −25 °C</button>
+      </div>
+      <h4>Cel en isolatie</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>Lengte (m)</label><input type="number" id="rL" step="any"></div>
+        <div class="form-group"><label>Breedte (m)</label><input type="number" id="rW" step="any"></div>
+        <div class="form-group"><label>Hoogte (m)</label><input type="number" id="rH" step="any"></div>
+        <div class="form-group"><label>Celtemperatuur (°C)</label><input type="number" id="rT" step="any"></div>
+        <div class="form-group"><label>RV cel (%)</label><input type="number" id="rRH" step="any"></div>
+        <div class="form-group"><label>Buitentemp. (°C)</label><input type="number" id="rTa" step="any"></div>
+        <div class="form-group"><label>RV buiten (%)</label><input type="number" id="rRHa" step="any"></div>
+        <div class="form-group"><label>Vloertemp. (°C)</label><input type="number" id="rTf" step="any"></div>
+        <div class="form-group"><label>Paneeldikte (mm)</label><input type="number" id="rD" step="any"></div>
+        <div class="form-group"><label>λ isolatie (W/m·K)</label><input type="number" id="rLam" step="any"></div>
+      </div>
+      <h4>Product</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>Instroom (kg/dag)</label><input type="number" id="pM" step="any"></div>
+        <div class="form-group"><label>Ingangstemp. (°C)</label><input type="number" id="pT" step="any"></div>
+        <div class="form-group"><label>c<sub>p</sub> (kJ/kg·K)</label><input type="number" id="pCp" step="any"></div>
+        <div class="form-group"><label>Afkoeltijd (h)</label><input type="number" id="pTime" step="any"></div>
+        <div class="form-group"><label>Opslag (ton)</label><input type="number" id="pStore" step="any"></div>
+        <div class="form-group"><label>Ademhaling (W/ton)</label><input type="number" id="pResp" step="any"></div>
+      </div>
+      <h4>Deur, mensen, overig</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>Deur b × h (m)</label><div style="display:flex;gap:0.3rem"><input type="number" id="dW" step="any"><input type="number" id="dH" step="any"></div></div>
+        <div class="form-group"><label>Deur open (min/h)</label><input type="number" id="dOpen" step="any"></div>
+        <div class="form-group"><label>Strokengordijn (effectiviteit)</label><input type="number" id="dEff" step="0.05"></div>
+        <div class="form-group"><label>Personen (gem.)</label><input type="number" id="nP" step="any"></div>
+        <div class="form-group"><label>Verlichting (W/m²)</label><input type="number" id="lit" step="any"></div>
+        <div class="form-group"><label>Ventilatoren (kW)</label><input type="number" id="fan" step="any"></div>
+        <div class="form-group"><label>Heftruck (kW)</label><input type="number" id="fork" step="any"></div>
+        <div class="form-group"><label>Ontdooien (% toeslag)</label><input type="number" id="defr" step="any"></div>
+        <div class="form-group"><label>Veiligheid (%)</label><input type="number" id="safe" step="any"></div>
+        <div class="form-group"><label>Draaiuren / dag</label><input type="number" id="run" step="any"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="rmRun()">Bereken koellast</button><button class="btn-sm" onclick="useLoad('room')">Gebruik in kringloop &rarr;</button></div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Koellast</h3>
+      <div id="rmMsg"></div>
+      <div class="results-grid" id="rmKpi"></div>
+      <div class="table-wrap"><table><thead><tr><th>Post</th><th class="num">kW</th><th class="num">aandeel</th><th>Toelichting</th></tr></thead><tbody id="rmBody"></tbody></table></div>
+      <div class="chart-container sm" style="margin-top:1rem"><canvas id="chRoom"></canvas></div>
+      <div class="formula-box">
+        Transmissie: Q = U·A·ΔT, U = 1/(1/h<sub>i</sub> + d/λ + 1/h<sub>e</sub>) &middot; product: ṁ·c<sub>p</sub>·ΔT / afkoeltijd<br>
+        Deur (Gosney &amp; Olama, ASHRAE): q = 0,221·A·(h<sub>i</sub> − h<sub>r</sub>)·ρ<sub>r</sub>·(1 − ρ<sub>i</sub>/ρ<sub>r</sub>)<sup>½</sup>·(g·H)<sup>½</sup>·F<sub>m</sub> × open fractie × (1 − E)<br>
+        Geïnstalleerd vermogen = som &times; (1 + ontdooien + veiligheid) &times; 24 / draaiuren
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== VRIESTUNNEL ===================== -->
+<div id="tab-frz" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Vriestunnel / spiraalvriezer</h3>
+      <div class="presets">
+        <button class="preset-btn" onclick="fzPreset('fries')">Frites</button>
+        <button class="preset-btn" onclick="fzPreset('fish')">Visfilet</button>
+        <button class="preset-btn" onclick="fzPreset('bread')">Brood</button>
+        <button class="preset-btn" onclick="fzPreset('peas')">Erwten (IQF)</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Product (kg/h)</label><input type="number" id="fM" step="any"></div>
+        <div class="form-group"><label>Ingang (°C)</label><input type="number" id="fT1" step="any"></div>
+        <div class="form-group"><label>Uitgang kern/gem. (°C)</label><input type="number" id="fT2" step="any"></div>
+        <div class="form-group"><label>Watergehalte (%)</label><input type="number" id="fXw" step="any"></div>
+        <div class="form-group"><label>Vet (%)</label><input type="number" id="fXf" step="any"></div>
+        <div class="form-group"><label>Beginvriespunt (°C)</label><input type="number" id="fTf" step="any"></div>
+        <div class="form-group"><label>Gebonden water (% m/m)</label><input type="number" id="fXb" step="any"></div>
+        <div class="form-group"><label>Verpakking / band (kg/h)</label><input type="number" id="fPack" step="any"></div>
+        <div class="form-group"><label>c<sub>p</sub> verpakking/band</label><input type="number" id="fPackCp" step="any"></div>
+        <div class="form-group"><label>Ventilatoren (kW)</label><input type="number" id="fFan" step="any"></div>
+        <div class="form-group"><label>Transmissie + lekken (%)</label><input type="number" id="fLoss" step="any"></div>
+        <div class="form-group"><label>Luchttemp. tunnel (°C)</label><input type="number" id="fTair" step="any"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="fzRun()">Bereken</button><button class="btn-sm" onclick="useLoad('frz')">Gebruik in kringloop &rarr;</button></div>
+      <div class="formula-box">
+        Enthalpie (Schwartzberg/Riedel-benadering): boven T<sub>f</sub>: c<sub>p,u</sub> = 4,19·x<sub>w</sub> + 1,7·x<sub>f</sub> + 1,4·x<sub>s</sub><br>
+        Ijsfractie: x<sub>ijs</sub>(T) = (x<sub>w</sub> − x<sub>b</sub>)(1 − T<sub>f</sub>/T); latent = 333,6·x<sub>ijs</sub>(T<sub>uit</sub>)<br>
+        Voelbaar bevroren: niet-bevroren delen + ijs (2,05) tussen T<sub>f</sub> en T<sub>uit</sub><br>
+        Verdamping: lucht − 6…8 K (lamellen); voor de juiste vriestijd zie de module Invriezen &amp; Ontdooien.
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Vriesbelasting</h3>
+      <div id="fzMsg"></div>
+      <div class="results-grid" id="fzKpi"></div>
+      <div class="table-wrap"><table><thead><tr><th>Post</th><th class="num">kJ/kg product</th><th class="num">kW</th></tr></thead><tbody id="fzBody"></tbody></table></div>
+      <div class="chart-container sm" style="margin-top:1rem"><canvas id="chFrz"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+<div class="footer">Koeltechniek &mdash; The Processing Suite &middot; Peng–Robinson (1976), cp<sup>0</sup> volgens Poling e.a.; CO₂ optimale druk volgens Liao e.a. (2000); deurinfiltratie volgens ASHRAE Refrigeration (Gosney &amp; Olama). Indicatief; laat het definitieve ontwerp door een installateur toetsen.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const RF = window.Refrig;
+const charts = {};
+const fmt = (v, d = 1) => !isFinite(v) ? '–' : v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const box = (l, v, u, c = '') => `<div class="result-box ${c}"><div class="value">${v}<span class="unit">${u || ''}</span></div><div class="label">${l}</div></div>`;
+const num = id => { const v = parseFloat($(id).value); if (!isFinite(v)) throw new Error('Ongeldige invoer: ' + ($(id).closest('.form-group')?.querySelector('label')?.textContent || id)); return v; };
+const setv = o => Object.entries(o).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active'); btn.classList.add('active');
+  if (id === 'tab-cyc') cyRun(); if (id === 'tab-cmp') cmpRun(); if (id === 'tab-room') rmRun(); if (id === 'tab-frz') fzRun();
+}
+const cc = () => ThemeManager.getChartColors();
+const ax = t => ({ title: { display: true, text: t, color: cc().text }, ticks: { color: cc().text }, grid: { color: cc().grid } });
+const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); };
+
+// ---------------- KRINGLOOP ----------------
+Object.entries(RF.FLUIDS).forEach(([k, f]) => $('fluid').insertAdjacentHTML('beforeend', `<option value="${k}">${f.name}</option>`));
+const CY = {
+  nh3cold: { fluid: 'R717', mode: 1, Q0: 250, Te: -8, Tc: 35, SHu: 0, SHs: 3, SC: 2, etaIs: 0.72, lambda: 0.85 },
+  nh3frz: { fluid: 'R717', mode: 2, Q0: 400, Te: -42, Tc: 35, SHu: 0, SHs: 3, SC: 2, etaIs: 0.72, lambda: 0.8 },
+  co2sub: { fluid: 'R744', mode: 1, Q0: 150, Te: -35, Tc: -5, SHu: 0, SHs: 3, SC: 0, etaIs: 0.72, lambda: 0.85 },
+  co2trans: { fluid: 'R744', mode: 1, Q0: 80, Te: -8, Tc: 40, Tgc: 36, SHu: 5, SHs: 5, SC: 0, etaIs: 0.68, lambda: 0.85 },
+  r290: { fluid: 'R290', mode: 1, Q0: 120, Te: 0, Tc: 40, SHu: 5, SHs: 2, SC: 3, etaIs: 0.70, lambda: 0.85 }
+};
+function cyPreset(k) {
+  const p = CY[k]; setv({ ...p });
+  $('mode').value = p.mode;
+  if (p.Tgc !== undefined) { $('Tgc').value = p.Tgc; $('pHigh').value = RF.co2Popt(p.Te, p.Tgc).toFixed(1); }
+  cyUI(); cyRun();
+}
+function isTrans() { const f = RF.FLUIDS[$('fluid').value]; return $('mode').value === '1' && +$('Tc').value >= f.Tc - 273.15 - 1; }
+function cyUI() {
+  const f = RF.FLUIDS[$('fluid').value], co2 = $('fluid').value === 'R744';
+  const tr = co2 && isTrans();
+  $('gTgc').style.display = tr ? '' : 'none'; $('gPh').style.display = tr ? '' : 'none'; $('gPopt').style.display = tr ? '' : 'none';
+  if (tr && !$('Tgc').value) { $('Tgc').value = Math.max(32, +$('Tc').value - 4); }
+  if (tr && !$('pHigh').value) $('pHigh').value = RF.co2Popt(+$('Te').value, +$('Tgc').value).toFixed(1);
+  $('gTc').querySelector('label').textContent = co2 ? 'Condensatie / omgeving (°C)' : 'Condensatietemp. (°C)';
+}
+// Koppeling met het project: elektriciteit en koude als utility, persgas en condensatie als warmtebron voor Pinch
+function publishCycle(o, r, two, hrs) {
+  if (!window.Project) return;
+  const streams = [], f = RF.FLUIDS[o.fluid].name;
+  try {
+    const dis = two ? r.pts.s4 : r.pts.s2, m = two ? r.mH : r.m;
+    if (r.transcrit) streams.push({ name: `Gaskoeler ${f}`, Ts: dis.T, Tt: o.Tgc, CP: r.Qc / (dis.T - o.Tgc), h: 1000 });
+    else {
+      const Qd = m * (dis.h - RF.sat(o.fluid, o.Tc).hV);
+      if (Qd > 0 && dis.T > o.Tc + 2) streams.push({ name: `Persgas oververhitting ${f}`, Ts: dis.T, Tt: o.Tc, CP: Qd / (dis.T - o.Tc), h: 150 });
+      streams.push({ name: `Condensatie ${f}`, Ts: o.Tc, Tt: o.Tc - 1, CP: Math.max(r.Qc - Math.max(Qd, 0), 0), h: 3000 });
+    }
+  } catch (e) { }
+  const yr = hrs > 0 ? hrs : undefined;
+  Project.publish('cycle', { label: `Koelinstallatie ${f}`, streams, utilities: [
+    { cat: 'elec', label: `Compressor ${f}`, kW: r.P, year: yr ? r.P * yr : undefined },
+    { cat: 'cool', label: `Koude ${fmt(o.Te, 0)} °C (${f})`, kW: o.Q0, year: yr ? o.Q0 * yr : undefined, T: o.Te, covered: true }] }, 'cyKpi');
+}
+let lastCy = null;
+function cyRun() {
+  const m = [];
+  let r, o;
+  try {
+    o = { fluid: $('fluid').value, Q0: num('Q0'), Te: num('Te'), Tc: num('Tc'), SHu: num('SHu'), SHs: num('SHs'), SC: num('SC'), etaIs: num('etaIs'), lambda: num('lambda') };
+    if (o.Q0 <= 0) throw new Error('Koelvermogen moet groter dan 0 zijn.');
+    if (!(o.etaIs > 0.2 && o.etaIs <= 1)) throw new Error('Isentroop rendement tussen 0,2 en 1.');
+    if (o.Tc <= o.Te + 5) throw new Error('Condensatie moet minstens 5 K boven de verdamping liggen.');
+    const two = $('mode').value === '2';
+    if (isTrans() && !two) {
+      o.Tgc = num('Tgc'); o.pHigh = num('pHigh');
+      if (o.pHigh * 1e5 < RF.FLUIDS.R744.Pc) throw new Error('De hoge druk moet boven de kritische druk (73,8 bar) liggen voor transkritisch bedrijf.');
+      const popt = RF.co2Popt(o.Te, o.Tgc);
+      if (Math.abs(o.pHigh - popt) > 3) m.push(`<div class="status-info">Optimale hoge druk bij deze gaskoeleruitgang: ca. ${fmt(popt)} bar (Liao). Een afwijking van enkele bar kost al merkbaar COP.</div>`);
+      m.push('<div class="status-warn">Transkritisch: de Peng–Robinson-vergelijking is rond het kritisch punt minder nauwkeurig (COP ±10 %).</div>');
+    } else if (isTrans() && two) throw new Error('Tweetraps is hier alleen subkritisch uitgewerkt; verlaag de condensatietemperatuur.');
+    r = two ? RF.cycle2(o) : RF.cycle1(o);
+  } catch (e) { $('cyMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('cyKpi').innerHTML = ''; $('cyPts').innerHTML = ''; return; }
+  lastCy = { o, r };
+  const two = !!r.mL;
+  const f = RF.FLUIDS[o.fluid];
+  const T2 = two ? Math.max(r.T2, r.T4) : r.T2;
+  if (r.pe < 1.0) m.push(`<div class="status-warn">Verdampingsdruk ${fmt(r.pe, 2)} bar is onder atmosferisch: lucht en vocht kunnen de installatie in lekken.</div>`);
+  if (o.fluid === 'R717' && T2 > 150) m.push(`<div class="status-error">Perstemperatuur ${fmt(T2, 0)} °C (adiabatisch berekend) is te hoog voor ammoniak. ${two ? 'Verlaag de condensatiedruk.' : 'Gebruik tweetraps, of een oliegekoelde schroefcompressor.'}</div>`);
+  else if (T2 > 130) m.push(`<div class="status-warn">Perstemperatuur ${fmt(T2, 0)} °C is adiabatisch berekend (zonder kop- of oliekoeling). Zuigercompressoren met watergekoelde koppen of oliegekoelde schroeven blijven in de praktijk lager; boven ca. 140–150 °C wordt de olie aangetast.</div>`);
+  if (!two && r.ratio > 8) m.push(`<div class="status-warn">Drukverhouding ${fmt(r.ratio, 1)}: voor zuigercompressoren meer dan ca. 8 &rarr; overweeg tweetraps (zie de knop NH₃ vriezen).</div>`);
+  if (f.gwp > 2000) m.push(`<div class="status-warn">${f.name}: GWP ${f.gwp}. Onder de F-gassenverordening niet toegestaan in nieuwe installaties.</div>`);
+  if (o.SHu + o.SHs <= 0 && !two) m.push('<div class="status-info">Zonder oververhitting zuigt de compressor verzadigde damp aan; in de praktijk is minimaal enkele kelvin nodig tegen vloeistofslag (behalve bij pompcirculatie met afscheider).</div>');
+  $('cyMsg').innerHTML = m.join('');
+  const hrs = +$('hours').value || 0, price = +$('price').value || 0;
+  const P = r.P;
+  $('cyKpi').innerHTML = box('COP', fmt(r.COP, 2), '', 'hl') + box('COP Carnot', fmt(r.COPc, 2), '') + box('Gütegrad', fmt(100 * r.COP / r.COPc, 0), '%') +
+    box('Compressorvermogen', fmt(P, 1), 'kW', 'hot') + box(two ? 'Condensor' : (r.transcrit ? 'Gaskoeler' : 'Condensor'), fmt(r.Qc, 1), 'kW', 'hot') +
+    box('Perstemperatuur', fmt(T2, 0), '°C') + box('Druk laag / hoog', `${fmt(r.pe, 2)} / ${fmt(r.pc, 1)}`, 'bar', 'cold') +
+    (two ? box('Tussendruk', `${fmt(r.pi, 2)} bar · ${fmt(r.Ti, 1)}`, '°C') + box('ṁ laag / hoog', `${fmt(r.mL, 3)} / ${fmt(r.mH, 3)}`, 'kg/s') + box('Zuigvolume LD / HD', `${fmt(r.VsucL, 0)} / ${fmt(r.VsucH, 0)}`, 'm³/h')
+      : box('Massastroom', fmt(r.m, 3), 'kg/s') + box('Slagvolume (λ)', fmt(r.Vsw, 0), 'm³/h') + box('Dampfractie na smoorklep', fmt(r.x4, 2), '')) +
+    box('Elektriciteit per jaar', fmt(P * hrs / 1000, 0), 'MWh') + box('Energiekosten', fmt(P * hrs * price / 1e6, 1), 'k€/jaar');
+  publishCycle(o, r, two, hrs);
+  const lab = two ? { s1: '1 zuig LD', s2: '2 pers LD', s3: '3 zuig HD', s4: '4 pers HD', s5: '5 condensor uit', s6: '6 na smoorklep 1', s7: '7 vloeistof tussenvat', s8: '8 verdamper in' }
+    : { s1: '1 verdamper uit', s1c: "1' zuigaansluiting", s2s: '2s isentroop', s2: '2 pers', s3: r.transcrit ? '3 gaskoeler uit' : '3 condensor uit', s4: '4 verdamper in' };
+  $('cyPts').innerHTML = Object.entries(lab).map(([k, l]) => { const s = r.pts[k]; return `<tr><td>${l}</td><td class="num">${fmt(s.T, 1)}</td><td class="num">${fmt(s.p, 2)}</td><td class="num">${fmt(s.h, 1)}</td><td class="num">${fmt(s.s, 4)}</td><td class="num">${s.v < 0.01 ? s.v.toExponential(3) : fmt(s.v, 4)}</td><td class="num">${isFinite(s.x) && s.x >= 0 && s.x <= 1 ? fmt(s.x, 3) : ''}</td></tr>`; }).join('');
+  drawPH();
+}
+function drawPH() {
+  if (!lastCy || !$('tab-cyc').classList.contains('active')) return;
+  const { o, r } = lastCy;
+  const d = RF.diagram(o.fluid, { Tmin: Math.min(o.Te - 15, -40), Tmax: Math.max(140, (r.T2 || 0) + 20, (r.T4 || 0) + 20), Tstep: 20, pmax: Math.max(r.pc * 1.8, RF.FLUIDS[o.fluid].Pc / 1e5 * 1.3) });
+  const c = cc();
+  const ds = [{ label: 'Verzadigingslijn', data: d.dome.L.concat(d.dome.V.slice().reverse()).map(q => ({ x: q.h, y: q.p })), borderColor: c.text, borderWidth: 2, showLine: true, pointRadius: 0 }];
+  d.iso.forEach(i => ds.push({ label: `${i.T} °C`, data: i.pts.map(q => ({ x: q.h, y: q.p })), borderColor: 'rgba(148,163,184,0.35)', borderWidth: 1, showLine: true, pointRadius: 0, iso: true }));
+  const P = r.pts;
+  const path = r.mL ? [P.s1, P.s2, P.s3, P.s4, P.s5, P.s6, P.s7, P.s8, P.s1] : [P.s1, P.s1c, P.s2, P.s3, P.s4, P.s1];
+  ds.push({ label: 'Kringloop', data: path.map(s => ({ x: s.h, y: s.p })), borderColor: '#e67e22', backgroundColor: '#e67e22', borderWidth: 3, showLine: true, pointRadius: 4 });
+  if (!r.mL) ds.push({ label: 'Isentroop (2s)', data: [P.s1c, P.s2s].map(s => ({ x: s.h, y: s.p })), borderColor: '#e67e22', borderDash: [4, 4], borderWidth: 1.5, showLine: true, pointRadius: 0 });
+  const hs = path.map(s => s.h).concat(d.dome.L.map(q => q.h), d.dome.V.map(q => q.h));
+  mk('chPH', { type: 'scatter', data: { datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+    plugins: { legend: { labels: { color: c.text, filter: it => !ds[it.datasetIndex].iso } }, tooltip: { callbacks: { label: x => `${x.dataset.label}: h ${x.parsed.x.toFixed(0)} kJ/kg, p ${x.parsed.y.toFixed(2)} bar` } } },
+    scales: { x: { type: 'linear', min: Math.floor(Math.min(...hs) / 50) * 50 - 50, max: Math.ceil(Math.max(...hs) / 50) * 50 + 100, ...ax('Enthalpie h (kJ/kg)') },
+      y: { type: 'logarithmic', min: d.pmin, max: d.pmax, ...ax('Druk p (bar)') } } } });
+}
+
+// ---------------- VERGELIJKING ----------------
+function cmpRun() {
+  let o;
+  try { o = { Q0: num('Q0'), Te: num('Te'), Tc: num('Tc'), SHu: num('SHu'), SHs: num('SHs'), SC: num('SC'), etaIs: num('etaIs'), lambda: num('lambda') }; }
+  catch (e) { $('cmpBody').innerHTML = `<tr><td colspan="12">${e.message}</td></tr>`; return; }
+  const rows = [];
+  for (const [id, f] of Object.entries(RF.FLUIDS)) {
+    try {
+      const oo = { ...o, fluid: id }; let note = f.note;
+      if (o.Tc >= f.Tc - 273.15 - 1) { if (id !== 'R744') { rows.push({ id, f, err: 'boven kritische temperatuur' }); continue; } oo.Tgc = o.Tc; oo.pHigh = Math.max(RF.co2Popt(o.Te, o.Tc), 75); note += ' — transkritisch, p = ' + oo.pHigh.toFixed(0) + ' bar'; }
+      if (o.Te < -50 && id === 'R744') { rows.push({ id, f, err: 'onder tripelpunt (−56,6 °C)' }); continue; }
+      rows.push({ id, f, r: RF.cycle1(oo), note });
+    } catch (e) { rows.push({ id, f, err: e.message }); }
+  }
+  const ok = rows.filter(x => x.r); const best = ok.length ? ok.reduce((a, b) => b.r.COP > a.r.COP ? b : a) : null;
+  $('cmpBody').innerHTML = rows.map(x => x.r ? `<tr class="${x === best ? 'best' : ''}"><td>${x.f.name}</td><td class="num">${fmt(x.r.pe, 2)}</td><td class="num">${fmt(x.r.pc, 1)}</td><td class="num">${fmt(x.r.ratio, 1)}</td><td class="num">${fmt(x.r.q0, 0)}</td><td class="num">${fmt(x.r.qvol, 0)}</td><td class="num">${fmt(x.r.COP, 2)}</td><td class="num">${fmt(x.r.T2, 0)}</td><td class="num">${fmt(x.r.m, 3)}</td><td class="num">${fmt(x.r.Vsuc, 0)}</td><td class="num">${x.f.gwp}</td><td>${x.note}</td></tr>`
+    : `<tr><td>${x.f.name}</td><td colspan="10">${x.err}</td><td>${x.f.note}</td></tr>`).join('');
+  const c = cc();
+  mk('chCmp', { type: 'bar', data: { labels: ok.map(x => x.f.name), datasets: [
+    { label: 'COP', data: ok.map(x => x.r.COP), backgroundColor: '#22c55e' },
+    { label: 'Zuigvolume (m³/h)', data: ok.map(x => x.r.Vsuc), backgroundColor: '#38bdf8', yAxisID: 'y2' }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: c.text } } },
+      scales: { x: { ticks: { color: c.text }, grid: { color: c.grid } }, y: { min: 0, ...ax('COP') }, y2: { position: 'right', min: 0, ...ax('m³/h'), grid: { drawOnChartArea: false } } } } });
+}
+
+// ---------------- KOELCEL ----------------
+const RM = {
+  fruit: { rL: 30, rW: 20, rH: 8, rT: 1, rRH: 90, rTa: 30, rRHa: 50, rTf: 12, rD: 120, rLam: 0.022, pM: 40000, pT: 20, pCp: 3.7, pTime: 24, pStore: 600, pResp: 25, dW: 3, dH: 4, dOpen: 15, dEff: 0.8, nP: 2, lit: 5, fan: 12, fork: 6, defr: 10, safe: 10, run: 18 },
+  dairy: { rL: 20, rW: 15, rH: 7, rT: 4, rRH: 85, rTa: 30, rRHa: 50, rTf: 12, rD: 100, rLam: 0.022, pM: 60000, pT: 8, pCp: 3.9, pTime: 12, pStore: 200, pResp: 0, dW: 2.5, dH: 3.5, dOpen: 20, dEff: 0.7, nP: 3, lit: 6, fan: 8, fork: 8, defr: 5, safe: 10, run: 18 },
+  frozen: { rL: 40, rW: 25, rH: 10, rT: -25, rRH: 90, rTa: 30, rRHa: 50, rTf: 5, rD: 200, rLam: 0.022, pM: 80000, pT: -18, pCp: 1.9, pTime: 24, pStore: 2000, pResp: 0, dW: 3, dH: 4, dOpen: 12, dEff: 0.85, nP: 2, lit: 4, fan: 20, fork: 10, defr: 15, safe: 10, run: 20 }
+};
+function rmPreset(k) { setv(RM[k]); rmRun(); }
+let lastRoom = null, lastFrz = null;
+function rmRun() {
+  let g;
+  try { g = {}; Object.keys(RM.fruit).forEach(k => g[k] = num(k)); } catch (e) { $('rmMsg').innerHTML = `<div class="status-error">${e.message}</div>`; return; }
+  const m = [];
+  if (g.rL <= 0 || g.rW <= 0 || g.rH <= 0 || g.rD <= 0 || g.rLam <= 0) { $('rmMsg').innerHTML = '<div class="status-error">Afmetingen, paneeldikte en λ moeten groter dan 0 zijn.</div>'; return; }
+  const U = 1 / (1 / 8 + g.rD / 1000 / g.rLam + 1 / 25);                      // W/m²K
+  const Awall = 2 * (g.rL + g.rW) * g.rH, Aroof = g.rL * g.rW, Afloor = g.rL * g.rW;
+  const Qwall = U * Awall * (g.rTa - g.rT) / 1000, Qroof = U * Aroof * (g.rTa + 5 - g.rT) / 1000;   // dak: +5 K zon
+  const Qfloor = U * Afloor * (g.rTf - g.rT) / 1000;
+  const Qprod = g.pM * g.pCp * Math.max(0, g.pT - g.rT) / (g.pTime * 3600);
+  const Qresp = g.pStore * g.pResp / 1000;
+  // deur (Gosney & Olama)
+  const Pa = Psychro.P_STD;
+  const ai = Psychro.state({ T: g.rTa, RH: g.rRHa }, Pa), ar = Psychro.state({ T: g.rT, RH: g.rRH }, Pa);
+  const Fm = Math.pow(2 / (1 + Math.pow(ar.rho / ai.rho, 1 / 3)), 1.5);
+  const qFull = 0.221 * g.dW * g.dH * (ai.h - ar.h) * ar.rho * Math.sqrt(Math.max(0, 1 - ai.rho / ar.rho)) * Math.sqrt(9.81 * g.dH) * Fm;  // kW
+  const Qdoor = qFull * (g.dOpen / 60) * (1 - Math.min(0.95, Math.max(0, g.dEff)));
+  const Qpeople = g.nP * Math.max(0.27 - 0.006 * g.rT, 0.24);                   // ASHRAE: 272 − 6T W
+  const Qlight = g.lit * Aroof / 1000, Qfan = g.fan, Qfork = g.fork;
+  const items = [
+    ['Transmissie wanden', Qwall, `U = ${fmt(U, 3)} W/m²K, ${fmt(Awall, 0)} m²`],
+    ['Transmissie dak', Qroof, '+5 K zoninstraling'],
+    ['Transmissie vloer', Qfloor, `vloer ${g.rTf} °C`],
+    ['Product afkoelen', Qprod, `${fmt(g.pM / 1000, 1)} t/dag van ${g.pT} naar ${g.rT} °C`],
+    ['Ademhaling', Qresp, `${g.pStore} t opslag`],
+    ['Deur (infiltratie)', Qdoor, `vol open ${fmt(qFull, 0)} kW; ${g.dOpen} min/h, gordijn ${fmt(100 * g.dEff, 0)} %`],
+    ['Personen', Qpeople, ''], ['Verlichting', Qlight, ''], ['Ventilatoren', Qfan, 'verdamperventilatoren'], ['Heftruck', Qfork, '']
+  ];
+  const sum = items.reduce((a, x) => a + x[1], 0);
+  const inst = sum * (1 + (g.defr + g.safe) / 100) * 24 / g.run;
+  lastRoom = inst;
+  if (g.rT < 0 && g.rTf > 0) m.push('<div class="status-info">Diepvriescel: vloerverwarming nodig tegen bevriezen van de ondergrond (vorstopvriezing); de vloertemperatuur van ' + g.rTf + ' °C veronderstelt die.</div>');
+  if (Qdoor > 0.25 * sum) m.push(`<div class="status-warn">De deur is ${fmt(100 * Qdoor / sum, 0)} % van de last. Een snelloopdeur, sas of beter gordijn loont.</div>`);
+  if (g.rD < 100 && g.rT < -10) m.push('<div class="status-warn">Paneeldikte onder 100 mm is dun voor een vriescel (gebruikelijk 150–200 mm).</div>');
+  $('rmMsg').innerHTML = m.join('');
+  $('rmKpi').innerHTML = box('Gemiddelde last', fmt(sum, 1), 'kW') + box('Geïnstalleerd vermogen', fmt(inst, 1), 'kW', 'hl') + box('Per m³ cel', fmt(1000 * inst / (g.rL * g.rW * g.rH), 1), 'W/m³') + box('Verdampingstemp. (advies)', fmt(g.rT - (g.rRH >= 88 ? 5 : 8), 0), '°C', 'cold');
+  $('rmBody').innerHTML = items.map(x => `<tr><td>${x[0]}</td><td class="num">${fmt(x[1], 2)}</td><td class="num">${fmt(100 * x[1] / sum, 0)} %</td><td>${x[2]}</td></tr>`).join('') +
+    `<tr><td><b>Som</b></td><td class="num"><b>${fmt(sum, 1)}</b></td><td></td><td>+ ontdooien ${g.defr} %, veiligheid ${g.safe} %, × 24/${g.run} h</td></tr>`;
+  const c = cc();
+  mk('chRoom', { type: 'doughnut', data: { labels: items.map(x => x[0]), datasets: [{ data: items.map(x => Math.max(0, x[1])), backgroundColor: ['#38bdf8', '#0ea5e9', '#0369a1', '#e67e22', '#84cc16', '#f43f5e', '#a855f7', '#facc15', '#94a3b8', '#64748b'] }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { position: 'right', labels: { color: c.text } } } } });
+}
+
+// ---------------- VRIESTUNNEL ----------------
+const FZ = {
+  fries: { fM: 8000, fT1: 25, fT2: -18, fXw: 68, fXf: 5, fTf: -1.5, fXb: 2, fPack: 0, fPackCp: 0.5, fFan: 90, fLoss: 15, fTair: -32 },
+  fish: { fM: 2000, fT1: 4, fT2: -20, fXw: 80, fXf: 2, fTf: -1.2, fXb: 7, fPack: 150, fPackCp: 1.5, fFan: 30, fLoss: 15, fTair: -35 },
+  bread: { fM: 3000, fT1: 30, fT2: -12, fXw: 38, fXf: 4, fTf: -5, fXb: 5, fPack: 0, fPackCp: 0.5, fFan: 40, fLoss: 15, fTair: -30 },
+  peas: { fM: 10000, fT1: 10, fT2: -18, fXw: 79, fXf: 0.4, fTf: -0.9, fXb: 2.5, fPack: 0, fPackCp: 0.5, fFan: 110, fLoss: 12, fTair: -32 }
+};
+function fzPreset(k) { setv(FZ[k]); fzRun(); }
+function fzRun() {
+  let g;
+  try { g = {}; Object.keys(FZ.fries).forEach(k => g[k] = num(k)); } catch (e) { $('fzMsg').innerHTML = `<div class="status-error">${e.message}</div>`; return; }
+  const m = [];
+  if (g.fTf >= 0) { $('fzMsg').innerHTML = '<div class="status-error">Het beginvriespunt moet onder 0 °C liggen.</div>'; return; }
+  const xw = g.fXw / 100, xf = g.fXf / 100, xs = Math.max(0, 1 - xw - xf), xb = Math.min(xw, g.fXb / 100);
+  const cpu = 4.19 * xw + 1.7 * xf + 1.4 * xs;
+  const Tout = g.fT2;
+  const ice = T => T < g.fTf ? Math.max(0, (xw - xb) * (1 - g.fTf / T)) : 0;
+  const xi = ice(Tout);
+  const q1 = cpu * Math.max(0, g.fT1 - Math.max(g.fTf, Tout));               // afkoelen tot vriespunt
+  const qL = 333.6 * xi;
+  // voelbaar bevroren: numeriek integreren van niet-bevroren water + ijs + droge stof
+  let q2 = 0;
+  if (Tout < g.fTf) { const n = 200, dT = (g.fTf - Tout) / n; for (let i = 0; i < n; i++) { const T = g.fTf - (i + 0.5) * dT, x = ice(T); q2 += ((xw - x) * 4.19 + x * 2.05 + 1.7 * xf + 1.4 * xs) * dT; } }
+  const qProd = q1 + qL + q2;
+  const P = g.fM / 3600;
+  const Qprod = P * qProd, Qpack = g.fPack / 3600 * g.fPackCp * Math.max(0, g.fT1 - Tout);
+  const base = Qprod + Qpack + g.fFan;
+  const Qloss = base * g.fLoss / 100;
+  const tot = base + Qloss;
+  lastFrz = { tot, Te: g.fTair - 7 };
+  if (Tout > g.fTf) m.push('<div class="status-info">Eindtemperatuur boven het vriespunt: alleen koelen, geen bevriezing.</div>');
+  if (g.fTair > Tout - 8) m.push('<div class="status-warn">Luchttemperatuur ligt minder dan 8 K onder de eindtemperatuur: de vriestijd wordt lang.</div>');
+  if (g.fFan > 0.2 * tot) m.push(`<div class="status-warn">Ventilatoren zijn ${fmt(100 * g.fFan / tot, 0)} % van de last: alle ventilatorwarmte moet ook weer worden weggekoeld.</div>`);
+  $('fzMsg').innerHTML = m.join('');
+  $('fzKpi').innerHTML = box('Totale vrieslast', fmt(tot, 0), 'kW', 'hl') + box('Per ton product', fmt(tot / (g.fM / 1000), 0), 'kW/(t/h)') +
+    box('Enthalpieverschil product', fmt(qProd, 0), 'kJ/kg') + box('Ijsfractie bij uitgang', fmt(100 * xi / Math.max(xw, 1e-9), 0), '% van water', 'cold') +
+    box('Verdampingstemp. (advies)', fmt(g.fTair - 7, 0), '°C', 'cold');
+  const rows = [['Afkoelen tot vriespunt', q1, P * q1], ['Latente warmte (bevriezen)', qL, P * qL], ['Onderkoelen bevroren', q2, P * q2], ['Verpakking / band', '', Qpack], ['Ventilatoren', '', g.fFan], ['Transmissie en lekken', '', Qloss]];
+  $('fzBody').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1] === '' ? '' : fmt(r[1], 1)}</td><td class="num">${fmt(r[2], 1)}</td></tr>`).join('') + `<tr><td><b>Totaal</b></td><td class="num"><b>${fmt(qProd, 1)}</b></td><td class="num"><b>${fmt(tot, 1)}</b></td></tr>`;
+  // enthalpiecurve van het product
+  const pts = []; let H = 0; const Tl = Math.min(-40, Tout), n = 300, dT = (g.fT1 - Tl) / n;
+  for (let i = 0; i <= n; i++) { const T = Tl + i * dT; if (i > 0) { const Tm = T - dT / 2, x = ice(Tm), xPrev = ice(T - dT), xNow = ice(T); H += ((xw - x) * 4.19 + x * 2.05 + 1.7 * xf + 1.4 * xs) * dT + 333.6 * (xPrev - xNow); } pts.push({ x: T, y: H }); }
+  const c = cc();
+  mk('chFrz', { type: 'scatter', data: { datasets: [
+    { label: `Enthalpie product (0 bij ${Tl} °C)`, data: pts, borderColor: '#38bdf8', showLine: true, pointRadius: 0, borderWidth: 2 },
+    { label: 'In / uit', data: [g.fT1, Tout].map(T => pts.reduce((a, p) => Math.abs(p.x - T) < Math.abs(a.x - T) ? p : a)), backgroundColor: '#e67e22', pointRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { labels: { color: c.text } } }, scales: { x: { type: 'linear', ...ax('Temperatuur (°C)') }, y: { min: 0, ...ax('kJ/kg') } } } });
+}
+function useLoad(which) {
+  if (which === 'room') { if (lastRoom === null) rmRun(); $('Q0').value = lastRoom.toFixed(1); $('Te').value = Math.round(num('rT') - (num('rRH') >= 88 ? 5 : 8)); }
+  else { if (!lastFrz) fzRun(); $('Q0').value = lastFrz.tot.toFixed(1); $('Te').value = Math.round(lastFrz.Te); if (lastFrz.Te < -30 && $('fluid').value === 'R717') $('mode').value = '2'; }
+  cyUI(); showTab('tab-cyc', document.querySelector('.tab-btn'));
+}
+
+// ---------------- START ----------------
+$('hours').value = 6000; $('price').value = 150;
+document.querySelectorAll('#tab-cyc input, #tab-cyc select').forEach(el => el.addEventListener('change', () => { cyUI(); cyRun(); }));
+cyPreset('nh3cold'); rmPreset('fruit'); fzPreset('fries');
+new MutationObserver(() => { const a = document.querySelector('.tab-content.active').id; ({ 'tab-cyc': cyRun, 'tab-cmp': cmpRun, 'tab-room': rmRun, 'tab-frz': fzRun })[a](); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body>
+</html>

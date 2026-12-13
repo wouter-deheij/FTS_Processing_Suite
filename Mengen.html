@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Mengen & Blenden Calculator — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+    :root {
+        --bg-primary: #0a1628;
+        --bg-secondary: #0f1d32;
+        --bg-card: #0f1d32;
+        --border: #1e3a5f;
+        --text-primary: #e2e8f0;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --hover-bg: rgba(230, 126, 34, 0.05);
+        --input-bg: #0a1628;
+        --btn-secondary-bg: #1e3a5f;
+        --btn-secondary-hover: #2d4a6f;
+        --accent: #e67e22;
+        --accent-hover: #d35400;
+        --accent-light: rgba(230, 126, 34, 0.15);
+        --table-header: #1e3a5f;
+        --table-row-alt: rgba(30, 58, 95, 0.3);
+        --shadow: 0 4px 6px rgba(0,0,0,0.3);
+        --chart-grid: rgba(148, 163, 184, 0.15);
+        --chart-text: #94a3b8;
+    }
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f0f4f8;color: var(--text-primary);line-height:1.6}
+.header{background:linear-gradient(135deg,#1a5276,#2980b9);color:#fff;padding:18px 30px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.header h1{font-size:1.6em;margin-bottom:2px}
+.header p{font-size:.85em;opacity:.85}
+.tabs{display:flex;gap:4px;padding:10px 20px;background:#fff;border-bottom:2px solid #2980b9;flex-wrap:wrap}
+.tab-btn{padding:8px 16px;border:none;background:#ecf0f1;color: var(--text-primary);cursor:pointer;border-radius:6px 6px 0 0;font-size:.85em;font-weight:600;transition:.2s}
+.tab-btn:hover{background:#d5dbdb}
+.tab-btn.active{background:#2980b9;color:#fff}
+.tab-content{display:none;padding:20px}
+.tab-content.active{display:block}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.card h3{color:#1a5276;font-size:1.05em;margin-bottom:12px;border-bottom:2px solid #e67e22;padding-bottom:6px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row.triple{grid-template-columns:1fr 1fr 1fr}
+.form-group{display:flex;flex-direction:column}
+.form-group label{font-size:.75em;font-weight:600;color:#7f8c8d;text-transform:uppercase;margin-bottom:3px}
+.form-group input,.form-group select{padding:7px 10px;border:1px solid #bdc3c7;border-radius:4px;font-size:.9em}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#2980b9;box-shadow:0 0 0 2px rgba(41,128,185,.15)}
+.btn{padding:10px 20px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:.85em;transition:.2s}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-primary:hover{background:#d35400}
+.btn-secondary{background:#2980b9;color:#fff}
+.btn-secondary:hover{background:#1a5276}
+.btn-sm{padding:6px 12px;font-size:.78em}
+.btn-outline{background:transparent;border:1px solid #bdc3c7;color: var(--text-primary)}
+.btn-outline:hover{background:#ecf0f1}
+.btn-danger{background:#e74c3c;color:#fff}
+.btn-danger:hover{background:#c0392b}
+.preset-group{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.preset-btn{padding:4px 10px;border:1px solid #2980b9;background:#eaf2f8;color:#2980b9;border-radius:12px;cursor:pointer;font-size:.75em;font-weight:600;transition:.2s}
+.preset-btn:hover,.preset-btn.active{background:#2980b9;color:#fff}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.result-box{background: var(--bg-primary);border-radius:6px;padding:10px;text-align:center;border-left:3px solid #2980b9}
+.result-box .val{font-size:1.3em;font-weight:700;color:#1a5276}
+.result-box .lbl{font-size:.7em;color:#7f8c8d;text-transform:uppercase}
+.result-box .unit{font-size:.75em;color:#95a5a6}
+.info-box{background:#eaf2f8;border-left:3px solid #2980b9;padding:10px 14px;margin-bottom:14px;font-size:.82em;border-radius:0 4px 4px 0}
+.warn-box{background:#fef9e7;border-left:3px solid #f39c12;padding:10px 14px;margin-bottom:14px;font-size:.82em;border-radius:0 4px 4px 0}
+.success-box{background:#eafaf1;border-left:3px solid #27ae60;padding:10px 14px;margin-bottom:14px;font-size:.82em;border-radius:0 4px 4px 0}
+.chart-container{position:relative;height:320px;margin:10px 0}
+table.data-table{width:100%;border-collapse:collapse;font-size:.82em;margin:10px 0}
+.data-table th{background: var(--table-header); color: var(--text-primary);padding:8px 10px;text-align:left}
+.data-table td{padding:6px 10px;border-bottom:1px solid #ecf0f1}
+.data-table tr:hover{background:#eaf2f8}
+.component-row{display:grid;grid-template-columns:40px 1fr 100px 100px 100px 40px;gap:6px;align-items:center;margin-bottom:6px}
+.component-row input,.component-row select{padding:5px 8px;border:1px solid #bdc3c7;border-radius:4px;font-size:.82em}
+.component-row .num{font-size:.8em;color:#7f8c8d;text-align:center}
+.scenario-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.footer{text-align:center;padding:15px;color:#95a5a6;font-size:.75em;margin-top:20px}
+.formula-box{background:#fef9e7;border:1px solid #f0e68c;padding:10px;border-radius:4px;font-family:'Courier New',monospace;font-size:.85em;margin:8px 0}
+
+    /* Thema: zie assets/ps.css (geladen door theme.js) */
+</style>
+</head>
+<body>
+
+<header class="header" style="background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.3s, border-color 0.3s;">
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <h1 style="font-size: 1.3rem; font-weight: 700; color: var(--accent);">Mengen & Blenden Calculator</h1>
+    <span style="font-size: 0.8rem; color: var(--text-secondary);">The Processing Suite</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <button id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; transition: background 0.2s;">&#127769;</button>
+    <a href="index.html" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; text-decoration: none; font-size: 0.85rem; transition: background 0.2s; display: flex; align-items: center; gap: 0.5rem;">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('blend')">Mengsel Eigenschappen</button>
+  <button class="tab-btn" onclick="switchTab('power')">Impeller Vermogen</button>
+  <button class="tab-btn" onclick="switchTab('mixtime')">Mengtijd</button>
+  <button class="tab-btn" onclick="switchTab('scaleup')">Scale-Up Analyse</button>
+  <button class="tab-btn" onclick="switchTab('sensitivity')">Gevoeligheidsanalyse</button>
+</div>
+
+<!-- ==================== TAB 1: MENGSEL EIGENSCHAPPEN ==================== -->
+<div id="tab-blend" class="tab-content active">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Mengsel Samenstelling</h3>
+      <div class="info-box">
+        Voeg componenten toe om de eigenschappen van het mengsel te berekenen. Gebruik presets of voer handmatig in.
+        Dichtheid: massa-gewogen. Viscositeit: Arrhenius (ln-gewogen). Cp: massa-gewogen.
+      </div>
+
+      <h4 style="font-size:.85em;margin:10px 0 6px;color:#1a5276">Component Presets</h4>
+      <div class="preset-group">
+        <button class="preset-btn" onclick="addComponent('Water 20°C',998,0.001,4182,0.598)">Water 20°C</button>
+        <button class="preset-btn" onclick="addComponent('Water 60°C',983,0.000467,4185,0.654)">Water 60°C</button>
+        <button class="preset-btn" onclick="addComponent('Melk (vol)',1030,0.002,3930,0.55)">Melk (vol)</button>
+        <button class="preset-btn" onclick="addComponent('Room 35%',994,0.007,3350,0.38)">Room 35%</button>
+        <button class="preset-btn" onclick="addComponent('Yoghurt',1040,0.5,3800,0.52)">Yoghurt</button>
+        <button class="preset-btn" onclick="addComponent('Honing',1420,5.0,2430,0.50)">Honing</button>
+        <button class="preset-btn" onclick="addComponent('Tomatenpuree',1100,0.3,3520,0.55)">Tomatenpuree</button>
+        <button class="preset-btn" onclick="addComponent('Suikerstroop 60%',1290,0.06,2800,0.38)">Suikerstroop 60%</button>
+        <button class="preset-btn" onclick="addComponent('Plantaardige olie',920,0.06,2000,0.17)">Plantaardige olie</button>
+        <button class="preset-btn" onclick="addComponent('Chocolade (gesmolten)',1250,2.0,1600,0.10)">Chocolade</button>
+        <button class="preset-btn" onclick="addComponent('Mayonaise',940,10.0,3100,0.35)">Mayonaise</button>
+        <button class="preset-btn" onclick="addComponent('Ethanol',789,0.0012,2440,0.171)">Ethanol</button>
+        <button class="preset-btn" onclick="addComponent('Glycerol',1261,1.5,2430,0.285)">Glycerol</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:30px 1fr 90px 90px 90px 90px 80px 30px;gap:4px;margin-bottom:4px">
+        <span style="font-size:.7em;font-weight:600;color:#7f8c8d;text-align:center">#</span>
+        <span style="font-size:.7em;font-weight:600;color:#7f8c8d">NAAM</span>
+        <span style="font-size:.7em;font-weight:600;color:#7f8c8d">ρ (kg/m³)</span>
+        <span style="font-size:.7em;font-weight:600;color:#7f8c8d">μ (Pa·s)</span>
+        <span style="font-size:.7em;font-weight:600;color:#7f8c8d">Cp (J/kgK)</span>
+        <span style="font-size:.7em;font-weight:600;color:#7f8c8d">k (W/mK)</span>
+        <span style="font-size:.7em;font-weight:600;color:#7f8c8d">Massa (kg)</span>
+        <span></span>
+      </div>
+      <div id="componentList"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-sm btn-outline" onclick="addComponent('',998,0.001,4182,0.598)">+ Component</button>
+        <button class="btn btn-sm btn-outline" onclick="clearComponents()">Wis alles</button>
+      </div>
+
+      <div style="margin-top:14px">
+        <label style="font-size:.75em;font-weight:600;color:#7f8c8d;text-transform:uppercase">Temperatuur mengsel (°C)</label>
+        <input type="number" id="blend_T" value="20" style="width:100px;padding:5px 8px;border:1px solid #bdc3c7;border-radius:4px">
+      </div>
+
+      <button class="btn btn-primary" onclick="calcBlend()" style="margin-top:14px">Bereken Mengsel Eigenschappen</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Mengsel Eigenschappen</h3>
+      <div id="blendResults"></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Samenstelling</h4>
+      <div class="chart-container" style="height:260px"><canvas id="blendPieChart"></canvas></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Eigenschappen Vergelijking</h4>
+      <div class="chart-container" style="height:260px"><canvas id="blendBarChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: IMPELLER VERMOGEN ==================== -->
+<div id="tab-power" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Impeller & Tank Configuratie</h3>
+      <div class="info-box">
+        P = Np × ρ × N³ × D⁵ &nbsp;|&nbsp; Re = ρ × N × D² / μ<br>
+        Het power number Np is afhankelijk van het impellertype en het stromingsregime (Re).
+      </div>
+
+      <h4 style="font-size:.85em;margin:10px 0 6px;color:#1a5276">Vloeistof Preset</h4>
+      <div class="preset-group">
+        <button class="preset-btn" onclick="setFluid(998,0.001)">Water 20°C</button>
+        <button class="preset-btn" onclick="setFluid(1030,0.002)">Melk</button>
+        <button class="preset-btn" onclick="setFluid(994,0.007)">Room 35%</button>
+        <button class="preset-btn" onclick="setFluid(1040,0.5)">Yoghurt</button>
+        <button class="preset-btn" onclick="setFluid(1420,5.0)">Honing</button>
+        <button class="preset-btn" onclick="setFluid(1100,0.3)">Tomatenpuree</button>
+        <button class="preset-btn" onclick="setFluid(1290,0.06)">Suikerstroop</button>
+        <button class="preset-btn" onclick="setFluid(1250,2.0)">Chocolade</button>
+        <button class="preset-btn" onclick="setFluid(940,10.0)">Mayonaise</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Dichtheid ρ (kg/m³)</label>
+          <input type="number" id="pw_rho" value="998" step="1">
+        </div>
+        <div class="form-group">
+          <label>Viscositeit μ (Pa·s)</label>
+          <input type="number" id="pw_mu" value="0.001" step="0.0001">
+        </div>
+      </div>
+
+      <h4 style="font-size:.85em;margin:10px 0 6px;color:#1a5276">Impeller Type</h4>
+      <div class="form-row">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Type impeller</label>
+          <select id="pw_impeller" onchange="updateNp()">
+            <option value="marine3" data-np="0.35" data-nq="0.50" data-kl="40" data-ntheta="36">Marine propeller (3-blade)</option>
+            <option value="hydrofoil" data-np="0.30" data-nq="0.55" data-kl="35" data-ntheta="32">Hydrofoil (A310/HE3)</option>
+            <option value="pbt4" data-np="1.27" data-nq="0.79" data-kl="55" data-ntheta="44" selected>Pitched blade turbine (4-blade, 45°)</option>
+            <option value="pbt6" data-np="1.64" data-nq="0.79" data-kl="65" data-ntheta="48">Pitched blade turbine (6-blade, 45°)</option>
+            <option value="rushton" data-np="5.50" data-nq="0.72" data-kl="70" data-ntheta="50">Rushton turbine (6-blade)</option>
+            <option value="curved" data-np="2.70" data-nq="0.65" data-kl="60" data-ntheta="45">Curved blade turbine</option>
+            <option value="paddle" data-np="1.80" data-nq="0.40" data-kl="45" data-ntheta="55">Flat paddle (2-blade)</option>
+            <option value="smith" data-np="4.10" data-nq="0.70" data-kl="68" data-ntheta="52">Hollow blade (Smith) turbine</option>
+            <option value="highshear" data-np="0.20" data-nq="0.10" data-kl="30" data-ntheta="80">High shear disc</option>
+            <option value="anchor" data-np="0.35" data-nq="0.10" data-kl="300" data-ntheta="500">Anchor</option>
+            <option value="helical" data-np="0.35" data-nq="0.10" data-kl="1000" data-ntheta="65">Helical ribbon</option>
+            <option value="custom" data-np="1.0" data-nq="0.5" data-kl="50" data-ntheta="50">Aangepast (handmatig)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row triple">
+        <div class="form-group">
+          <label>Np (turbulent)</label>
+          <input type="number" id="pw_Np" value="1.27" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Nq (pumping)</label>
+          <input type="number" id="pw_Nq" value="0.79" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>K_L (laminair)</label>
+          <input type="number" id="pw_KL" value="55" step="1">
+        </div>
+      </div>
+
+      <h4 style="font-size:.85em;margin:10px 0 6px;color:#1a5276">Tank Geometrie</h4>
+      <div class="form-row triple">
+        <div class="form-group">
+          <label>Tank diameter T (m)</label>
+          <input type="number" id="pw_T" value="1.0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Vloeistofhoogte H (m)</label>
+          <input type="number" id="pw_H" value="1.0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Baffles</label>
+          <select id="pw_baffles">
+            <option value="4">4 standaard (T/12)</option>
+            <option value="2">2 baffles</option>
+            <option value="0">Geen baffles</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row triple">
+        <div class="form-group">
+          <label>Impeller diameter D (m)</label>
+          <input type="number" id="pw_D" value="0.33" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Toerental N (rpm)</label>
+          <input type="number" id="pw_N" value="300" step="10">
+        </div>
+        <div class="form-group">
+          <label>Aantal impellers</label>
+          <input type="number" id="pw_nImp" value="1" min="1" max="4" step="1">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Motor rendement (%)</label>
+          <input type="number" id="pw_eta_motor" value="85" step="1">
+        </div>
+        <div class="form-group">
+          <label>Afdichting/transmissie verlies (%)</label>
+          <input type="number" id="pw_loss" value="10" step="1">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calcPower()" style="margin-top:14px">Bereken Impeller Vermogen</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Impeller Vermogen</h3>
+      <div id="powerResults"></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Np vs Re Curve</h4>
+      <div class="chart-container"><canvas id="npReChart"></canvas></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Vermogen vs Toerental</h4>
+      <div class="chart-container"><canvas id="powerNChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 3: MENGTIJD ==================== -->
+<div id="tab-mixtime" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Mengtijd Berekening</h3>
+      <div class="info-box">
+        Grenville (1992), 95 % homogeniteit, H ≈ T:<br>
+        Turbulent (Re ≥ 6370/Np<sup>1/3</sup>): θ = 5,20 · Np<sup>−1/3</sup> · (T/D)² / N<br>
+        Overgang (200 &lt; Re &lt; 6370/Np<sup>1/3</sup>): θ = 33 500 · Np<sup>−2/3</sup> · Re<sup>−1</sup> · (T/D)² / N<br>
+        Anker en lintroerder (laminair): θ = Nθ / N met een vaste mengconstante per type.
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Gewenste homogeniteit (%)</label>
+          <select id="mt_homog">
+            <option value="0.90">90%</option>
+            <option value="0.95" selected>95%</option>
+            <option value="0.99">99%</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Constante C (Grenville, turbulent)</label>
+          <input type="number" id="mt_Ntheta" value="5.2" step="0.1" title="Nθ95 = C · Np^(−1/3) · (T/D)²; C = 5,20 (Grenville 1992), geldig voor H ≈ T">
+        </div>
+      </div>
+
+      <div class="warn-box">
+        De vloeistof- en tankparameters worden overgenomen van de "Impeller Vermogen" tab. Bereken daar eerst het vermogen.
+      </div>
+
+      <button class="btn btn-primary" onclick="calcMixTime()">Bereken Mengtijd</button>
+
+      <h4 style="font-size:.85em;margin:16px 0 6px;color:#1a5276">Mengtijd vs Toerental Sweep</h4>
+      <div class="form-row triple">
+        <div class="form-group">
+          <label>N min (rpm)</label>
+          <input type="number" id="mt_Nmin" value="50" step="10">
+        </div>
+        <div class="form-group">
+          <label>N max (rpm)</label>
+          <input type="number" id="mt_Nmax" value="600" step="10">
+        </div>
+        <div class="form-group">
+          <label>Stappen</label>
+          <input type="number" id="mt_steps" value="30" step="5">
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="calcMixTimeSweep()">Bereken Sweep</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Mengtijd</h3>
+      <div id="mixTimeResults"></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Mengtijd vs Toerental</h4>
+      <div class="chart-container"><canvas id="mixTimeChart"></canvas></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Vermogen vs Mengtijd Trade-off</h4>
+      <div class="chart-container"><canvas id="powerMixChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: SCALE-UP ==================== -->
+<div id="tab-scaleup" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Scale-Up Analyse</h3>
+      <div class="info-box">
+        Vergelijk een pilot-schaal configuratie met een productie-schaal tank.
+        Drie scale-up criteria: constant tip speed, constant P/V, of constant Re.
+      </div>
+
+      <h4 style="font-size:.85em;margin:10px 0 6px;color:#1a5276">Pilot-schaal (Referentie)</h4>
+      <div class="form-row triple">
+        <div class="form-group">
+          <label>Tank diameter T₁ (m)</label>
+          <input type="number" id="su_T1" value="0.3" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Impeller D₁ (m)</label>
+          <input type="number" id="su_D1" value="0.1" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Toerental N₁ (rpm)</label>
+          <input type="number" id="su_N1" value="600" step="10">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Vloeistofhoogte H₁ (m)</label>
+          <input type="number" id="su_H1" value="0.3" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Volume V₁ (L)</label>
+          <input type="number" id="su_V1" value="" placeholder="auto" readonly style="background:#f0f0f0">
+        </div>
+      </div>
+
+      <h4 style="font-size:.85em;margin:10px 0 6px;color:#1a5276">Productie-schaal (Doel)</h4>
+      <div class="form-row triple">
+        <div class="form-group">
+          <label>Tank diameter T₂ (m)</label>
+          <input type="number" id="su_T2" value="1.5" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>D₂/T₂ ratio</label>
+          <input type="number" id="su_DT2" value="0.33" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>H₂/T₂ ratio</label>
+          <input type="number" id="su_HT2" value="1.0" step="0.1">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Vloeistof ρ (kg/m³)</label>
+          <input type="number" id="su_rho" value="998" step="1">
+        </div>
+        <div class="form-group">
+          <label>Vloeistof μ (Pa·s)</label>
+          <input type="number" id="su_mu" value="0.001" step="0.0001">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Scale-up criterium</label>
+          <select id="su_criterion">
+            <option value="tipspeed">Constant tip speed (v_tip)</option>
+            <option value="pv" selected>Constant P/V</option>
+            <option value="re">Constant Reynolds</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Impeller type (Np turb.)</label>
+          <input type="number" id="su_Np" value="1.27" step="0.01">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calcScaleUp()">Bereken Scale-Up</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Scale-Up</h3>
+      <div id="scaleUpResults"></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Scale-Up Vergelijking</h4>
+      <div class="chart-container"><canvas id="scaleUpChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 5: GEVOELIGHEIDSANALYSE ==================== -->
+<div id="tab-sensitivity" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Monte Carlo Gevoeligheidsanalyse</h3>
+      <div class="info-box">
+        Varieer de invoerparameters (viscositeit, dichtheid, toerental) binnen een opgegeven spreiding
+        en bekijk de resulterende verdeling van het benodigd vermogen en de mengtijd.
+      </div>
+
+      <div class="form-row triple">
+        <div class="form-group">
+          <label>ρ variatie ±(%)</label>
+          <input type="number" id="mc_rho_var" value="5" step="1">
+        </div>
+        <div class="form-group">
+          <label>μ variatie ±(%)</label>
+          <input type="number" id="mc_mu_var" value="30" step="5">
+        </div>
+        <div class="form-group">
+          <label>N variatie ±(%)</label>
+          <input type="number" id="mc_N_var" value="10" step="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Aantal iteraties</label>
+          <input type="number" id="mc_iterations" value="5000" step="1000">
+        </div>
+        <div class="form-group">
+          <label>D variatie ±(%)</label>
+          <input type="number" id="mc_D_var" value="5" step="1">
+        </div>
+      </div>
+
+      <div class="warn-box">
+        Gebruikt de vloeistof- en tankparameters van de "Impeller Vermogen" tab als basiswaarden.
+      </div>
+
+      <button class="btn btn-primary" onclick="calcMonteCarlo()">Start Monte Carlo Simulatie</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Monte Carlo</h3>
+      <div id="mcResults"></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Vermogen Verdeling</h4>
+      <div class="chart-container"><canvas id="mcPowerChart"></canvas></div>
+      <h4 style="font-size:.9em;margin:14px 0 8px;color:#1a5276">Mengtijd Verdeling</h4>
+      <div class="chart-container"><canvas id="mcTimeChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- SCENARIO BEHEER (alle tabs) -->
+<div class="card" style="margin:20px;max-width:600px">
+  <h3>Scenario Beheer</h3>
+  <div class="scenario-bar">
+    <button class="btn btn-outline btn-sm" onclick="saveScenario()">Scenario Opslaan</button>
+    <button class="btn btn-outline btn-sm" onclick="loadScenario()">Scenario Laden</button>
+    <button class="btn btn-secondary btn-sm" onclick="exportCSV()">Export CSV</button>
+    <button class="btn btn-outline btn-sm" onclick="printReport()">Print Rapport</button>
+  </div>
+</div>
+
+<div class="footer">
+  The Processing Suite — Mengen & Blenden Calculator v1.0 — Power Number, Mengtijd, Scale-Up
+</div>
+
+<script>
+// ==================== GLOBALS ====================
+let charts = {};
+let components = [];
+let lastPowerResult = null;
+let lastBlendResult = null;
+
+// ==================== TAB SWITCHING ====================
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  window.event?.target?.closest?.('button')?.classList.add('active');
+}
+
+// ==================== TAB 1: MENGSEL EIGENSCHAPPEN ====================
+function addComponent(name, rho, mu, cp, k) {
+  components.push({ name: name || '', rho, mu, cp, k, mass: 1.0 });
+  renderComponents();
+}
+
+function removeComponent(i) {
+  components.splice(i, 1);
+  renderComponents();
+}
+
+function clearComponents() {
+  components = [];
+  renderComponents();
+}
+
+function renderComponents() {
+  const el = document.getElementById('componentList');
+  el.innerHTML = '';
+  components.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:grid;grid-template-columns:30px 1fr 90px 90px 90px 90px 80px 30px;gap:4px;margin-bottom:4px;align-items:center';
+    row.innerHTML = `
+      <span class="num">${i + 1}</span>
+      <input type="text" value="${c.name}" onchange="components[${i}].name=this.value" style="padding:5px;border:1px solid #bdc3c7;border-radius:4px;font-size:.82em">
+      <input type="number" value="${c.rho}" step="1" onchange="components[${i}].rho=+this.value" style="padding:5px;border:1px solid #bdc3c7;border-radius:4px;font-size:.82em">
+      <input type="number" value="${c.mu}" step="0.001" onchange="components[${i}].mu=+this.value" style="padding:5px;border:1px solid #bdc3c7;border-radius:4px;font-size:.82em">
+      <input type="number" value="${c.cp}" step="10" onchange="components[${i}].cp=+this.value" style="padding:5px;border:1px solid #bdc3c7;border-radius:4px;font-size:.82em">
+      <input type="number" value="${c.k}" step="0.01" onchange="components[${i}].k=+this.value" style="padding:5px;border:1px solid #bdc3c7;border-radius:4px;font-size:.82em">
+      <input type="number" value="${c.mass}" step="0.1" min="0" onchange="components[${i}].mass=+this.value" style="padding:5px;border:1px solid #bdc3c7;border-radius:4px;font-size:.82em">
+      <button onclick="removeComponent(${i})" style="background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;padding:4px;font-size:.8em">✕</button>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function calcBlend() {
+  if (components.length < 1) {
+    document.getElementById('blendResults').innerHTML = '<div class="warn-box">Voeg minimaal 1 component toe.</div>';
+    return;
+  }
+
+  // Update from DOM
+  const rows = document.getElementById('componentList').children;
+  for (let i = 0; i < rows.length; i++) {
+    const inputs = rows[i].querySelectorAll('input');
+    components[i].name = inputs[0].value;
+    components[i].rho = +inputs[1].value;
+    components[i].mu = +inputs[2].value;
+    components[i].cp = +inputs[3].value;
+    components[i].k = +inputs[4].value;
+    components[i].mass = +inputs[5].value;
+  }
+
+  const totalMass = components.reduce((s, c) => s + c.mass, 0);
+  if (totalMass <= 0) {
+    document.getElementById('blendResults').innerHTML = '<div class="warn-box">Totale massa moet > 0 zijn.</div>';
+    return;
+  }
+
+  // Mass fractions
+  const w = components.map(c => c.mass / totalMass);
+
+  // Volume fractions
+  const volumes = components.map(c => c.mass / c.rho);
+  const totalVol = volumes.reduce((s, v) => s + v, 0);
+  const phi = volumes.map(v => v / totalVol);
+
+  // Density (mass-weighted inverse)
+  const rho_mix = 1 / w.reduce((s, wi, i) => s + wi / components[i].rho, 0);
+
+  // Viscosity (Arrhenius: ln-weighted by mole/mass fraction)
+  const ln_mu_mix = w.reduce((s, wi, i) => s + wi * Math.log(components[i].mu), 0);
+  const mu_mix = Math.exp(ln_mu_mix);
+
+  // Cp (mass-weighted)
+  const cp_mix = w.reduce((s, wi, i) => s + wi * components[i].cp, 0);
+
+  // k (volume-weighted)
+  const k_mix = phi.reduce((s, pi, i) => s + pi * components[i].k, 0);
+
+  lastBlendResult = { rho_mix, mu_mix, cp_mix, k_mix, totalMass, totalVol, w, phi, components: components.map(c => ({...c})) };
+
+  const html = `
+    <div class="result-grid">
+      <div class="result-box"><div class="val">${rho_mix.toFixed(1)}</div><div class="lbl">Dichtheid</div><div class="unit">kg/m³</div></div>
+      <div class="result-box"><div class="val">${mu_mix < 0.01 ? mu_mix.toExponential(2) : mu_mix.toFixed(4)}</div><div class="lbl">Viscositeit</div><div class="unit">Pa·s</div></div>
+      <div class="result-box"><div class="val">${cp_mix.toFixed(0)}</div><div class="lbl">Cp</div><div class="unit">J/kg·K</div></div>
+      <div class="result-box"><div class="val">${k_mix.toFixed(3)}</div><div class="lbl">k</div><div class="unit">W/m·K</div></div>
+    </div>
+    <div class="result-grid">
+      <div class="result-box"><div class="val">${totalMass.toFixed(2)}</div><div class="lbl">Totale massa</div><div class="unit">kg</div></div>
+      <div class="result-box"><div class="val">${(totalVol * 1000).toFixed(2)}</div><div class="lbl">Totaal volume</div><div class="unit">L</div></div>
+      <div class="result-box"><div class="val">${(mu_mix / rho_mix * 1e6).toFixed(2)}</div><div class="lbl">Kin. viscositeit</div><div class="unit">mm²/s (cSt)</div></div>
+      <div class="result-box"><div class="val">${(k_mix / (rho_mix * cp_mix) * 1e6).toFixed(3)}</div><div class="lbl">Therm. diffusiviteit</div><div class="unit">×10⁻⁶ m²/s</div></div>
+    </div>
+    <table class="data-table">
+      <tr><th>Component</th><th>Massa (kg)</th><th>Massa %</th><th>Volume %</th><th>ρ</th><th>μ</th></tr>
+      ${components.map((c, i) => `<tr><td>${c.name || 'Comp ' + (i+1)}</td><td>${c.mass.toFixed(2)}</td><td>${(w[i]*100).toFixed(1)}%</td><td>${(phi[i]*100).toFixed(1)}%</td><td>${c.rho}</td><td>${c.mu}</td></tr>`).join('')}
+    </table>
+  `;
+  document.getElementById('blendResults').innerHTML = html;
+
+  // Pie chart
+  drawChart('blendPieChart', 'pie', {
+    labels: components.map((c, i) => c.name || 'Comp ' + (i + 1)),
+    datasets: [{
+      data: w.map(x => +(x * 100).toFixed(1)),
+      backgroundColor: ['#2980b9', '#e67e22', '#27ae60', '#e74c3c', '#9b59b6', '#1abc9c', '#f39c12', '#34495e']
+    }]
+  }, { plugins: { title: { display: true, text: 'Massa-fractie (%)' } } });
+
+  // Bar chart comparing properties
+  const labels = components.map((c, i) => c.name || 'Comp ' + (i + 1));
+  labels.push('Mengsel');
+  const rhoVals = components.map(c => c.rho); rhoVals.push(rho_mix);
+  const cpVals = components.map(c => c.cp); cpVals.push(cp_mix);
+
+  drawChart('blendBarChart', 'bar', {
+    labels,
+    datasets: [
+      { label: 'ρ (kg/m³)', data: rhoVals, backgroundColor: '#2980b9', yAxisID: 'y' },
+      { label: 'Cp (J/kg·K)', data: cpVals, backgroundColor: '#e67e22', yAxisID: 'y1' }
+    ]
+  }, {
+    scales: {
+      y: { position: 'left', title: { display: true, text: 'ρ (kg/m³)' } },
+      y1: { position: 'right', title: { display: true, text: 'Cp (J/kg·K)' }, grid: { drawOnChartArea: false } }
+    }
+  });
+}
+
+// ==================== TAB 2: IMPELLER VERMOGEN ====================
+function setFluid(rho, mu) {
+  document.getElementById('pw_rho').value = rho;
+  document.getElementById('pw_mu').value = mu;
+}
+
+function updateNp() {
+  const sel = document.getElementById('pw_impeller');
+  const opt = sel.options[sel.selectedIndex];
+  document.getElementById('pw_Np').value = opt.dataset.np;
+  document.getElementById('pw_Nq').value = opt.dataset.nq;
+  document.getElementById('pw_KL').value = opt.dataset.kl;
+}
+
+function getNpForRe(Re, Np_turb, K_L) {
+  if (Re >= 10000) return Np_turb;
+  if (Re <= 10) return K_L / Re;
+  // Transition: log-linear interpolation
+  const logRe = Math.log10(Re);
+  const Np_lam = K_L / Re;
+  const frac = (logRe - 1) / (4 - 1); // 1=log10(10), 4=log10(10000)
+  return Np_lam * Math.pow(Np_turb / Np_lam, frac);
+}
+
+function calcPower() {
+  const rho = +document.getElementById('pw_rho').value;
+  const mu = +document.getElementById('pw_mu').value;
+  const Np_turb = +document.getElementById('pw_Np').value;
+  const Nq = +document.getElementById('pw_Nq').value;
+  const K_L = +document.getElementById('pw_KL').value;
+  const T = +document.getElementById('pw_T').value;
+  const H = +document.getElementById('pw_H').value;
+  const D = +document.getElementById('pw_D').value;
+  const N_rpm = +document.getElementById('pw_N').value;
+  const nImp = +document.getElementById('pw_nImp').value;
+  const eta_motor = +document.getElementById('pw_eta_motor').value / 100;
+  const loss = +document.getElementById('pw_loss').value / 100;
+  const baffles = +document.getElementById('pw_baffles').value;
+
+  const N = N_rpm / 60; // rev/s
+  const Re = rho * N * D * D / mu;
+  const Np = getNpForRe(Re, Np_turb, K_L);
+
+  // Unbaffled correction
+  let Np_eff = Np;
+  if (baffles === 0 && Re > 300) Np_eff *= 0.5; // rough correction
+
+  const P_shaft = Np_eff * rho * Math.pow(N, 3) * Math.pow(D, 5) * nImp;
+  const P_motor = P_shaft / (eta_motor * (1 - loss));
+  const V = Math.PI / 4 * T * T * H;
+  const PperV = P_shaft / V;
+  const tipSpeed = Math.PI * N * D;
+  const Q_pump = Nq * N * Math.pow(D, 3) * nImp;
+  const turnover = V > 0 ? V / Q_pump : 0;
+  const Froude = N * N * D / 9.81;
+
+  let regime = 'Turbulent';
+  if (Re < 10) regime = 'Laminair';
+  else if (Re < 10000) regime = 'Transitie';
+
+  lastPowerResult = { rho, mu, Np_turb, K_L, Nq, T, H, D, N_rpm, N, nImp, Re, Np: Np_eff, P_shaft, P_motor, V, PperV, tipSpeed, Q_pump, turnover, Froude, regime, baffles, eta_motor, loss };
+
+  const html = `
+    <div class="result-grid">
+      <div class="result-box"><div class="val">${Re < 1000 ? Re.toFixed(1) : Re.toFixed(0)}</div><div class="lbl">Reynolds</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${regime}</div><div class="lbl">Regime</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${Np_eff.toFixed(3)}</div><div class="lbl">Np (effectief)</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${Froude.toFixed(3)}</div><div class="lbl">Froude</div><div class="unit">-</div></div>
+    </div>
+    <div class="result-grid">
+      <div class="result-box" style="border-left-color:#e67e22"><div class="val">${P_shaft < 1000 ? P_shaft.toFixed(1) : (P_shaft/1000).toFixed(3)}</div><div class="lbl">P shaft</div><div class="unit">${P_shaft < 1000 ? 'W' : 'kW'}</div></div>
+      <div class="result-box" style="border-left-color:#e67e22"><div class="val">${P_motor < 1000 ? P_motor.toFixed(1) : (P_motor/1000).toFixed(3)}</div><div class="lbl">P motor</div><div class="unit">${P_motor < 1000 ? 'W' : 'kW'}</div></div>
+      <div class="result-box"><div class="val">${PperV.toFixed(1)}</div><div class="lbl">P/V</div><div class="unit">W/m³</div></div>
+      <div class="result-box"><div class="val">${tipSpeed.toFixed(2)}</div><div class="lbl">Tip speed</div><div class="unit">m/s</div></div>
+    </div>
+    <div class="result-grid">
+      <div class="result-box"><div class="val">${(Q_pump * 3600).toFixed(1)}</div><div class="lbl">Q pump</div><div class="unit">m³/h</div></div>
+      <div class="result-box"><div class="val">${turnover.toFixed(1)}</div><div class="lbl">Turnover time</div><div class="unit">s</div></div>
+      <div class="result-box"><div class="val">${(V * 1000).toFixed(0)}</div><div class="lbl">Volume</div><div class="unit">L</div></div>
+      <div class="result-box"><div class="val">${(D / T).toFixed(3)}</div><div class="lbl">D/T ratio</div><div class="unit">-</div></div>
+    </div>
+    <div class="formula-box">P = ${Np_eff.toFixed(3)} × ${rho} × (${N.toFixed(2)})³ × (${D})⁵ = ${P_shaft.toFixed(2)} W</div>
+    ${PperV < 50 ? '<div class="info-box">Lage P/V: geschikt voor blending en suspensie van lichte deeltjes.</div>' : ''}
+    ${PperV >= 50 && PperV < 500 ? '<div class="info-box">Gemiddelde P/V: geschikt voor de meeste meng- en warmteoverdrachtstoepassingen.</div>' : ''}
+    ${PperV >= 500 ? '<div class="warn-box">Hoge P/V: geschikt voor emulsificatie en intensieve dispersie.</div>' : ''}
+  `;
+  document.getElementById('powerResults').innerHTML = html;
+
+  // Np vs Re chart
+  const reRange = [];
+  const npRange = [];
+  for (let logRe = -0.5; logRe <= 5.5; logRe += 0.1) {
+    const r = Math.pow(10, logRe);
+    reRange.push(r);
+    npRange.push(getNpForRe(r, Np_turb, K_L));
+  }
+  drawChart('npReChart', 'line', {
+    labels: reRange.map(r => r.toFixed(r < 10 ? 1 : 0)),
+    datasets: [
+      { label: 'Np vs Re', data: npRange, borderColor: '#2980b9', fill: false, pointRadius: 0, borderWidth: 2 },
+      { label: 'Werkpunt', data: reRange.map(r => Math.abs(Math.log10(r) - Math.log10(Re)) < 0.05 ? Np_eff : null), borderColor: '#e67e22', backgroundColor: '#e67e22', pointRadius: 8, pointStyle: 'star', showLine: false }
+    ]
+  }, {
+    scales: {
+      x: { type: 'logarithmic', title: { display: true, text: 'Re (-)' } },
+      y: { type: 'logarithmic', title: { display: true, text: 'Np (-)' } }
+    }
+  });
+
+  // Power vs N chart
+  const nRange = [];
+  const pRange = [];
+  for (let n = 10; n <= N_rpm * 2; n += Math.max(5, N_rpm / 50)) {
+    const ns = n / 60;
+    const re = rho * ns * D * D / mu;
+    const np = getNpForRe(re, Np_turb, K_L);
+    nRange.push(n);
+    pRange.push(np * rho * Math.pow(ns, 3) * Math.pow(D, 5) * nImp);
+  }
+  drawChart('powerNChart', 'line', {
+    labels: nRange,
+    datasets: [
+      { label: 'P shaft (W)', data: pRange, borderColor: '#2980b9', fill: false, pointRadius: 0, borderWidth: 2 },
+      { label: 'Werkpunt', data: nRange.map(n => n === N_rpm ? P_shaft : null), borderColor: '#e67e22', backgroundColor: '#e67e22', pointRadius: 8, pointStyle: 'star', showLine: false }
+    ]
+  }, {
+    scales: {
+      x: { title: { display: true, text: 'Toerental N (rpm)' } },
+      y: { title: { display: true, text: 'Vermogen P (W)' } }
+    }
+  });
+}
+
+// ==================== TAB 3: MENGTIJD ====================
+// Mengtijd θ95 (95 % homogeniteit) volgens Grenville (1992), Handbook of Industrial Mixing h.9:
+//   turbulent (Re ≥ 6370/Np^1/3):  N·θ95 = C · Np^(−1/3) · (T/D)²,  C = 5,20
+//   overgang (≈200 < Re < 6370/Np^1/3): N·θ95 = C · Np^(−1/3) · (T/D)² · Re_b/Re  (≈ 33 500 · Np^(−2/3) · Re^(−1) · (T/D)²)
+//   anker/lint (dicht langs de wand, laminair): N·θ95 ≈ constant per impeller (data-ntheta).
+// Geldig voor H ≈ T met één impeller; bij H > T en meerdere impellers is de mengtijd langer.
+function mixRegime(Re, Np) { return Re >= 6370 / Math.cbrt(Np) ? 'turb' : Re >= 200 ? 'trans' : 'lam'; }
+function calcMixTimeValue(Re, N, T, D, Np, C, NthLam) {
+  if (NthLam) return NthLam / N;                       // anker/lint: laminaire mengconstante
+  const Reb = 6370 / Math.cbrt(Np);
+  const Nth = C / Math.cbrt(Np) * (T / D) ** 2 * (Re >= Reb ? 1 : Reb / Re);
+  return Nth / N;
+}
+function mixConsts() {
+  const opt = document.getElementById('pw_impeller').selectedOptions[0];
+  const close = ['anchor', 'helical'].includes(opt.value);
+  return { C: +document.getElementById('mt_Ntheta').value || 5.2, NthLam: close ? +opt.dataset.ntheta : 0 };
+}
+
+function calcMixTime() {
+  if (!lastPowerResult) {
+    document.getElementById('mixTimeResults').innerHTML = '<div class="warn-box">Bereken eerst het impellervermogen (tab 2).</div>';
+    return;
+  }
+  const r = lastPowerResult;
+  const homog = +document.getElementById('mt_homog').value;
+  const K = mixConsts();
+  const theta95 = calcMixTimeValue(r.Re, r.N, r.T, r.D, r.Np_turb, K.C, K.NthLam);
+  // Andere homogeniteit: eerste-orde afname van de inhomogeniteit, θ_x = θ95 · ln(1−x)/ln(0,05)
+  const theta = theta95 * Math.log(1 - homog) / Math.log(0.05);
+  const reg = K.NthLam ? 'lam' : mixRegime(r.Re, r.Np_turb);
+
+  const nTurnovers = theta / r.turnover;
+  const energy = r.P_shaft * theta; // J
+
+  const html = `
+    <div class="result-grid">
+      <div class="result-box" style="border-left-color:#e67e22"><div class="val">${theta.toFixed(1)}</div><div class="lbl">Mengtijd</div><div class="unit">s</div></div>
+      <div class="result-box"><div class="val">${(theta / 60).toFixed(2)}</div><div class="lbl">Mengtijd</div><div class="unit">min</div></div>
+      <div class="result-box"><div class="val">${nTurnovers.toFixed(1)}</div><div class="lbl">Turnovers</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${(energy / 1000).toFixed(2)}</div><div class="lbl">Energie</div><div class="unit">kJ</div></div>
+    </div>
+    <div class="result-grid">
+      <div class="result-box"><div class="val">${r.Re < 1000 ? r.Re.toFixed(1) : r.Re.toFixed(0)}</div><div class="lbl">Reynolds</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${r.regime}</div><div class="lbl">Regime</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${(r.N * theta).toFixed(1)}</div><div class="lbl">N×θ</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${(homog * 100).toFixed(0)}</div><div class="lbl">Homogeniteit</div><div class="unit">%</div></div>
+    </div>
+    <div class="formula-box">${K.NthLam ? `θ95 = Nθ / N = ${K.NthLam} / ${r.N.toFixed(2)}` : `θ95 = ${K.C} · Np<sup>−1/3</sup> · (T/D)² / N${reg === 'turb' ? '' : ' · Re<sub>b</sub>/Re'} = ${K.C} · ${r.Np_turb}<sup>−1/3</sup> · (${r.T}/${r.D})² / ${r.N.toFixed(2)}${reg === 'turb' ? '' : ` · ${(6370 / Math.cbrt(r.Np_turb)).toFixed(0)}/${r.Re.toFixed(0)}`}`} = ${theta95.toFixed(1)} s (95 % homogeniteit, Grenville)</div>
+    ${!K.NthLam && reg === 'lam' ? '<div class="warn-box">Re &lt; 200: buiten het geldigheidsgebied van de correlatie. Een turbine of propeller mengt hier slecht (gesegregeerde zones); kies een anker of lintroerder.</div>' : ''}
+    ${r.H / r.T > 1.2 ? '<div class="warn-box">H/T &gt; 1,2: de correlatie geldt voor H ≈ T met één impeller; de werkelijke mengtijd is langer.</div>' : ''}
+  `;
+  document.getElementById('mixTimeResults').innerHTML = html;
+}
+
+function calcMixTimeSweep() {
+  if (!lastPowerResult) {
+    document.getElementById('mixTimeResults').innerHTML = '<div class="warn-box">Bereken eerst het impellervermogen (tab 2).</div>';
+    return;
+  }
+  calcMixTime(); // also calc single point
+
+  const r = lastPowerResult;
+  const K = mixConsts();
+  const Nmin = +document.getElementById('mt_Nmin').value;
+  const Nmax = +document.getElementById('mt_Nmax').value;
+  const steps = +document.getElementById('mt_steps').value;
+
+  const nArr = [], thetaArr = [], powerArr = [];
+  for (let i = 0; i <= steps; i++) {
+    const n_rpm = Nmin + (Nmax - Nmin) * i / steps;
+    const n = n_rpm / 60;
+    const re = r.rho * n * r.D * r.D / r.mu;
+    const np = getNpForRe(re, r.Np_turb, r.K_L);
+    const theta = calcMixTimeValue(re, n, r.T, r.D, r.Np_turb, K.C, K.NthLam);
+    const p = np * r.rho * Math.pow(n, 3) * Math.pow(r.D, 5) * r.nImp;
+    nArr.push(n_rpm);
+    thetaArr.push(theta);
+    powerArr.push(p);
+  }
+
+  drawChart('mixTimeChart', 'line', {
+    labels: nArr.map(n => n.toFixed(0)),
+    datasets: [
+      { label: 'Mengtijd (s)', data: thetaArr, borderColor: '#2980b9', fill: false, pointRadius: 0, borderWidth: 2, yAxisID: 'y' },
+      { label: 'Vermogen (W)', data: powerArr, borderColor: '#e67e22', borderDash: [5, 5], fill: false, pointRadius: 0, borderWidth: 2, yAxisID: 'y1' }
+    ]
+  }, {
+    scales: {
+      x: { title: { display: true, text: 'Toerental N (rpm)' } },
+      y: { position: 'left', title: { display: true, text: 'Mengtijd θ (s)' } },
+      y1: { position: 'right', title: { display: true, text: 'Vermogen P (W)' }, grid: { drawOnChartArea: false } }
+    }
+  });
+
+  // Power vs Mix time trade-off
+  drawChart('powerMixChart', 'scatter', {
+    datasets: [{
+      label: 'P vs θ',
+      data: thetaArr.map((t, i) => ({ x: t, y: powerArr[i] })),
+      borderColor: '#27ae60',
+      backgroundColor: 'rgba(39,174,96,0.3)',
+      showLine: true,
+      pointRadius: 2,
+      borderWidth: 2
+    }]
+  }, {
+    scales: {
+      x: { title: { display: true, text: 'Mengtijd θ (s)' } },
+      y: { title: { display: true, text: 'Vermogen P (W)' } }
+    }
+  });
+}
+
+// ==================== TAB 4: SCALE-UP ====================
+function calcScaleUp() {
+  const T1 = +document.getElementById('su_T1').value;
+  const D1 = +document.getElementById('su_D1').value;
+  const N1_rpm = +document.getElementById('su_N1').value;
+  const H1 = +document.getElementById('su_H1').value;
+  const T2 = +document.getElementById('su_T2').value;
+  const DT2 = +document.getElementById('su_DT2').value;
+  const HT2 = +document.getElementById('su_HT2').value;
+  const rho = +document.getElementById('su_rho').value;
+  const mu = +document.getElementById('su_mu').value;
+  const Np = +document.getElementById('su_Np').value;
+  const criterion = document.getElementById('su_criterion').value;
+
+  const D2 = DT2 * T2;
+  const H2 = HT2 * T2;
+  const N1 = N1_rpm / 60;
+  const V1 = Math.PI / 4 * T1 * T1 * H1;
+  const V2 = Math.PI / 4 * T2 * T2 * H2;
+
+  document.getElementById('su_V1').value = (V1 * 1000).toFixed(1);
+
+  const scaleRatio = T2 / T1;
+  const tipSpeed1 = Math.PI * N1 * D1;
+  const Re1 = rho * N1 * D1 * D1 / mu;
+  const P1 = Np * rho * Math.pow(N1, 3) * Math.pow(D1, 5);
+  const PV1 = P1 / V1;
+
+  let N2, label;
+  if (criterion === 'tipspeed') {
+    // v_tip = π N D = const → N2 = N1 × D1/D2
+    N2 = N1 * D1 / D2;
+    label = 'Constant Tip Speed';
+  } else if (criterion === 'pv') {
+    // P/V = const → Np ρ N³ D⁵ / V = const
+    // N2³ = (P/V)₁ × V₂ / (Np × ρ × D₂⁵)
+    N2 = Math.pow(PV1 * V2 / (Np * rho * Math.pow(D2, 5)), 1 / 3);
+    label = 'Constant P/V';
+  } else {
+    // Re = const → N2 = N1 × (D1/D2)²
+    N2 = N1 * Math.pow(D1 / D2, 2);
+    label = 'Constant Reynolds';
+  }
+
+  const N2_rpm = N2 * 60;
+  const tipSpeed2 = Math.PI * N2 * D2;
+  const Re2 = rho * N2 * D2 * D2 / mu;
+  const P2 = Np * rho * Math.pow(N2, 3) * Math.pow(D2, 5);
+  const PV2 = P2 / V2;
+
+  // Also calc all three criteria for comparison
+  const criteria = [
+    { name: 'Constant Tip Speed', N2: N1 * D1 / D2 },
+    { name: 'Constant P/V', N2: Math.pow(PV1 * V2 / (Np * rho * Math.pow(D2, 5)), 1 / 3) },
+    { name: 'Constant Reynolds', N2: N1 * Math.pow(D1 / D2, 2) }
+  ];
+
+  const rows = criteria.map(c => {
+    const n2 = c.N2;
+    const p2 = Np * rho * Math.pow(n2, 3) * Math.pow(D2, 5);
+    const re2 = rho * n2 * D2 * D2 / mu;
+    const vt2 = Math.PI * n2 * D2;
+    const pv2 = p2 / V2;
+    return { ...c, N2_rpm: n2 * 60, P2: p2, Re2: re2, tipSpeed2: vt2, PV2: pv2 };
+  });
+
+  const html = `
+    <div class="result-grid">
+      <div class="result-box"><div class="val">${scaleRatio.toFixed(1)}×</div><div class="lbl">Schaalfactor</div><div class="unit">T₂/T₁</div></div>
+      <div class="result-box"><div class="val">${(V2 / V1).toFixed(0)}×</div><div class="lbl">Volume ratio</div><div class="unit">V₂/V₁</div></div>
+      <div class="result-box"><div class="val">${(V2 * 1000).toFixed(0)}</div><div class="lbl">Volume V₂</div><div class="unit">L</div></div>
+      <div class="result-box"><div class="val">${label}</div><div class="lbl">Criterium</div><div class="unit">-</div></div>
+    </div>
+
+    <table class="data-table">
+      <tr><th>Parameter</th><th>Pilot (T₁=${T1}m)</th><th>Productie (T₂=${T2}m)</th></tr>
+      <tr><td>Tank diameter T (m)</td><td>${T1}</td><td>${T2}</td></tr>
+      <tr><td>Impeller diameter D (m)</td><td>${D1}</td><td>${D2.toFixed(3)}</td></tr>
+      <tr><td>Vloeistofhoogte H (m)</td><td>${H1}</td><td>${H2.toFixed(2)}</td></tr>
+      <tr><td>Volume (L)</td><td>${(V1*1000).toFixed(1)}</td><td>${(V2*1000).toFixed(0)}</td></tr>
+      <tr><td><strong>Toerental N (rpm)</strong></td><td><strong>${N1_rpm}</strong></td><td><strong>${N2_rpm.toFixed(1)}</strong></td></tr>
+      <tr><td>Tip speed (m/s)</td><td>${tipSpeed1.toFixed(2)}</td><td>${tipSpeed2.toFixed(2)}</td></tr>
+      <tr><td>Reynolds</td><td>${Re1.toFixed(0)}</td><td>${Re2.toFixed(0)}</td></tr>
+      <tr><td>P shaft (W)</td><td>${P1.toFixed(1)}</td><td>${P2.toFixed(1)}</td></tr>
+      <tr><td>P/V (W/m³)</td><td>${PV1.toFixed(1)}</td><td>${PV2.toFixed(1)}</td></tr>
+    </table>
+
+    <h4 style="font-size:.85em;margin:14px 0 6px;color:#1a5276">Vergelijking Scale-Up Criteria</h4>
+    <table class="data-table">
+      <tr><th>Criterium</th><th>N₂ (rpm)</th><th>P₂ (W)</th><th>P/V₂ (W/m³)</th><th>Re₂</th><th>Tip speed (m/s)</th></tr>
+      ${rows.map(r => `<tr><td>${r.name}</td><td>${r.N2_rpm.toFixed(1)}</td><td>${r.P2 < 1000 ? r.P2.toFixed(1) : (r.P2/1000).toFixed(2) + 'k'}</td><td>${r.PV2.toFixed(1)}</td><td>${r.Re2.toFixed(0)}</td><td>${r.tipSpeed2.toFixed(2)}</td></tr>`).join('')}
+    </table>
+  `;
+  document.getElementById('scaleUpResults').innerHTML = html;
+
+  // Chart
+  const params = ['N (rpm)', 'P (W)', 'P/V (W/m³)', 'Tip speed (m/s)', 'Re (×1000)'];
+  const pilotVals = [N1_rpm, P1, PV1, tipSpeed1, Re1 / 1000];
+  drawChart('scaleUpChart', 'bar', {
+    labels: params,
+    datasets: [
+      { label: 'Pilot', data: pilotVals, backgroundColor: '#2980b9' },
+      ...rows.map((r, i) => ({
+        label: r.name,
+        data: [r.N2_rpm, r.P2, r.PV2, r.tipSpeed2, r.Re2 / 1000],
+        backgroundColor: ['#e67e22', '#27ae60', '#9b59b6'][i]
+      }))
+    ]
+  }, {
+    scales: { y: { title: { display: true, text: 'Waarde' } } },
+    plugins: { title: { display: true, text: 'Scale-Up Vergelijking: Pilot vs Productie' } }
+  });
+}
+
+// ==================== TAB 5: MONTE CARLO ====================
+function calcMonteCarlo() {
+  if (!lastPowerResult) {
+    document.getElementById('mcResults').innerHTML = '<div class="warn-box">Bereken eerst het impellervermogen (tab 2).</div>';
+    return;
+  }
+  const r = lastPowerResult;
+  const nIter = +document.getElementById('mc_iterations').value;
+  const rhoVar = +document.getElementById('mc_rho_var').value / 100;
+  const muVar = +document.getElementById('mc_mu_var').value / 100;
+  const NVar = +document.getElementById('mc_N_var').value / 100;
+  const DVar = +document.getElementById('mc_D_var').value / 100;
+
+  const K = mixConsts();
+
+  const powers = [], mixTimes = [];
+
+  for (let i = 0; i < nIter; i++) {
+    const rho_i = r.rho * (1 + (Math.random() * 2 - 1) * rhoVar);
+    const mu_i = r.mu * (1 + (Math.random() * 2 - 1) * muVar);
+    const N_i = r.N * (1 + (Math.random() * 2 - 1) * NVar);
+    const D_i = r.D * (1 + (Math.random() * 2 - 1) * DVar);
+
+    const Re_i = rho_i * N_i * D_i * D_i / mu_i;
+    const Np_i = getNpForRe(Re_i, r.Np_turb, r.K_L);
+    const P_i = Np_i * rho_i * Math.pow(N_i, 3) * Math.pow(D_i, 5) * r.nImp;
+    const theta_i = calcMixTimeValue(Re_i, N_i, r.T, D_i, r.Np_turb, K.C, K.NthLam);
+
+    powers.push(P_i);
+    mixTimes.push(theta_i);
+  }
+
+  powers.sort((a, b) => a - b);
+  mixTimes.sort((a, b) => a - b);
+
+  const pct = (arr, p) => arr[Math.floor(p * arr.length)];
+  const avg = arr => arr.reduce((s, v) => s + v, 0) / arr.length;
+  const std = arr => { const m = avg(arr); return Math.sqrt(arr.reduce((s, v) => s + (v - m) ** 2, 0) / arr.length); };
+
+  const html = `
+    <div class="result-grid">
+      <div class="result-box"><div class="val">${nIter}</div><div class="lbl">Iteraties</div><div class="unit">-</div></div>
+      <div class="result-box"><div class="val">${avg(powers).toFixed(1)}</div><div class="lbl">P gemiddeld</div><div class="unit">W</div></div>
+      <div class="result-box"><div class="val">${std(powers).toFixed(1)}</div><div class="lbl">P std.dev</div><div class="unit">W</div></div>
+      <div class="result-box"><div class="val">${(std(powers)/avg(powers)*100).toFixed(1)}</div><div class="lbl">P CoV</div><div class="unit">%</div></div>
+    </div>
+    <table class="data-table">
+      <tr><th>Percentiel</th><th>Vermogen (W)</th><th>Mengtijd (s)</th></tr>
+      <tr><td>P5</td><td>${pct(powers, 0.05).toFixed(1)}</td><td>${pct(mixTimes, 0.05).toFixed(1)}</td></tr>
+      <tr><td>P25</td><td>${pct(powers, 0.25).toFixed(1)}</td><td>${pct(mixTimes, 0.25).toFixed(1)}</td></tr>
+      <tr><td>P50 (mediaan)</td><td>${pct(powers, 0.50).toFixed(1)}</td><td>${pct(mixTimes, 0.50).toFixed(1)}</td></tr>
+      <tr><td>P75</td><td>${pct(powers, 0.75).toFixed(1)}</td><td>${pct(mixTimes, 0.75).toFixed(1)}</td></tr>
+      <tr><td>P95</td><td>${pct(powers, 0.95).toFixed(1)}</td><td>${pct(mixTimes, 0.95).toFixed(1)}</td></tr>
+    </table>
+  `;
+  document.getElementById('mcResults').innerHTML = html;
+
+  // Histogram power
+  const nBins = 40;
+  const pMin = powers[0], pMax = powers[powers.length - 1];
+  const pBinW = (pMax - pMin) / nBins;
+  const pBins = Array(nBins).fill(0);
+  powers.forEach(p => { const b = Math.min(Math.floor((p - pMin) / pBinW), nBins - 1); pBins[b]++; });
+
+  drawChart('mcPowerChart', 'bar', {
+    labels: Array.from({ length: nBins }, (_, i) => (pMin + (i + 0.5) * pBinW).toFixed(0)),
+    datasets: [{ label: 'Frequentie', data: pBins, backgroundColor: 'rgba(41,128,185,0.6)', borderColor: '#2980b9', borderWidth: 1 }]
+  }, {
+    scales: {
+      x: { title: { display: true, text: 'Vermogen P (W)' } },
+      y: { title: { display: true, text: 'Frequentie' } }
+    },
+    plugins: { title: { display: true, text: `Vermogen Verdeling (n=${nIter})` } }
+  });
+
+  // Histogram mix time
+  const tMin = mixTimes[0], tMax = mixTimes[mixTimes.length - 1];
+  const tBinW = (tMax - tMin) / nBins;
+  const tBins = Array(nBins).fill(0);
+  mixTimes.forEach(t => { const b = Math.min(Math.floor((t - tMin) / tBinW), nBins - 1); tBins[b]++; });
+
+  drawChart('mcTimeChart', 'bar', {
+    labels: Array.from({ length: nBins }, (_, i) => (tMin + (i + 0.5) * tBinW).toFixed(1)),
+    datasets: [{ label: 'Frequentie', data: tBins, backgroundColor: 'rgba(230,126,34,0.6)', borderColor: '#e67e22', borderWidth: 1 }]
+  }, {
+    scales: {
+      x: { title: { display: true, text: 'Mengtijd θ (s)' } },
+      y: { title: { display: true, text: 'Frequentie' } }
+    },
+    plugins: { title: { display: true, text: `Mengtijd Verdeling (n=${nIter})` } }
+  });
+}
+
+// ==================== CHART HELPER ====================
+function drawChart(canvasId, type, data, options = {}) {
+  if (charts[canvasId]) charts[canvasId].destroy();
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  charts[canvasId] = new Chart(ctx, {
+    type,
+    data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { font: { size: 11 } } }, ...options.plugins },
+      scales: options.scales || {},
+      ...options
+    }
+  });
+}
+
+// ==================== SCENARIO BEHEER ====================
+function saveScenario() {
+  const name = prompt('Naam voor dit scenario:', 'Scenario ' + new Date().toLocaleDateString('nl'));
+  if (!name) return;
+  const data = {
+    name,
+    date: new Date().toISOString(),
+    components,
+    power: lastPowerResult,
+    blend: lastBlendResult,
+    inputs: {}
+  };
+  // Save all input values
+  document.querySelectorAll('input[id], select[id]').forEach(el => {
+    data.inputs[el.id] = el.value;
+  });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/\s+/g, '_') + '.json';
+  a.click();
+}
+
+function loadScenario() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.inputs) {
+          Object.entries(data.inputs).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+          });
+        }
+        if (data.components) {
+          components = data.components;
+          renderComponents();
+        }
+        alert('Scenario "' + data.name + '" geladen.');
+      } catch (err) {
+        alert('Fout bij laden: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function exportCSV() {
+  let csv = 'Parameter,Waarde,Eenheid\n';
+  if (lastPowerResult) {
+    const r = lastPowerResult;
+    csv += `Reynolds,${r.Re.toFixed(0)},-\n`;
+    csv += `Regime,${r.regime},-\n`;
+    csv += `Np effectief,${r.Np.toFixed(3)},-\n`;
+    csv += `P shaft,${r.P_shaft.toFixed(2)},W\n`;
+    csv += `P motor,${r.P_motor.toFixed(2)},W\n`;
+    csv += `P/V,${r.PperV.toFixed(1)},W/m3\n`;
+    csv += `Tip speed,${r.tipSpeed.toFixed(2)},m/s\n`;
+    csv += `Q pump,${(r.Q_pump*3600).toFixed(1)},m3/h\n`;
+    csv += `Turnover time,${r.turnover.toFixed(1)},s\n`;
+    csv += `Froude,${r.Froude.toFixed(3)},-\n`;
+  }
+  if (lastBlendResult) {
+    const b = lastBlendResult;
+    csv += `\nMengsel dichtheid,${b.rho_mix.toFixed(1)},kg/m3\n`;
+    csv += `Mengsel viscositeit,${b.mu_mix.toFixed(6)},Pa.s\n`;
+    csv += `Mengsel Cp,${b.cp_mix.toFixed(0)},J/kgK\n`;
+    csv += `Mengsel k,${b.k_mix.toFixed(3)},W/mK\n`;
+  }
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mengen_blenden_resultaten.csv';
+  a.click();
+}
+
+function printReport() {
+  const w = window.open('', '_blank');
+  w.document.write('<html><head><title>Mengen & Blenden \u2014 Rapport</title>');
+  w.document.write('<style>body{font-family:Arial;padding:20px;font-size:12px}h1{color:#1a5276}h2{color:#2980b9}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #ccc;padding:6px;text-align:left}th{background:#1a5276;color:white}.section{margin:20px 0}</style>');
+  w.document.write('</head><body>'); w.document.write('<h1>Mengen & Blenden Calculator — Rapport</h1>');
+  w.document.write('<p>Datum: ' + new Date().toLocaleString('nl') + '</p>');
+
+  if (lastPowerResult) {
+    const r = lastPowerResult;
+    w.document.write('<div class="section"><h2>Impeller Vermogen</h2>');
+    w.document.write(`<table><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr>`);
+    w.document.write(`<tr><td>Vloeistof ρ</td><td>${r.rho}</td><td>kg/m³</td></tr>`);
+    w.document.write(`<tr><td>Vloeistof μ</td><td>${r.mu}</td><td>Pa·s</td></tr>`);
+    w.document.write(`<tr><td>Tank T</td><td>${r.T}</td><td>m</td></tr>`);
+    w.document.write(`<tr><td>Impeller D</td><td>${r.D}</td><td>m</td></tr>`);
+    w.document.write(`<tr><td>Toerental N</td><td>${r.N_rpm}</td><td>rpm</td></tr>`);
+    w.document.write(`<tr><td>Reynolds</td><td>${r.Re.toFixed(0)}</td><td>-</td></tr>`);
+    w.document.write(`<tr><td>Regime</td><td>${r.regime}</td><td>-</td></tr>`);
+    w.document.write(`<tr><td>Np</td><td>${r.Np.toFixed(3)}</td><td>-</td></tr>`);
+    w.document.write(`<tr><td>P shaft</td><td>${r.P_shaft.toFixed(2)}</td><td>W</td></tr>`);
+    w.document.write(`<tr><td>P motor</td><td>${r.P_motor.toFixed(2)}</td><td>W</td></tr>`);
+    w.document.write(`<tr><td>P/V</td><td>${r.PperV.toFixed(1)}</td><td>W/m³</td></tr>`);
+    w.document.write(`<tr><td>Tip speed</td><td>${r.tipSpeed.toFixed(2)}</td><td>m/s</td></tr>`);
+    w.document.write('</table></div>');
+  }
+
+  if (lastBlendResult) {
+    const b = lastBlendResult;
+    w.document.write('<div class="section"><h2>Mengsel Eigenschappen</h2>');
+    w.document.write(`<table><tr><th>Eigenschap</th><th>Waarde</th><th>Eenheid</th></tr>`);
+    w.document.write(`<tr><td>Dichtheid</td><td>${b.rho_mix.toFixed(1)}</td><td>kg/m³</td></tr>`);
+    w.document.write(`<tr><td>Viscositeit</td><td>${b.mu_mix.toFixed(6)}</td><td>Pa·s</td></tr>`);
+    w.document.write(`<tr><td>Cp</td><td>${b.cp_mix.toFixed(0)}</td><td>J/kg·K</td></tr>`);
+    w.document.write(`<tr><td>k</td><td>${b.k_mix.toFixed(3)}</td><td>W/m·K</td></tr>`);
+    w.document.write('</table></div>');
+  }
+
+  w.document.write('</body></html>');
+  w.document.close();
+  w.print();
+}
+
+// ==================== INIT ====================
+// Add 2 default components
+addComponent('Water 20°C', 998, 0.001, 4182, 0.598);
+addComponent('Suikerstroop 60%', 1290, 0.06, 2800, 0.38);
+</script>
+</body>
+</html>

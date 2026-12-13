@@ -1,0 +1,62 @@
+Package Type,Product Name,Shape,Diameter (mm),Height (mm),Length (mm),Width (mm),Thickness (mm),Volume (ml),Material,Wall Thickness (mm),Surface Area (cm²),A/V Ratio (m⁻¹),Typical Applications,Heat Transfer Notes,Standard Code
+Can,Tuna Can (Small),Cylindrical,83,24,,,0.25,85,Tinplate,0.25,45.2,532,"Tuna/sardines","Low H/D ratio - fast heating",211×200
+Can,Tuna Can (Large),Cylindrical,99,32,,,0.25,185,Tinplate,0.25,69.8,377,"Tuna/salmon","Medium H/D ratio",300×200
+Can,Tomato Paste,Cylindrical,65,18,,,0.25,45,Tinplate,0.25,29.8,662,"Tomato paste/concentrate","Very low profile",202×200
+Can,Soup Can (Standard),Cylindrical,65,102,,,0.25,300,Tinplate,0.25,75.4,251,"Soups/vegetables","Classic soup can",202×308
+Can,Soup Can (Large),Cylindrical,83,115,,,0.25,540,Tinplate,0.25,108.2,200,"Family size soups","High volume",211×400
+Can,Pet Food (Small),Cylindrical,73,32,,,0.25,100,Tinplate,0.25,42.7,427,"Cat food","Small portion size",206×200
+Can,Pet Food (Large),Cylindrical,99,79,,,0.25,400,Tinplate,0.25,93.8,235,"Dog food","Large portion size",300×407
+Can,Beverage Can,Cylindrical,66,123,,,0.10,330,Aluminum,0.10,64.8,196,"Soft drinks/beer","Thin wall aluminum",202×510
+Can,Energy Drink,Cylindrical,53,168,,,0.10,250,Aluminum,0.10,58.9,236,"Energy drinks","Tall slim profile",200×711
+Can,Tomato Can (Whole),Cylindrical,83,102,,,0.25,400,Tinplate,0.25,89.5,224,"Whole tomatoes","Standard vegetable can",211×400
+Glass Jar,Jam Jar (Small),Cylindrical,58,65,,,2.5,120,Glass,2.5,42.3,353,"Jams/preserves","Thick glass walls",TO58
+Glass Jar,Jam Jar (Large),Cylindrical,82,85,,,2.5,350,Glass,2.5,78.9,225,"Family size jams","Wide mouth",TO82
+Glass Jar,Honey Jar,Cylindrical,63,95,,,2.5,250,Glass,2.5,65.2,261,"Honey/syrups","Classic honey shape",TO63
+Glass Jar,Pickle Jar,Cylindrical,86,140,,,2.5,720,Glass,2.5,125.4,174,"Pickles/olives","Tall jar for long items",TO86
+Glass Jar,Baby Food,Cylindrical,53,45,,,2.0,80,Glass,2.0,28.9,361,"Baby food","Small portion size",TO53
+Glass Jar,Sauce Jar,Cylindrical,70,105,,,2.5,350,Glass,2.5,78.5,224,"Pasta sauces","Medium sauce jar",TO70
+Glass Jar,Spice Jar,Cylindrical,38,75,,,1.5,65,Glass,1.5,26.8,412,"Spices/herbs","Small spice container",TO38
+Glass Jar,Mason Jar (Pint),Cylindrical,86,108,,,2.5,473,Glass,2.5,98.7,209,"Home canning","Standard mason jar","Regular Mouth"
+Glass Jar,Mason Jar (Quart),Cylindrical,86,175,,,2.5,946,Glass,2.5,140.2,148,"Large batch canning","Large mason jar","Regular Mouth"
+Glass Jar,Salsa Jar,Cylindrical,82,95,,,2.5,420,Glass,2.5,85.6,204,"Salsas/dips","Wide mouth access",TO82
+Retort Pouch,Small Pouch,Flexible Pouch,,,,120,80,2.0,150,Laminate,0.15,38.4,256,"Ready meals","Flexible heating","Stand-up"
+Retort Pouch,Medium Pouch,Flexible Pouch,,,,160,120,2.0,350,Laminate,0.15,76.8,219,"Soups/sauces","Good volume/surface","Stand-up"
+Retort Pouch,Large Pouch,Flexible Pouch,,,,200,150,2.0,650,Laminate,0.15,120.0,185,"Family portions","Large capacity","Stand-up"
+Retort Pouch,Flat Pouch,Flat Pouch,,,,180,120,15,250,Laminate,0.12,86.4,346,"Flat products","High surface area",Flat
+Retort Pouch,Gusseted Pouch,Gusseted Pouch,,,,140,100,40,400,Laminate,0.15,70.4,176,"3D products","Bottom gusset",Gusseted
+Retort Pouch,Spout Pouch,Spouted Pouch,,,,130,180,2.0,300,Laminate,0.15,93.6,312,"Liquid products","Easy dispensing",Spout
+Retort Pouch,Vacuum Pouch,Vacuum Pouch,,,,200,150,8,200,Laminate,0.12,120.0,600,"Vacuum packed","Tight fit product",Vacuum
+MAP Tray,Small Tray,Rectangular Tray,,,140,105,25,250,PP/APET,1.0,58.8,235,"Fresh produce","Modified atmosphere",Sealed
+MAP Tray,Medium Tray,Rectangular Tray,,,190,140,35,650,PP/APET,1.0,106.4,164,"Ready meals","Good portion size",Sealed
+MAP Tray,Large Tray,Rectangular Tray,,,227,178,45,1200,PP/APET,1.0,161.4,135,"Family meals","Large capacity",Sealed
+MAP Tray,Deep Tray,Rectangular Tray,,,175,125,55,850,PP/APET,1.0,87.5,103,"Liquid products","Deep for sauces",Sealed
+Aluminum Tray,Airline Tray,Rectangular Tray,,,227,178,32,950,Aluminum,0.8,161.4,170,"Airline meals",Lightweight,"Foil lid"
+Aluminum Tray,TV Dinner,Rectangular Tray,,,241,165,38,1100,Aluminum,0.8,158.6,144,"Frozen dinners","Classic TV dinner",Compartmented
+Aluminum Tray,Lasagna Tray,Rectangular Tray,,,318,213,51,2500,Aluminum,0.8,270.7,108,"Large portions","Deep dish meals",Deep
+Aluminum Tray,Individual Pie,Round Tray,120,,120,,25,200,Aluminum,0.6,45.2,226,"Individual pies","Single serving",Round
+Aluminum Tray,Family Pie,Round Tray,200,,200,,35,800,Aluminum,0.8,125.7,157,"Family pies","Large round dish",Round
+Tetra Pack,Tetra Brick (Small),Rectangular Brick,,,95,63,175,250,Carton,0.4,53.3,213,"Milk/juice","Aseptic packaging",Brick
+Tetra Pack,Tetra Brick (Medium),Rectangular Brick,,,75,75,195,500,Carton,0.4,58.5,117,"Milk/juice","Square cross-section",Brick
+Tetra Pack,Tetra Brick (Large),Rectangular Brick,,,95,95,200,1000,Carton,0.4,76.0,76,"Family size milk","Large capacity",Brick
+Tetra Pack,Tetra Wedge,Triangular,,,68,68,175,200,Carton,0.4,47.6,238,"Portion packs","Triangular shape",Wedge
+Tetra Pack,Tetra Rex,Gable Top,,,70,70,195,500,Carton,0.4,54.6,109,"Fresh milk","Gable top opening",Rex
+Plastic Bottle,Water Bottle (Small),Cylindrical,60,150,,,1.5,330,PET,1.5,56.5,171,"Water/beverages",Lightweight,PET
+Plastic Bottle,Water Bottle (Large),Cylindrical,85,280,,,1.8,1500,PET,1.8,149.6,100,"Large water bottles","High volume",PET
+Plastic Bottle,Juice Bottle,Cylindrical,75,200,,,1.5,750,PET,1.5,94.2,126,"Fruit juices","Medium capacity",PET
+Plastic Bottle,Milk Jug,Handled Jug,,,240,120,260,2000,HDPE,2.0,115.2,58,"Fresh milk","Handle for pouring",HDPE
+Plastic Bottle,Yogurt Drink,Cylindrical,50,120,,,1.2,180,PET,1.2,37.7,209,"Yogurt drinks","Small portion",PET
+Plastic Container,Yogurt Cup (Small),Cylindrical,75,45,,,0.8,125,PP,0.8,35.3,282,"Individual yogurt","Single serving",PP
+Plastic Container,Yogurt Cup (Large),Cylindrical,95,65,,,0.8,350,PP,0.8,59.7,171,"Family yogurt","Large portion",PP
+Plastic Container,Margarine Tub,Cylindrical,110,45,,,1.0,350,PP,1.0,57.1,163,"Margarine/spreads","Wide opening",PP
+Plastic Container,Ice Cream Tub,Cylindrical,120,90,,,1.2,800,PP,1.2,90.5,113,"Ice cream","Freezer container",PP
+Plastic Container,Deli Container,Cylindrical,115,75,,,1.0,600,PP,1.0,81.7,136,"Deli salads","Clear container",PP
+Flexible Pouch,Sauce Sachet,Flat Pouch,,,,80,120,3,25,Laminate,0.08,38.4,1536,"Condiment sachets","Single use portion",Sachet
+Flexible Pouch,Soup Sachet,Flat Pouch,,,,100,150,5,60,Laminate,0.10,60.0,1000,"Instant soups","Just add water",Sachet
+Flexible Pouch,Coffee Pouch,Gusseted Pouch,,,,120,180,60,800,Laminate,0.12,86.4,108,"Ground coffee","Valve for degassing",Valve
+Flexible Pouch,Snack Pouch,Pillow Pouch,,,,180,120,40,600,Laminate,0.08,86.4,144,"Snack foods","Pillow shape",Pillow
+Flexible Pouch,Pet Food Pouch,Stand-up Pouch,,,,160,220,2.0,400,Laminate,0.15,140.8,352,"Wet pet food","Easy open","Stand-up"
+Tube,Tomato Paste Tube,Cylindrical,35,150,,,1.5,120,Aluminum,1.5,33.0,275,"Tomato paste","Squeezable tube",Tube
+Tube,Sauce Tube,Cylindrical,40,180,,,1.5,200,Plastic,1.5,45.2,226,"Sauces/condiments","Plastic squeeze",Tube
+Composite Can,Snack Can,Cylindrical,73,250,,,2.0,800,Composite,2.0,115.1,144,"Potato chips","Composite material",Composite
+Composite Can,Powder Can,Cylindrical,99,178,,,2.0,1200,Composite,2.0,155.6,130,"Protein powder","Large opening",Composite
+

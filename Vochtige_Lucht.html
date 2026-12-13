@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Vochtige Lucht &amp; Mollier — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/psychro.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; transition:background 0.3s,color 0.3s; }
+
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; align-items:center; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-icon:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 1rem; border-radius:0.5rem; cursor:pointer; text-decoration:none; font-size:0.85rem; display:flex; align-items:center; gap:0.5rem; }
+.btn-back:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; white-space:nowrap; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); }
+.tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.settings { display:flex; gap:1.25rem; flex-wrap:wrap; align-items:flex-end; padding:0.75rem 2rem; border-bottom:1px solid var(--border); background:var(--bg-primary); }
+.settings .form-group { min-width:150px; }
+
+.container { max-width:1400px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-side { display:grid; grid-template-columns:minmax(320px,420px) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1000px){ .grid-side{grid-template-columns:1fr;} .container{padding:1rem;} .tabs,.header,.settings{padding-left:1rem;padding-right:1rem;} }
+
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.5rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { color:var(--text-primary); font-size:0.9rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0.9rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+.form-group input,.form-group select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.5rem 0.75rem; border-radius:0.375rem; font-size:0.875rem; width:100%; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--accent); }
+.form-group input:disabled { opacity:0.45; }
+.full { grid-column:1/-1; }
+
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem; }
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.7rem 1.4rem; border-radius:0.5rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.45rem 0.85rem; border-radius:0.375rem; cursor:pointer; font-size:0.78rem; }
+.btn-sm:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.375rem 0.75rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.9rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.75rem 1rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.25rem; font-weight:700; color:var(--text-primary); }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hl { border-left-color:#22c55e; }
+.result-box.cold { border-left-color:#38bdf8; }
+
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); color:var(--text-primary); padding:0.55rem 0.7rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.45rem 0.7rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+tr:nth-child(even) td { background:var(--table-row-alt); }
+
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-family:'SF Mono','Menlo',monospace; font-size:0.78rem; color:var(--text-secondary); margin:0.75rem 0 0; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.8125rem; margin:0.5rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+
+.chart-container { position:relative; height:560px; }
+.chart-container.mid { height:460px; }
+.click-info { font-size:0.8rem; color:var(--text-secondary); margin-top:0.5rem; min-height:1.4rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; }
+
+.state-list .item { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.5rem 0.25rem; border-bottom:1px solid var(--border); font-size:0.8rem; }
+.state-list .item b { color:var(--text-primary); }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:0.35rem; vertical-align:middle; }
+
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); margin-top:10px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>Vochtige Lucht &amp; Mollier <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-state',this)">Toestand &amp; Mollier-diagram</button>
+  <button class="tab-btn" onclick="showTab('tab-ahu',this)">Luchtbehandeling</button>
+  <button class="tab-btn" onclick="showTab('tab-mix',this)">Mengen &amp; WTW</button>
+  <button class="tab-btn" onclick="showTab('tab-dry',this)">Drooglucht</button>
+</div>
+
+<div class="settings">
+  <div class="form-group"><label>Luchtdruk</label>
+    <select id="pMode" onchange="onPressureChange()">
+      <option value="std">Standaard (101,325 kPa)</option>
+      <option value="alt">Uit hoogte (m)</option>
+      <option value="kpa">Handmatig (kPa)</option>
+    </select>
+  </div>
+  <div class="form-group" id="pValGrp" style="display:none;"><label id="pValLbl">Hoogte (m)</label><input type="number" id="pVal" value="0" step="any" onchange="onPressureChange()"></div>
+  <div class="form-group"><label>Diagramvorm</label>
+    <select id="dgForm" onchange="redrawAll()">
+      <option value="mollier">Mollier h-x (x horizontaal)</option>
+      <option value="psy">Psychrometrische kaart (T horizontaal)</option>
+    </select>
+  </div>
+  <div class="form-group"><label>Bereik</label>
+    <select id="dgRange" onchange="redrawAll()">
+      <option value="auto">Automatisch</option>
+      <option value="hvac">HVAC (−10 … 50 °C)</option>
+      <option value="cold">Koel/vries (−30 … 30 °C)</option>
+      <option value="dry">Drogen (0 … 200 °C)</option>
+    </select>
+  </div>
+  <div class="muted" id="pInfo" style="padding-bottom:0.5rem;"></div>
+</div>
+
+<div class="container">
+
+<!-- ===================== TAB 1: TOESTAND ===================== -->
+<div id="tab-state" class="tab-content active">
+<div class="grid-side">
+  <div>
+    <div class="section">
+      <h3>Toestand berekenen</h3>
+      <div class="presets">
+        <button class="preset-btn" onclick="statePreset(20,50,'Binnen (20 °C / 50%)')">Binnen</button>
+        <button class="preset-btn" onclick="statePreset(30,40,'Zomer NL (30 °C / 40%)')">Zomer NL</button>
+        <button class="preset-btn" onclick="statePreset(-5,90,'Winter NL (−5 °C / 90%)')">Winter NL</button>
+        <button class="preset-btn" onclick="statePreset(2,90,'Koelcel (2 °C / 90%)')">Koelcel</button>
+        <button class="preset-btn" onclick="statePreset(12,85,'Productieruimte vlees (12 °C / 85%)')">Uitsnijruimte</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Grootheid 1</label>
+          <select id="s_k1" onchange="syncKeys()">
+            <option value="T">Temperatuur T (°C)</option>
+            <option value="x">Absolute vochtigheid x (g/kg)</option>
+          </select>
+        </div>
+        <div class="form-group"><label id="s_v1_lbl">Waarde</label><input type="number" id="s_v1" value="20" step="any"></div>
+        <div class="form-group"><label>Grootheid 2</label>
+          <select id="s_k2"></select>
+        </div>
+        <div class="form-group"><label>Waarde</label><input type="number" id="s_v2" value="50" step="any"></div>
+        <div class="form-group full"><label>Naam (voor lijst)</label><input type="text" id="s_label" placeholder="bijv. Buitenlucht"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="calcState()">Bereken</button>
+        <button class="btn-sm" onclick="addState()">+ Aan lijst / diagram</button>
+      </div>
+      <div id="s_msg"></div>
+    </div>
+
+    <div class="section">
+      <h3>Eigenschappen</h3>
+      <div class="results-grid" id="s_boxes"></div>
+      <div class="table-wrap"><table id="s_table"></table></div>
+    </div>
+
+    <div class="section">
+      <h3>Toestanden in het diagram</h3>
+      <div class="state-list" id="stateList"></div>
+      <div class="btn-row">
+        <button class="btn-sm" onclick="exportStates()">Exporteer CSV</button>
+        <button class="btn-sm" onclick="clearStates()">Lijst wissen</button>
+      </div>
+      <div class="form-group" style="margin-top:0.75rem;"><label>Punten verbinden als procespad</label>
+        <select id="s_path" onchange="drawStateChart()"><option value="0">Nee</option><option value="1">Ja, in volgorde van de lijst</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3 id="dgTitle">Mollier h-x diagram</h3>
+    <div class="chart-container"><canvas id="chState"></canvas></div>
+    <div class="click-info" id="clickInfo"><span class="muted">Klik in het diagram om de toestand op dat punt te zien.</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 2: LUCHTBEHANDELING ===================== -->
+<div id="tab-ahu" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Van begin- naar doeltoestand</h3>
+    <div class="presets">
+      <button class="preset-btn" onclick="ahuPreset('summer')">Zomer: koelen + ontvochtigen</button>
+      <button class="preset-btn" onclick="ahuPreset('winter')">Winter: verwarmen + bevochtigen</button>
+      <button class="preset-btn" onclick="ahuPreset('cold')">Koelcel-lucht</button>
+    </div>
+    <h4>Begintoestand</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>T (°C)</label><input type="number" id="a_T1" value="30" step="any"></div>
+      <div class="form-group"><label>RV (%)</label><input type="number" id="a_RH1" value="55" step="any"></div>
+      <div class="form-group"><label>Luchtdebiet (m³/h, bij begin)</label><input type="number" id="a_V" value="10000" step="any"></div>
+    </div>
+    <h4>Doeltoestand</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>T (°C)</label><input type="number" id="a_T2" value="20" step="any"></div>
+      <div class="form-group"><label>RV (%)</label><input type="number" id="a_RH2" value="50" step="any"></div>
+    </div>
+    <h4>Componenten</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Bypassfactor koelbatterij</label><input type="number" id="a_BF" value="0.10" step="0.01" min="0" max="0.5"></div>
+      <div class="form-group"><label>Bevochtiger</label>
+        <select id="a_hum"><option value="steam">Stoom (isotherm)</option><option value="adiabatic">Adiabatisch (sproeien/verdampen)</option></select>
+      </div>
+      <div class="form-group"><label>Watertemp. bevochtiger (°C)</label><input type="number" id="a_Tw" value="15" step="any"></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="calcAHU()">Bereken</button></div>
+    <div class="formula-box">
+      Ontvochtigen: uitgang = BF&middot;inlaat + (1&minus;BF)&middot;verzadigd op ADP<br>
+      Q = ṁ<sub>dl</sub> &middot; &Delta;h &nbsp;&nbsp; water = ṁ<sub>dl</sub> &middot; &Delta;x
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Processtappen</h3>
+      <div id="a_msg"></div>
+      <div class="results-grid" id="a_boxes"></div>
+      <div class="table-wrap"><table id="a_table"></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="exportTable('a_table','luchtbehandeling.csv')">Exporteer CSV</button></div>
+    </div>
+    <div class="section">
+      <h3>Procespad</h3>
+      <div class="chart-container mid"><canvas id="chAhu"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 3: MENGEN & WTW ===================== -->
+<div id="tab-mix" class="tab-content">
+<div class="grid-side">
+  <div>
+    <div class="section">
+      <h3>Mengen van twee luchtstromen</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>A: T (°C)</label><input type="number" id="m_T1" value="-5" step="any"></div>
+        <div class="form-group"><label>A: RV (%)</label><input type="number" id="m_RH1" value="90" step="any"></div>
+        <div class="form-group"><label>A: debiet (m³/h)</label><input type="number" id="m_V1" value="3000" step="any"></div>
+        <div class="form-group"><label>B: T (°C)</label><input type="number" id="m_T2" value="22" step="any"></div>
+        <div class="form-group"><label>B: RV (%)</label><input type="number" id="m_RH2" value="45" step="any"></div>
+        <div class="form-group"><label>B: debiet (m³/h)</label><input type="number" id="m_V2" value="7000" step="any"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="calcMix()">Bereken menging</button></div>
+      <div id="m_msg"></div>
+      <div class="results-grid" id="m_boxes" style="margin-top:1rem;"></div>
+    </div>
+    <div class="section">
+      <h3>Warmteterugwinning (WTW)</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Buitenlucht T (°C)</label><input type="number" id="w_To" value="-5" step="any"></div>
+        <div class="form-group"><label>Buitenlucht RV (%)</label><input type="number" id="w_RHo" value="90" step="any"></div>
+        <div class="form-group"><label>Toevoer (m³/h)</label><input type="number" id="w_Vs" value="10000" step="any"></div>
+        <div class="form-group"><label>Retourlucht T (°C)</label><input type="number" id="w_Tr" value="22" step="any"></div>
+        <div class="form-group"><label>Retourlucht RV (%)</label><input type="number" id="w_RHr" value="40" step="any"></div>
+        <div class="form-group"><label>Afvoer (m³/h)</label><input type="number" id="w_Ve" value="10000" step="any"></div>
+        <div class="form-group"><label>Type</label>
+          <select id="w_type" onchange="wtwType()">
+            <option value="plate">Platenwisselaar (alleen voelbaar)</option>
+            <option value="wheel">Enthalpiewiel (voelbaar + latent)</option>
+            <option value="glycol">Twin-coil / glycol</option>
+          </select>
+        </div>
+        <div class="form-group"><label>ε voelbaar</label><input type="number" id="w_es" value="0.75" step="0.01" min="0" max="1"></div>
+        <div class="form-group"><label>ε latent</label><input type="number" id="w_el" value="0" step="0.01" min="0" max="1" disabled></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="calcWTW()">Bereken WTW</button></div>
+      <div id="w_msg"></div>
+      <div class="results-grid" id="w_boxes" style="margin-top:1rem;"></div>
+      <div class="table-wrap"><table id="w_table"></table></div>
+    </div>
+  </div>
+  <div class="section">
+    <h3>Diagram</h3>
+    <div class="chart-container"><canvas id="chMix"></canvas></div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 4: DROOGLUCHT ===================== -->
+<div id="tab-dry" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Luchtzijde van een convectieve droger</h3>
+    <div class="presets">
+      <button class="preset-btn" onclick="dryPreset('belt')">Banddroger groente (70 °C)</button>
+      <button class="preset-btn" onclick="dryPreset('spray')">Sproeidroger melk (180 °C)</button>
+      <button class="preset-btn" onclick="dryPreset('meat')">Droogkamer worst (20 °C)</button>
+    </div>
+    <h4>Buitenlucht</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>T (°C)</label><input type="number" id="d_T0" value="15" step="any"></div>
+      <div class="form-group"><label>RV (%)</label><input type="number" id="d_RH0" value="75" step="any"></div>
+    </div>
+    <h4>Droger</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Inlaattemperatuur (°C)</label><input type="number" id="d_Tin" value="70" step="any"></div>
+      <div class="form-group"><label>Uitlaat bepaald door</label>
+        <select id="d_outBy" onchange="dryOutBy()"><option value="RH">RV uitlaat</option><option value="T">T uitlaat</option></select>
+      </div>
+      <div class="form-group" id="d_RHout_grp"><label>RV uitlaat (%)</label><input type="number" id="d_RHout" value="40" step="any"></div>
+      <div class="form-group" id="d_Tout_grp" style="display:none;"><label>T uitlaat (°C)</label><input type="number" id="d_Tout" value="40" step="any"></div>
+      <div class="form-group"><label>Te verdampen water (kg/h)</label><input type="number" id="d_mw" value="500" step="any"></div>
+      <div class="form-group"><label>Recirculatie afgewerkte lucht (%)</label><input type="number" id="d_rec" value="0" step="5" min="0" max="95"></div>
+      <div class="form-group"><label>Warmteverlies droger (% van verwarmer)</label><input type="number" id="d_loss" value="0" step="1" min="0" max="50"></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="calcDry()">Bereken</button></div>
+    <div class="formula-box">
+      Adiabatische droger: h<sub>uit</sub> = h<sub>in</sub> (&minus; verlies)<br>
+      ṁ<sub>dl</sub> = ṁ<sub>water</sub> / (x<sub>uit</sub> &minus; x<sub>in</sub>) &nbsp;&nbsp; Q = ṁ<sub>dl</sub>&middot;(h<sub>na verwarmer</sub> &minus; h<sub>voor verwarmer</sub>)
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="d_msg"></div>
+      <div class="results-grid" id="d_boxes"></div>
+      <div class="table-wrap"><table id="d_table"></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="exportTable('d_table','drooglucht.csv')">Exporteer CSV</button></div>
+    </div>
+    <div class="section">
+      <h3>Procespad</h3>
+      <div class="chart-container mid"><canvas id="chDry"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+
+<div class="footer">The Processing Suite &mdash; Vochtige Lucht &amp; Mollier v1.0 &mdash; ASHRAE Fundamentals (Hyland-Wexler)</div>
+
+<script>
+// ============================================================
+// ALGEMEEN
+// ============================================================
+const $ = id => document.getElementById(id);
+const PS = window.Psychro;
+const charts = {};
+const states = [];
+let lastState = null;
+const lastPlots = {};
+const COLORS = ['#e67e22', '#38bdf8', '#22c55e', '#a855f7', '#f43f5e', '#facc15', '#14b8a6', '#f472b6', '#818cf8'];
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active');
+  btn.classList.add('active');
+  ({ 'tab-state': drawStateChart, 'tab-ahu': calcAHU, 'tab-mix': () => { calcMix(); calcWTW(); }, 'tab-dry': calcDry })[id]();
+}
+function fmt(v, d = 2) {
+  if (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) return '–';
+  if (typeof v !== 'number') return v;
+  const s = v.toFixed(d);
+  return Math.abs(v) >= 10000 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s;
+}
+function num(id) {
+  const v = parseFloat($(id).value);
+  if (!isFinite(v)) throw new Error('Ongeldige invoer: ' + ($(id).closest('.form-group')?.querySelector('label')?.textContent || id));
+  return v;
+}
+function box(label, value, unit, cls = '') {
+  return `<div class="result-box ${cls}"><div class="value">${value}<span class="unit">${unit || ''}</span></div><div class="label">${label}</div></div>`;
+}
+function rows(list) {
+  return '<tr><th>Grootheid</th><th class="num">Waarde</th><th>Eenheid</th></tr>' +
+    list.map(([k, v, u]) => `<tr><td>${k}</td><td class="num">${v}</td><td>${u || ''}</td></tr>`).join('');
+}
+function msg(id, cls, text) { $(id).innerHTML = text ? `<div class="${cls}">${text}</div>` : ''; }
+function warnHtml(list) { return list.map(w => `<div class="status-warn">${w}</div>`).join(''); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function chartColors() { return window.ThemeManager ? ThemeManager.getChartColors() : { grid: 'rgba(148,163,184,0.15)', text: '#94a3b8' }; }
+function stTR(T, RH) { return PS.state({ T, RH }, P()); }
+
+// ============================================================
+// LUCHTDRUK
+// ============================================================
+function P() {
+  const m = $('pMode').value;
+  if (m === 'alt') {
+    const z = parseFloat($('pVal').value);
+    return PS.pressureAtAltitude(isFinite(z) ? z : 0);
+  }
+  if (m === 'kpa') {
+    const k = parseFloat($('pVal').value);
+    return isFinite(k) && k > 10 ? k * 1000 : PS.P_STD;
+  }
+  return PS.P_STD;
+}
+function onPressureChange() {
+  const m = $('pMode').value;
+  $('pValGrp').style.display = m === 'std' ? 'none' : '';
+  if (m === 'alt') { $('pValLbl').textContent = 'Hoogte (m)'; if (!(parseFloat($('pVal').value) >= -400 && parseFloat($('pVal').value) < 9000)) $('pVal').value = 0; }
+  if (m === 'kpa') { $('pValLbl').textContent = 'Luchtdruk (kPa)'; if (!(parseFloat($('pVal').value) > 10)) $('pVal').value = 101.325; }
+  $('pInfo').textContent = 'p = ' + fmt(P() / 1000, 3) + ' kPa';
+  recalcAll();
+}
+
+// ============================================================
+// DIAGRAM
+// ============================================================
+function rangeFor(pointsTx) {
+  const r = $('dgRange').value;
+  if (r === 'hvac') return { Tmin: -10, Tmax: 50, xmax: 25 };
+  if (r === 'cold') return { Tmin: -30, Tmax: 30, xmax: 15 };
+  if (r === 'dry') return { Tmin: 0, Tmax: 200, xmax: 100 };
+  let Tmin = -10, Tmax = 45, xmax = 20;
+  pointsTx.forEach(p => {
+    if (!isFinite(p.T) || !isFinite(p.x)) return;
+    Tmin = Math.min(Tmin, Math.floor((p.T - 5) / 5) * 5);
+    Tmax = Math.max(Tmax, Math.ceil((p.T + 5) / 5) * 5);
+    xmax = Math.max(xmax, Math.ceil((p.x * 1.15 + 1) / 5) * 5);
+  });
+  return { Tmin: Math.max(Tmin, -50), Tmax: Math.min(Tmax, 250), xmax: Math.min(xmax, 300) };
+}
+
+// Achtergrondlijnen (RV-curves, isenthalpen) in (x [g/kg], T [°C])
+function backgroundLines(R) {
+  const p = P();
+  const rhLines = [];
+  const rhSet = R.Tmax > 100 ? [2, 5, 10, 20, 40, 60, 80, 100] : [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  rhSet.forEach(rh => {
+    const pts = [];
+    const N = 120;
+    for (let i = 0; i <= N; i++) {
+      const T = R.Tmin + (R.Tmax - R.Tmin) * i / N;
+      const pw = rh / 100 * PS.pws(T);
+      if (pw >= p) break;
+      const x = PS.W_from_pw(pw, p) * 1000;
+      if (x > R.xmax) {
+        // snijpunt met rand: interpoleer laatste stuk
+        if (pts.length) {
+          const a = pts[pts.length - 1];
+          const t = (R.xmax - a.x) / (x - a.x);
+          pts.push({ x: R.xmax, T: a.T + t * (T - a.T) });
+        }
+        break;
+      }
+      pts.push({ x, T });
+    }
+    rhLines.push({ rh, pts });
+  });
+  // isenthalpen
+  const hLines = [];
+  const hMin = PS.enthalpy(R.Tmin, 0), hMax = PS.enthalpy(R.Tmax, R.xmax / 1000);
+  const span = hMax - hMin;
+  const step = span > 600 ? 50 : span > 250 ? 20 : 10;
+  for (let h = Math.ceil(hMin / step) * step; h <= hMax; h += step) {
+    // verzadigingspunt van deze isenthalp
+    let lo = -60, hi = 200;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      const Ws = PS.Wsat(mid, p);
+      const hm = isFinite(Ws) ? PS.enthalpy(mid, Ws) : Infinity;
+      if (hm > h) hi = mid; else lo = mid;
+    }
+    const Wend = Math.min(PS.Wsat(lo, p), R.xmax / 1000);
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const W = Wend * i / 12;
+      const T = PS.T_from_hW(h, W);
+      if (T >= R.Tmin - 1e-6 && T <= R.Tmax + 1e-6) pts.push({ x: W * 1000, T });
+    }
+    if (pts.length > 1) hLines.push({ h, pts });
+  }
+  return { rhLines, hLines };
+}
+
+// Teken een diagram. opts: { points: [{label, s, color}], paths: [[s, s, ...]], onClick }
+function drawChart(key, canvasId, opts) {
+  const cv = $(canvasId);
+  if (!cv || !cv.offsetParent) { lastPlots[key] = [canvasId, opts]; return; }
+  lastPlots[key] = [canvasId, opts];
+  const mollier = $('dgForm').value === 'mollier';
+  const allPts = (opts.points || []).map(p => p.s).concat(...(opts.paths || []));
+  const R = rangeFor(allPts.map(s => ({ T: s.T, x: s.x })));
+  const xy = (x, T) => mollier ? { x, y: T } : { x: T, y: x };
+  const { rhLines, hLines } = backgroundLines(R);
+  const col = chartColors();
+  const ds = [];
+  const gapJoin = (lines, f) => { const out = []; lines.forEach((l, i) => { if (i) out.push({ x: null, y: null }); l.pts.forEach(p => out.push(f(p, l))); }); return out; };
+
+  ds.push({ label: 'h = constant (kJ/kg)', data: gapJoin(hLines, (p, l) => ({ ...xy(p.x, p.T), h: l.h })),
+    borderColor: 'rgba(148,163,184,0.28)', borderWidth: 1, pointRadius: 0, showLine: true, spanGaps: false, order: 9 });
+  ds.push({ label: 'RV-lijnen', data: gapJoin(rhLines.filter(l => l.rh < 100), (p, l) => ({ ...xy(p.x, p.T), rh: l.rh })),
+    borderColor: 'rgba(56,189,248,0.35)', borderWidth: 1, pointRadius: 0, showLine: true, spanGaps: false, order: 8 });
+  const sat = rhLines.find(l => l.rh === 100);
+  if (sat) ds.push({ label: 'Verzadiging (100%)', data: sat.pts.map(p => xy(p.x, p.T)), borderColor: '#38bdf8', borderWidth: 2.2, pointRadius: 0, showLine: true, order: 7 });
+
+  (opts.paths || []).forEach((path, i) => {
+    ds.push({ label: i === 0 ? 'Procespad' : 'Procespad ' + (i + 1), data: path.map(s => xy(s.x, s.T)),
+      borderColor: i === 0 ? '#e67e22' : COLORS[(i + 3) % COLORS.length], borderWidth: 2.5, pointRadius: 0, showLine: true, order: 2 });
+  });
+  (opts.points || []).forEach((pt, i) => {
+    const c = pt.color || COLORS[i % COLORS.length];
+    ds.push({ label: pt.label, data: [{ ...xy(pt.s.x, pt.s.T), s: pt.s }], backgroundColor: c, borderColor: '#fff', borderWidth: 1.5,
+      pointRadius: 6.5, pointHoverRadius: 8, order: 1 });
+  });
+
+  // labels van RV-lijnen en isenthalpen via plugin
+  const labelPlugin = {
+    id: 'mollierLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx, scales: { x: sx, y: sy }, chartArea: a } = chart;
+      ctx.save();
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillStyle = col.text;
+      const placed = [];
+      rhLines.slice().reverse().forEach(l => {   // 100% eerst, daarna lagere RV
+        const p = l.pts[l.pts.length - 1];
+        if (!p) return;
+        const q = xy(p.x, p.T);
+        const px = sx.getPixelForValue(q.x), py = sy.getPixelForValue(q.y);
+        if (px < a.left || px > a.right || py < a.top || py > a.bottom) return;
+        const lx = Math.min(px + 2, a.right - 26), ly = Math.max(py - 3, a.top + 10);
+        if (placed.some(o => Math.abs(o.x - lx) < 26 && Math.abs(o.y - ly) < 11)) return;
+        placed.push({ x: lx, y: ly });
+        ctx.fillText(l.rh + '%', lx, ly);
+      });
+      ctx.fillStyle = 'rgba(148,163,184,0.75)';
+      hLines.forEach(l => {
+        const p = l.pts[0];
+        const q = xy(p.x, p.T);
+        const px = sx.getPixelForValue(q.x), py = sy.getPixelForValue(q.y);
+        if (px < a.left - 1 || px > a.right || py < a.top || py > a.bottom) return;
+        ctx.fillText('h ' + l.h, mollier ? px + 3 : px - 12, mollier ? py - 3 : py - 4);
+      });
+      ctx.restore();
+    }
+  };
+
+  if (charts[key]) charts[key].destroy();
+  charts[key] = new Chart(cv, {
+    type: 'scatter',
+    data: { datasets: ds },
+    plugins: [labelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: {
+        legend: { labels: { color: col.text, boxWidth: 12, font: { size: 11 },
+          filter: (it, data) => !(data.datasets[it.datasetIndex].order >= 8) } },
+        tooltip: {
+          filter: it => it.dataset.order <= 2,
+          callbacks: { label: c => {
+            const s = c.raw.s;
+            if (s) return `${c.dataset.label}: ${fmt(s.T, 1)} °C, ${fmt(s.RH, 0)}%, x ${fmt(s.x, 2)} g/kg, h ${fmt(s.h, 1)} kJ/kg`;
+            return c.dataset.label;
+          } }
+        }
+      },
+      onClick: opts.onClick ? (ev, el, chart) => {
+        const vx = chart.scales.x.getValueForPixel(ev.x), vy = chart.scales.y.getValueForPixel(ev.y);
+        opts.onClick(mollier ? vx : vy, mollier ? vy : vx);
+      } : undefined,
+      scales: {
+        x: mollier
+          ? { min: 0, max: R.xmax, title: { display: true, text: 'Absolute vochtigheid x (g/kg droge lucht)', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text } }
+          : { min: R.Tmin, max: R.Tmax, title: { display: true, text: 'Droge-boltemperatuur T (°C)', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text } },
+        y: mollier
+          ? { min: R.Tmin, max: R.Tmax, title: { display: true, text: 'Temperatuur T (°C)', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text } }
+          : { min: 0, max: R.xmax, position: 'right', title: { display: true, text: 'x (g/kg droge lucht)', color: col.text }, grid: { color: col.grid }, ticks: { color: col.text } }
+      }
+    }
+  });
+}
+function redrawAll() {
+  $('dgTitle').textContent = $('dgForm').value === 'mollier' ? 'Mollier h-x diagram' : 'Psychrometrische kaart';
+  Object.keys(lastPlots).forEach(k => drawChart(k, lastPlots[k][0], lastPlots[k][1]));
+}
+function recalcAll() {
+  try { calcState(true); } catch (e) {}
+  // toestanden in de lijst herberekenen bij nieuwe druk (zelfde T en x)
+  states.forEach((s, i) => { states[i] = { ...PS.fromTW(s.T, s.W, P()), label: s.label, id: s.id }; });
+  renderStateList();
+  const active = document.querySelector('.tab-content.active').id;
+  if (active === 'tab-state') drawStateChart();
+  if (active === 'tab-ahu') calcAHU();
+  if (active === 'tab-mix') { calcMix(); calcWTW(); }
+  if (active === 'tab-dry') calcDry();
+}
+
+// ============================================================
+// TAB 1: TOESTAND
+// ============================================================
+const KEYS = {
+  T:   { lbl: 'Temperatuur T (°C)' },
+  RH:  { lbl: 'Relatieve vochtigheid RV (%)' },
+  x:   { lbl: 'Absolute vochtigheid x (g/kg)' },
+  Twb: { lbl: 'Natteboltemperatuur (°C)' },
+  Tdp: { lbl: 'Dauwpunt (°C)' },
+  h:   { lbl: 'Enthalpie h (kJ/kg)' }
+};
+function syncKeys() {
+  const k1 = $('s_k1').value;
+  const allowed = k1 === 'T' ? ['RH', 'x', 'Twb', 'Tdp', 'h'] : ['RH', 'h'];
+  const cur = $('s_k2').value;
+  $('s_k2').innerHTML = allowed.map(k => `<option value="${k}">${KEYS[k].lbl}</option>`).join('');
+  if (allowed.includes(cur)) $('s_k2').value = cur;
+}
+function statePreset(T, RH, label) {
+  $('s_k1').value = 'T'; syncKeys(); $('s_k2').value = 'RH';
+  $('s_v1').value = T; $('s_v2').value = RH; $('s_label').value = label;
+  calcState();
+}
+function calcState(silent) {
+  try {
+    const spec = {};
+    spec[$('s_k1').value] = num('s_v1');
+    spec[$('s_k2').value] = num('s_v2');
+    const s = PS.state(spec, P());
+    lastState = s;
+    msg('s_msg', '', s.fog ? '' : '');
+    renderState(s);
+    if (s.fog) $('s_msg').innerHTML = '<div class="status-warn">Oververzadigd: de lucht bevat meer water dan bij deze temperatuur als damp mogelijk is (nevel of condensatie).</div>';
+    if (!silent) drawStateChart();
+    return s;
+  } catch (e) {
+    lastState = null;
+    msg('s_msg', 'status-error', e.message);
+    $('s_boxes').innerHTML = ''; $('s_table').innerHTML = '';
+    return null;
+  }
+}
+function renderState(s) {
+  $('s_boxes').innerHTML =
+    box('Temperatuur', fmt(s.T, 2), '°C') +
+    box('Relatieve vochtigheid', s.fog ? '>100' : fmt(s.RH, 1), '%', 'cold') +
+    box('Absolute vochtigheid x', fmt(s.x, 3), 'g/kg') +
+    box('Enthalpie h', fmt(s.h, 2), 'kJ/kg') +
+    box('Dauwpunt', fmt(s.Tdp, 2), '°C', 'cold') +
+    box('Natteboltemperatuur', fmt(s.Twb, 2), '°C');
+  $('s_table').innerHTML = rows([
+    ['Luchtdruk', fmt(s.P / 1000, 3), 'kPa'],
+    ['Dampdruk p<sub>w</sub>', fmt(s.pw, 1), 'Pa'],
+    ['Verzadigingsdampdruk p<sub>ws</sub>(T)', fmt(s.pws, 1), 'Pa'],
+    ['Verzadigde vochtigheid x<sub>s</sub>(T)', isFinite(s.Ws) ? fmt(s.Ws * 1000, 3) : '– (p<sub>ws</sub> &gt; p)', 'g/kg'],
+    ['Vochttekort tot verzadiging', isFinite(s.Ws) ? fmt(Math.max(s.Ws - s.W, 0) * 1000, 3) : '–', 'g/kg'],
+    ['Specifiek volume v', fmt(s.v, 4), 'm³/kg droge lucht'],
+    ['Dichtheid vochtige lucht ρ', fmt(s.rho, 4), 'kg/m³'],
+    ['Waterdampconcentratie', fmt(s.W / s.v * 1000, 3), 'g/m³'],
+    [s.T < 0 || s.Tdp < 0 ? 'Dauwpunt (onder 0 °C: rijppunt)' : 'Dauwpunt', fmt(s.Tdp, 2), '°C']
+  ]);
+}
+function addState() {
+  const s = calcState(true);
+  if (!s) return;
+  const label = ($('s_label').value || '').trim() || 'Toestand ' + (states.length + 1);
+  states.push({ ...s, label, id: Date.now() + Math.random() });
+  $('s_label').value = '';
+  renderStateList();
+  drawStateChart();
+}
+function removeState(id) { const i = states.findIndex(s => s.id === id); if (i >= 0) states.splice(i, 1); renderStateList(); drawStateChart(); }
+function clearStates() { states.length = 0; renderStateList(); drawStateChart(); }
+function renderStateList() {
+  $('stateList').innerHTML = states.length ? states.map((s, i) => `<div class="item"><div><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span><b>${i + 1}. ${escapeHtml(s.label)}</b><br>
+    <span class="muted">${fmt(s.T, 1)} °C · ${s.fog ? '>100' : fmt(s.RH, 0)}% · x ${fmt(s.x, 2)} g/kg · h ${fmt(s.h, 1)} kJ/kg · dauwpunt ${fmt(s.Tdp, 1)} °C</span></div>
+    <button class="btn-sm" onclick="removeState(${s.id})" title="Verwijderen">&times;</button></div>`).join('')
+    : '<p class="muted">Nog geen toestanden. Bereken er één en klik op <b>Aan lijst / diagram</b>, of klik in het diagram.</p>';
+}
+function drawStateChart() {
+  const pts = states.map((s, i) => ({ label: (i + 1) + '. ' + s.label, s, color: COLORS[i % COLORS.length] }));
+  if (lastState && !states.some(s => s.T === lastState.T && s.W === lastState.W)) pts.push({ label: 'Huidige berekening', s: lastState, color: '#ffffff' });
+  drawChart('state', 'chState', {
+    points: pts,
+    paths: $('s_path').value === '1' && states.length > 1 ? [states] : [],
+    onClick: (x, T) => {
+      if (!(x >= 0)) return;
+      const s = PS.fromTW(T, x / 1000, P());
+      window.__clicked = s;
+      $('clickInfo').innerHTML = `<span><b>${fmt(s.T, 1)} °C</b> · ${s.fog ? 'oververzadigd' : fmt(s.RH, 1) + '%'} · x ${fmt(s.x, 2)} g/kg · h ${fmt(s.h, 1)} kJ/kg · dauwpunt ${fmt(s.Tdp, 1)} °C · natte bol ${fmt(s.Twb, 1)} °C</span>
+        <button class="btn-sm" onclick="useClicked()">Gebruik deze toestand</button>`;
+    }
+  });
+}
+function useClicked() {
+  const s = window.__clicked; if (!s) return;
+  $('s_k1').value = 'T'; syncKeys(); $('s_k2').value = 'x';
+  $('s_v1').value = +s.T.toFixed(2); $('s_v2').value = +s.x.toFixed(3);
+  calcState();
+}
+function exportStates() {
+  if (!states.length) return;
+  const head = 'naam;T_C;RV_pct;x_gkg;h_kJkg;dauwpunt_C;natte_bol_C;v_m3kg;rho_kgm3;p_kPa';
+  const n = v => String(+v.toPrecision(6)).replace('.', ',');
+  download('luchttoestanden.csv', [head].concat(states.map(s => ['"' + s.label.replace(/"/g, '""') + '"', n(s.T), n(s.RH), n(s.x), n(s.h), n(s.Tdp), n(s.Twb), n(s.v), n(s.rho), n(s.P / 1000)].join(';'))).join('\n'));
+}
+
+// ============================================================
+// TAB 2: LUCHTBEHANDELING
+// ============================================================
+function ahuPreset(k) {
+  const p = { summer: [30, 55, 20, 50, 10000, 'steam'], winter: [-5, 90, 21, 45, 10000, 'steam'], cold: [25, 60, 4, 85, 5000, 'steam'] }[k];
+  ['a_T1', 'a_RH1', 'a_T2', 'a_RH2', 'a_V'].forEach((id, i) => $(id).value = p[i]);
+  $('a_hum').value = p[5];
+  calcAHU();
+}
+function calcAHU() {
+  try {
+    const p = P();
+    const s1 = stTR(num('a_T1'), num('a_RH1')), st = stTR(num('a_T2'), num('a_RH2'));
+    const V = num('a_V'), BF = num('a_BF'), hum = $('a_hum').value, Tw = num('a_Tw');
+    if (!(BF >= 0 && BF < 1)) throw new Error('Bypassfactor moet tussen 0 en 1 liggen.');
+    const mda = PS.mDryAir(V, s1);   // kg/s
+    const steps = [];                 // {name, from, to, Q, water}
+    const warn = [];
+    const dW = st.W - s1.W;
+    const tol = 1e-6;
+    let cur = s1;
+    const heatTo = (T, name) => { const to = PS.fromTW(T, cur.W, p); steps.push({ name, from: cur, to, Q: mda * (to.h - cur.h), water: 0 }); cur = to; };
+
+    if (dW < -tol) {
+      // koelen + ontvochtigen
+      const adp = PS.adpForW(cur, st.W, BF, p);
+      const c = PS.coil(cur, adp, BF, p);
+      const mCond = mda * (cur.W - c.out.W);
+      const Qc = mda * (c.out.h - cur.h) + mCond * PS.CP_W * adp; // incl. enthalpie afgevoerd condensaat (kW)
+      steps.push({ name: `Koelen + ontvochtigen (ADP ${fmt(adp, 1)} °C)`, from: cur, to: c.out, Q: Qc, water: -mCond * 3600, adp });
+      cur = c.out;
+      if (adp < 0.5) warn.push(`Batterij-dauwpunt ${fmt(adp, 1)} °C: risico op ijsvorming op de koelbatterij. Overweeg een desiccant-droger.`);
+      if (st.T > cur.T + 0.05) heatTo(st.T, 'Naverwarmen');
+      else if (st.T < cur.T - 0.05) warn.push('Doeltemperatuur ligt onder de batterij-uitgang; verlaag de bypassfactor.');
+    } else if (dW > tol) {
+      if (hum === 'steam') {
+        const hPre = st.h - dW * PS.H_STEAM;
+        const Tpre = PS.T_from_hW(hPre, cur.W);
+        if (Tpre < cur.Tdp) throw new Error('Doel vraagt koelen onder het dauwpunt vóór bevochtigen; niet zinvol.');
+        if (Math.abs(Tpre - cur.T) > 0.05) heatTo(Tpre, Tpre > cur.T ? 'Voorverwarmen' : 'Voelbaar koelen');
+        const to = PS.fromTW(PS.T_from_hW(cur.h + dW * PS.H_STEAM, st.W), st.W, p);
+        steps.push({ name: 'Stoombevochtigen', from: cur, to, Q: mda * dW * PS.H_STEAM, water: mda * dW * 3600, steam: true });
+        cur = to;
+      } else {
+        const hPre = st.h - dW * PS.CP_W * Tw;
+        const Tpre = PS.T_from_hW(hPre, cur.W);
+        if (Math.abs(Tpre - cur.T) > 0.05) heatTo(Tpre, Tpre > cur.T ? 'Voorverwarmen' : 'Voelbaar koelen');
+        const to = PS.fromTW(PS.T_from_hW(cur.h + dW * PS.CP_W * Tw, st.W), st.W, p);
+        steps.push({ name: 'Adiabatisch bevochtigen', from: cur, to, Q: 0, water: mda * dW * 3600 });
+        cur = to;
+        if (st.RH > 90) warn.push('Doel-RV &gt; 90%: een adiabatische bevochtiger haalt dit in de praktijk zelden (rendement 80–90%).');
+      }
+    } else {
+      if (st.T < s1.Tdp) throw new Error('Inconsistent: doeltemperatuur onder het dauwpunt bij gelijke x.');
+      if (Math.abs(st.T - cur.T) > 0.05) heatTo(st.T, st.T > cur.T ? 'Verwarmen' : 'Voelbaar koelen');
+    }
+
+    const Qheat = steps.filter(s => s.Q > 0 && !s.steam).reduce((a, s) => a + s.Q, 0);
+    const Qcool = -steps.filter(s => s.Q < 0).reduce((a, s) => a + s.Q, 0);
+    const Qsteam = steps.filter(s => s.steam).reduce((a, s) => a + s.Q, 0);
+    const water = steps.reduce((a, s) => a + s.water, 0);
+    // Koppeling met het project: verwarmen/koelen als stromen (Pinch) en als utility (projecttotalen)
+    if (window.Project) {
+      const streams = steps.filter(s => !s.steam && Math.abs(s.Q) > 0.05 && Math.abs(s.to.T - s.from.T) > 0.3)
+        .map(s => ({ name: 'LBK: ' + s.name.replace(/\s*\(.*\)$/, ''), Ts: s.from.T, Tt: s.to.T, CP: Math.abs(s.Q / (s.to.T - s.from.T)), h: 50 }));
+      const util = [];
+      if (Qheat > 0) util.push({ cat: 'heat', label: 'Luchtbehandeling verwarmen', kW: Qheat, T: Math.max(...steps.filter(s => s.Q > 0 && !s.steam).map(s => s.to.T)) + 20 });
+      if (Qsteam > 0) util.push({ cat: 'heat', label: 'Luchtbehandeling stoombevochtiging', kW: Qsteam, T: 110 });
+      if (Qcool > 0) util.push({ cat: 'cool', label: 'Luchtbehandeling koelen', kW: Qcool, T: 6 });
+      Project.publish('ahu', { label: 'Luchtbehandeling', streams, utilities: util }, 'a_boxes');
+    }
+    $('a_msg').innerHTML = warnHtml(warn);
+    $('a_boxes').innerHTML =
+      box('Koelvermogen', fmt(Qcool, 1), 'kW', 'cold') +
+      box('Verwarmingsvermogen', fmt(Qheat, 1), 'kW') +
+      box('Stoom (bevochtiging)', fmt(Qsteam, 1), 'kW') +
+      box(water < 0 ? 'Condensaat' : 'Water toegevoegd', fmt(Math.abs(water), 1), 'kg/h', 'hl') +
+      box('Droge lucht', fmt(mda * 3600, 0), 'kg/h') +
+      box('Debiet bij doel', fmt(mda * cur.v * 3600, 0), 'm³/h');
+    const head = '<tr><th>Stap</th><th class="num">T in → uit (°C)</th><th class="num">RV uit (%)</th><th class="num">x uit (g/kg)</th><th class="num">h uit (kJ/kg)</th><th class="num">Q (kW)</th><th class="num">Water (kg/h)</th></tr>';
+    $('a_table').innerHTML = head + `<tr><td>Begin</td><td class="num">${fmt(s1.T, 1)}</td><td class="num">${fmt(s1.RH, 1)}</td><td class="num">${fmt(s1.x, 2)}</td><td class="num">${fmt(s1.h, 1)}</td><td class="num">–</td><td class="num">–</td></tr>` +
+      steps.map(s => `<tr><td>${s.name}</td><td class="num">${fmt(s.from.T, 1)} → ${fmt(s.to.T, 1)}</td><td class="num">${fmt(s.to.RH, 1)}</td><td class="num">${fmt(s.to.x, 2)}</td><td class="num">${fmt(s.to.h, 1)}</td><td class="num">${fmt(s.Q, 1)}</td><td class="num">${fmt(s.water, 1)}</td></tr>`).join('') +
+      `<tr><td><b>Doel</b></td><td class="num">${fmt(st.T, 1)}</td><td class="num">${fmt(st.RH, 1)}</td><td class="num">${fmt(st.x, 2)}</td><td class="num">${fmt(st.h, 1)}</td><td class="num">–</td><td class="num">–</td></tr>`;
+    const path = [s1].concat(steps.map(s => s.to));
+    const pts = [{ label: 'Begin', s: s1, color: '#38bdf8' }, { label: 'Doel', s: st, color: '#22c55e' }];
+    steps.forEach(s => { if (s.adp !== undefined) pts.push({ label: 'ADP batterij', s: PS.fromTW(s.adp, PS.Wsat(s.adp, p), p), color: '#a855f7' }); });
+    drawChart('ahu', 'chAhu', { points: pts, paths: [path] });
+  } catch (e) {
+    msg('a_msg', 'status-error', e.message);
+    $('a_boxes').innerHTML = ''; $('a_table').innerHTML = '';
+  }
+}
+
+// ============================================================
+// TAB 3: MENGEN & WTW
+// ============================================================
+let mixPlot = { points: [], paths: [] }, wtwPlot = { points: [], paths: [] };
+function drawMixChart() { drawChart('mix', 'chMix', { points: mixPlot.points.concat(wtwPlot.points), paths: mixPlot.paths.concat(wtwPlot.paths) }); }
+function calcMix() {
+  try {
+    const p = P();
+    const a = stTR(num('m_T1'), num('m_RH1')), b = stTR(num('m_T2'), num('m_RH2'));
+    const ma = PS.mDryAir(num('m_V1'), a), mb = PS.mDryAir(num('m_V2'), b);
+    if (!(ma + mb > 0)) throw new Error('Totaal debiet moet groter dan 0 zijn.');
+    const m = PS.mix(a, ma, b, mb, p);
+    $('m_msg').innerHTML = m.fog ? '<div class="status-warn">Mengnevel: het mengpunt ligt boven de verzadigingslijn. Er ontstaat nevel of condensatie in het mengplenum.</div>' : '';
+    $('m_boxes').innerHTML =
+      box('T menging', fmt(m.T, 2), '°C', 'hl') +
+      box('RV menging', m.fog ? '>100' : fmt(m.RH, 1), '%', 'cold') +
+      box('x menging', fmt(m.x, 2), 'g/kg') +
+      box('h menging', fmt(m.h, 2), 'kJ/kg') +
+      box('Aandeel A (massa)', fmt(ma / (ma + mb) * 100, 1), '%') +
+      box('Debiet menging', fmt((ma + mb) * m.v * 3600, 0), 'm³/h');
+    mixPlot = { points: [{ label: 'Menging: A', s: a, color: '#38bdf8' }, { label: 'Menging: B', s: b, color: '#f43f5e' }, { label: 'Mengpunt', s: m, color: '#22c55e' }], paths: [[a, b]] };
+    drawMixChart();
+  } catch (e) { msg('m_msg', 'status-error', e.message); $('m_boxes').innerHTML = ''; }
+}
+function wtwType() {
+  const t = $('w_type').value;
+  $('w_el').disabled = t !== 'wheel';
+  if (t === 'plate') { $('w_es').value = 0.75; $('w_el').value = 0; }
+  if (t === 'wheel') { $('w_es').value = 0.78; $('w_el').value = 0.70; }
+  if (t === 'glycol') { $('w_es').value = 0.55; $('w_el').value = 0; }
+}
+function calcWTW() {
+  try {
+    const p = P();
+    const o = stTR(num('w_To'), num('w_RHo')), r = stTR(num('w_Tr'), num('w_RHr'));
+    const ms = PS.mDryAir(num('w_Vs'), o), me = PS.mDryAir(num('w_Ve'), r);
+    const es = num('w_es'), el = $('w_type').value === 'wheel' ? num('w_el') : 0;
+    if (!(es >= 0 && es <= 1 && el >= 0 && el <= 1)) throw new Error('Rendementen moeten tussen 0 en 1 liggen.');
+    const ratio = Math.min(ms, me) / ms;
+    const Ts = o.T + es * ratio * (r.T - o.T);
+    const Ws = o.W + el * ratio * (r.W - o.W);
+    const sup = PS.fromTW(Ts, Ws, p);
+    // afvoerzijde uit energie- en vochtbalans
+    const Qrec = ms * (sup.h - o.h);                  // kW
+    const We = r.W - ms * (Ws - o.W) / me;
+    const he = r.h - Qrec / me;
+    let exh = PS.fromTW(PS.T_from_hW(he, We), We, p);
+    const warn = [];
+    let cond = 0;
+    if (exh.fog) {
+      // condensatie aan afvoerzijde: lucht verlaat verzadigd; los op T met h_e en W = Wsat(T)
+      let lo = -40, hi = r.T;
+      for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (PS.enthalpy(mid, PS.Wsat(mid, p)) > he) hi = mid; else lo = mid; }
+      const Tsat = (lo + hi) / 2, Wsat = PS.Wsat(Tsat, p);
+      cond = me * (We - Wsat) * 3600;
+      exh = PS.fromTW(Tsat, Wsat, p);
+      warn.push(`Condensatie aan de afvoerzijde: ca. ${fmt(cond, 1)} kg/h. Zorg voor condensafvoer.`);
+    }
+    if (exh.T < 0 && (exh.fog || exh.Tdp > -0.5 || cond > 0 || exh.RH > 90)) warn.push('Afvoerlucht koelt af tot onder 0 °C met condensatie: bevriezingsgevaar. Voorzie in ontdooiing of voorverwarming van de buitenlucht.');
+    $('w_msg').innerHTML = warnHtml(warn);
+    $('w_boxes').innerHTML =
+      box('Teruggewonnen', fmt(Qrec, 1), 'kW', 'hl') +
+      box('T toevoer na WTW', fmt(sup.T, 1), '°C') +
+      box('RV toevoer', fmt(sup.RH, 1), '%', 'cold') +
+      box('T afvoer na WTW', fmt(exh.T, 1), '°C', 'cold');
+    $('w_table').innerHTML = rows([
+      ['Toevoer: buiten → na WTW', fmt(o.T, 1) + ' → ' + fmt(sup.T, 1), '°C'],
+      ['Toevoer x', fmt(o.x, 2) + ' → ' + fmt(sup.x, 2), 'g/kg'],
+      ['Toevoer h', fmt(o.h, 1) + ' → ' + fmt(sup.h, 1), 'kJ/kg'],
+      ['Afvoer: retour → na WTW', fmt(r.T, 1) + ' → ' + fmt(exh.T, 1), '°C'],
+      ['Afvoer x', fmt(r.x, 2) + ' → ' + fmt(exh.x, 2), 'g/kg'],
+      ['Condensaat afvoerzijde', fmt(cond, 2), 'kg/h'],
+      ['Massastroom droge lucht toevoer / afvoer', fmt(ms * 3600, 0) + ' / ' + fmt(me * 3600, 0), 'kg/h'],
+      ['Teruggewonnen vermogen', fmt(Qrec, 2), 'kW'],
+      ['Temperatuurrendement (toevoer)', fmt((sup.T - o.T) / (r.T - o.T) * 100, 1), '%']
+    ]);
+    wtwPlot = { points: [{ label: 'WTW: buiten', s: o, color: '#818cf8' }, { label: 'WTW: toevoer', s: sup, color: '#facc15' }, { label: 'WTW: retour', s: r, color: '#f472b6' }, { label: 'WTW: afvoer', s: exh, color: '#14b8a6' }],
+      paths: [[o, sup], [r, exh]] };
+    drawMixChart();
+  } catch (e) { msg('w_msg', 'status-error', e.message); $('w_boxes').innerHTML = ''; $('w_table').innerHTML = ''; }
+}
+
+// ============================================================
+// TAB 4: DROOGLUCHT
+// ============================================================
+function dryOutBy() {
+  const rh = $('d_outBy').value === 'RH';
+  $('d_RHout_grp').style.display = rh ? '' : 'none';
+  $('d_Tout_grp').style.display = rh ? 'none' : '';
+}
+function dryPreset(k) {
+  const P0 = {
+    belt:  { T0: 15, RH0: 75, Tin: 70, by: 'RH', RHout: 40, Tout: 40, mw: 500, rec: 0, loss: 5 },
+    spray: { T0: 20, RH0: 60, Tin: 180, by: 'T', RHout: 15, Tout: 85, mw: 1000, rec: 0, loss: 10 },
+    meat:  { T0: 12, RH0: 80, Tin: 20, by: 'RH', RHout: 78, Tout: 15, mw: 20, rec: 80, loss: 0 }
+  }[k];
+  $('d_T0').value = P0.T0; $('d_RH0').value = P0.RH0; $('d_Tin').value = P0.Tin; $('d_outBy').value = P0.by;
+  $('d_RHout').value = P0.RHout; $('d_Tout').value = P0.Tout; $('d_mw').value = P0.mw; $('d_rec').value = P0.rec; $('d_loss').value = P0.loss;
+  dryOutBy(); calcDry();
+}
+// uitlaattoestand langs h = h_uit
+function exitState(hOut, byRH, val, p) {
+  if (byRH) {
+    // zoek T zodat RV(T, W(h,T)) = val
+    let lo = -20, hi = 250;
+    const f = T => { const W = (hOut - 1.006 * T) / (2501 + 1.86 * T); if (W <= 0) return -1; return PS.fromTW(T, W, p).RHraw - val; };
+    if (f(lo) < 0) throw new Error('Uitlaat-RV niet haalbaar.');
+    for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+    const T = (lo + hi) / 2;
+    return PS.fromTW(T, (hOut - 1.006 * T) / (2501 + 1.86 * T), p);
+  }
+  const W = (hOut - 1.006 * val) / (2501 + 1.86 * val);
+  if (W < 0) throw new Error('Uitlaattemperatuur te hoog voor deze inlaatenthalpie.');
+  return PS.fromTW(val, W, p);
+}
+function calcDry() {
+  try {
+    const p = P();
+    const amb = stTR(num('d_T0'), num('d_RH0'));
+    const Tin = num('d_Tin'), mw = num('d_mw'), rec = num('d_rec') / 100, loss = num('d_loss') / 100;
+    const byRH = $('d_outBy').value === 'RH';
+    const outVal = byRH ? num('d_RHout') : num('d_Tout');
+    if (!(rec >= 0 && rec < 1)) throw new Error('Recirculatie moet tussen 0 en 95% liggen.');
+    if (Tin <= amb.T) throw new Error('Inlaattemperatuur moet hoger zijn dan de buitentemperatuur.');
+    // iteratie bij recirculatie: menging buiten + afgewerkte lucht vóór de verwarmer
+    let exh = null, mixd = amb, heated, hOut;
+    for (let it = 0; it < 100; it++) {
+      mixd = exh && rec > 0 ? PS.mix(amb, 1 - rec, exh, rec, p) : amb;
+      heated = PS.fromTW(Tin, mixd.W, p);
+      // verlies als fractie van de verwarmerwarmte, gaat af van de uitlaatenthalpie
+      hOut = heated.h - loss * (heated.h - mixd.h);
+      const nx = exitState(hOut, byRH, outVal, p);
+      if (exh && Math.abs(nx.W - exh.W) < 1e-9 && Math.abs(nx.T - exh.T) < 1e-6) { exh = nx; break; }
+      exh = nx;
+    }
+    if (!byRH && outVal >= Tin) throw new Error('Uitlaattemperatuur moet lager zijn dan de inlaattemperatuur.');
+    const dW = exh.W - heated.W;
+    if (!(dW > 0)) throw new Error('De lucht neemt geen water op bij deze instellingen (x uit ≤ x in). Verlaag de uitlaat-RV of verhoog de inlaattemperatuur.');
+    const mda = mw / 3600 / dW;                     // kg/s droge lucht door de droger
+    const mFresh = mda * (1 - rec);
+    const Q = mda * (heated.h - mixd.h);            // kW verwarmer
+    const spec = Q * 3600 / mw;                     // kJ/kg water
+    const hfgRef = 2501 - 2.361 * heated.Twb;       // verdampingswarmte bij natteboltemperatuur
+    const eff = mw / 3600 * hfgRef / Q * 100;
+    const warn = [];
+    if (exh.Tdp > amb.T) warn.push(`Dauwpunt afgewerkte lucht (${fmt(exh.Tdp, 1)} °C) ligt boven de buitentemperatuur: condensatie in de afvoerkanalen en schoorsteen mogelijk.`);
+    if (exh.RH > 85) warn.push('Uitlaat-RV &gt; 85%: kleine drijvende kracht aan het einde van de droger; risico op terugbevochtiging van het product.');
+    if (exh.T - heated.Twb < 5 && byRH) warn.push('Uitlaattemperatuur ligt dicht bij de natteboltemperatuur.');
+    $('d_msg').innerHTML = warnHtml(warn);
+    $('d_boxes').innerHTML =
+      box('Luchtdebiet buiten', fmt(mFresh * amb.v * 3600, 0), 'm³/h', 'hl') +
+      box('Verwarmer', fmt(Q, 1), 'kW') +
+      box('Specifiek verbruik', fmt(spec, 0), 'kJ/kg water') +
+      box('Thermisch rendement', fmt(eff, 1), '%') +
+      box('Natte bol inlaat', fmt(heated.Twb, 1), '°C', 'cold') +
+      box('Uitlaat', fmt(exh.T, 1) + ' °C / ' + fmt(exh.RH, 0), '%', 'cold');
+    $('d_table').innerHTML = rows([
+      ['Buitenlucht', fmt(amb.T, 1) + ' °C, ' + fmt(amb.RH, 1) + ' %, x ' + fmt(amb.x, 2), 'g/kg'],
+      ['Na menging met recirculatie (' + fmt(rec * 100, 0) + '%)', fmt(mixd.T, 1) + ' °C, x ' + fmt(mixd.x, 2), 'g/kg'],
+      ['Na verwarmer (inlaat droger)', fmt(heated.T, 1) + ' °C, ' + fmt(heated.RH, 2) + ' %, h ' + fmt(heated.h, 1), 'kJ/kg'],
+      ['Natteboltemperatuur inlaat (≈ producttemperatuur constante droogsnelheid)', fmt(heated.Twb, 2), '°C'],
+      ['Uitlaat droger', fmt(exh.T, 1) + ' °C, ' + fmt(exh.RH, 1) + ' %, x ' + fmt(exh.x, 2), 'g/kg'],
+      ['Dauwpunt uitlaat', fmt(exh.Tdp, 1), '°C'],
+      ['Vochtopname Δx', fmt(dW * 1000, 3), 'g/kg droge lucht'],
+      ['Droge lucht door droger', fmt(mda * 3600, 0), 'kg/h'],
+      ['Verse lucht (droog)', fmt(mFresh * 3600, 0), 'kg/h'],
+      ['Debiet verse lucht (bij buitencondities)', fmt(mFresh * amb.v * 3600, 0), 'm³/h'],
+      ['Debiet inlaat droger (na verwarmer)', fmt(mda * heated.v * 3600, 0), 'm³/h'],
+      ['Debiet uitlaat droger', fmt(mda * exh.v * 3600, 0), 'm³/h'],
+      ['Verwarmervermogen', fmt(Q, 2), 'kW'],
+      ['Warmteverlies droger', fmt(Q * loss, 2), 'kW'],
+      ['Specifiek energieverbruik', fmt(spec, 0), 'kJ/kg water'],
+      ['Thermisch rendement (h<sub>fg</sub> / specifiek verbruik)', fmt(eff, 1), '%']
+    ]);
+    const path = rec > 0 ? [amb, mixd, heated, exh] : [amb, heated, exh];
+    const pts = [{ label: 'Buiten', s: amb, color: '#38bdf8' }, { label: 'Inlaat droger', s: heated, color: '#f43f5e' }, { label: 'Uitlaat droger', s: exh, color: '#22c55e' }];
+    if (rec > 0) pts.splice(1, 0, { label: 'Na menging', s: mixd, color: '#a855f7' });
+    const paths = [path];
+    if (rec > 0) paths.push([exh, mixd]);
+    drawChart('dry', 'chDry', { points: pts, paths });
+  } catch (e) {
+    msg('d_msg', 'status-error', e.message);
+    $('d_boxes').innerHTML = ''; $('d_table').innerHTML = '';
+  }
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function download(name, text) {
+  const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportTable(id, name) {
+  const t = $(id);
+  if (!t || !t.rows.length) return;
+  const lines = [...t.rows].map(r => [...r.cells].map(c => {
+    const s = c.textContent.trim();
+    return /^-?[\d ]+(\.\d+)?$/.test(s) ? s.replace(/ /g, '').replace('.', ',') : '"' + s.replace(/"/g, '""') + '"';
+  }).join(';'));
+  download(name, lines.join('\n'));
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  syncKeys(); $('s_k2').value = 'RH';
+  onPressureChange();
+  renderStateList();
+  calcState();
+  wtwType();
+  document.querySelectorAll('.section .form-group input, .section .form-group select').forEach(el => {
+    el.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter') return;
+      const btn = el.closest('.section')?.querySelector('.btn-primary');
+      if (btn) btn.click();
+    });
+  });
+  // thema-wissel: diagrammen opnieuw tekenen met juiste kleuren
+  new MutationObserver(() => redrawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+});
+</script>
+</body>
+</html>

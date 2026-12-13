@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Sproeidrogen — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/psychro.js"></script>
+<script src="lib/spraydry.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; transition:background 0.3s,color 0.3s; }
+
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; align-items:center; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-icon:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 1rem; border-radius:0.5rem; cursor:pointer; text-decoration:none; font-size:0.85rem; display:flex; align-items:center; gap:0.5rem; }
+.btn-back:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; white-space:nowrap; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); }
+.tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.settings { display:flex; gap:1.25rem; flex-wrap:wrap; align-items:flex-end; padding:0.75rem 2rem; border-bottom:1px solid var(--border); background:var(--bg-primary); }
+.settings .form-group { min-width:150px; }
+
+.container { max-width:1400px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-side { display:grid; grid-template-columns:minmax(320px,420px) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1000px){ .grid-side{grid-template-columns:1fr;} .container{padding:1rem;} .tabs,.header,.settings{padding-left:1rem;padding-right:1rem;} }
+
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.5rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { color:var(--text-primary); font-size:0.9rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0.9rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label .nu { text-transform:none; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+.form-group input,.form-group select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.5rem 0.75rem; border-radius:0.375rem; font-size:0.875rem; width:100%; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--accent); }
+.form-group input:disabled { opacity:0.45; }
+.full { grid-column:1/-1; }
+
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem; }
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.7rem 1.4rem; border-radius:0.5rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.45rem 0.85rem; border-radius:0.375rem; cursor:pointer; font-size:0.78rem; }
+.btn-sm:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.375rem 0.75rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.9rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.75rem 1rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.25rem; font-weight:700; color:var(--text-primary); }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hl { border-left-color:#22c55e; }
+.result-box.cold { border-left-color:#38bdf8; }
+
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); color:var(--text-primary); padding:0.55rem 0.7rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.45rem 0.7rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+tr:nth-child(even) td { background:var(--table-row-alt); }
+
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-family:'SF Mono','Menlo',monospace; font-size:0.78rem; color:var(--text-secondary); margin:0.75rem 0 0; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.8125rem; margin:0.5rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-ok { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#22c55e; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+
+.chart-container { position:relative; height:560px; }
+.chart-container.mid { height:460px; }
+.click-info { font-size:0.8rem; color:var(--text-secondary); margin-top:0.5rem; min-height:1.4rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; }
+
+.state-list .item { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.5rem 0.25rem; border-bottom:1px solid var(--border); font-size:0.8rem; }
+.state-list .item b { color:var(--text-primary); }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:0.35rem; vertical-align:middle; }
+
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); margin-top:10px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>Sproeidrogen <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-bal',this)">Proces &amp; warmtebalans</button>
+  <button class="tab-btn" onclick="showTab('tab-tg',this)">Glasovergang &amp; plakpunt</button>
+  <button class="tab-btn" onclick="showTab('tab-drop',this)">Druppeldroging</button>
+  <button class="tab-btn" onclick="showTab('tab-cyc',this)">Verstuiver &amp; cycloon</button>
+</div>
+
+<div class="settings">
+  <div class="form-group" style="min-width:260px;"><label>Product</label>
+    <select id="prodSel" onchange="loadProduct()"></select>
+  </div>
+  <div class="form-group"><label>Plakpunt = Tg + ΔT (°C)</label><input type="number" id="dTstick" value="20" step="1" onchange="recalcActive()"></div>
+  <div class="muted" style="padding-bottom:0.5rem; max-width:560px;">Productgegevens zijn indicatieve literatuurwaarden. Pas ze aan op tabblad <i>Glasovergang &amp; plakpunt</i> (geldt dan voor alle tabbladen).</div>
+</div>
+
+<div class="container">
+
+<!-- ===================== TAB 1: WARMTEBALANS ===================== -->
+<div id="tab-bal" class="tab-content active">
+<div class="grid-side">
+  <div class="section">
+    <h3>Eentrapssproeidroger</h3>
+    <h4>Voeding</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Voeding (kg/h)</label><input type="number" id="b_F" value="2000" step="any"></div>
+      <div class="form-group"><label>Droge stof voeding (%)</label><input type="number" id="b_s0" value="48" step="any"></div>
+      <div class="form-group"><label>T voeding (°C)</label><input type="number" id="b_Tf" value="60" step="any"></div>
+      <div class="form-group"><label>Eindvocht poeder (% nat)</label><input type="number" id="b_wP" value="3.8" step="any"></div>
+    </div>
+    <h4>Lucht</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Buitenlucht T (°C)</label><input type="number" id="b_T0" value="15" step="any"></div>
+      <div class="form-group"><label>Buitenlucht RV (%)</label><input type="number" id="b_RH0" value="70" step="any"></div>
+      <div class="form-group"><label>Inlaattemperatuur (°C)</label><input type="number" id="b_Tin" value="190" step="any"></div>
+      <div class="form-group"><label>Uitlaattemperatuur (°C)</label><input type="number" id="b_Tout" value="85" step="any"></div>
+      <div class="form-group"><label>Warmteverlies (% van verwarmer)</label><input type="number" id="b_loss" value="5" step="1" min="0" max="40"></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="calcBal()">Bereken</button></div>
+    <div class="formula-box">
+      Verdamping E = F &minus; F&middot;s<sub>0</sub>/(1 &minus; w<sub>p</sub>)<br>
+      ṁ<sub>dl</sub>&middot;h<sub>in</sub> + F&middot;h<sub>voeding</sub> = ṁ<sub>dl</sub>&middot;h<sub>uit</sub> + P&middot;h<sub>poeder</sub> + Q<sub>verlies</sub><br>
+      x<sub>uit</sub> = x<sub>0</sub> + E/ṁ<sub>dl</sub> &nbsp;&nbsp; poeder verlaat de droger op T<sub>uit</sub><br>
+      Evenwichtsvocht: GAB-isotherm bij a<sub>w</sub> = RV<sub>uit</sub>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="b_msg"></div>
+      <div class="results-grid" id="b_boxes"></div>
+      <div class="table-wrap"><table id="b_table"></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="exportTable('b_table','sproeidroger_balans.csv')">Exporteer CSV</button></div>
+    </div>
+    <div class="section">
+      <h3>Werkvenster: uitlaattemperatuur</h3>
+      <p class="muted">Bij gelijke voeding en inlaattemperatuur. Een hogere uitlaattemperatuur geeft drogere lucht en droger poeder, maar kost meer energie
+        en brengt het poeder dichter bij het plakpunt. Veilig gebied: <b>plakpunt boven de uitlaatlijn</b> en <b>evenwichtsvocht onder het doel</b>.</p>
+      <div class="chart-container mid"><canvas id="chWin"></canvas></div>
+      <div class="chart-container" style="height:300px; margin-top:1rem;"><canvas id="chWinE"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 2: GLASOVERGANG ===================== -->
+<div id="tab-tg" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Productgegevens</h3>
+    <h4>Glasovergang (Gordon&ndash;Taylor)</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Tg droge stof (°C)</label><input type="number" id="p_Tgs" step="any" onchange="calcTg()"></div>
+      <div class="form-group"><label>k (Gordon&ndash;Taylor)</label><input type="number" id="p_k" step="any" onchange="calcTg()"></div>
+    </div>
+    <h4>Sorptie-isotherm (GAB, ca. 25 °C)</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>X<sub>m</sub> (kg/kg ds)</label><input type="number" id="p_Xm" step="any" onchange="calcTg()"></div>
+      <div class="form-group"><label>C</label><input type="number" id="p_C" step="any" onchange="calcTg()"></div>
+      <div class="form-group"><label>K</label><input type="number" id="p_K" step="any" onchange="calcTg()"></div>
+    </div>
+    <h4>Fysisch</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Dichtheid droge stof (kg/m³)</label><input type="number" id="p_rhoS" step="any"></div>
+      <div class="form-group"><label>c<sub>p</sub> droge stof (kJ/kg·K)</label><input type="number" id="p_cpS" step="any"></div>
+    </div>
+    <h4>Controlepunt</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Vochtgehalte (% nat)</label><input type="number" id="t_w" value="4" step="any" onchange="calcTg()"></div>
+      <div class="form-group"><label>Temperatuur (°C)</label><input type="number" id="t_T" value="70" step="any" onchange="calcTg()"></div>
+      <div class="form-group"><label>Opslagtemperatuur (°C)</label><input type="number" id="t_Ts" value="25" step="any" onchange="calcTg()"></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="calcTg()">Bereken</button>
+      <button class="btn-sm" onclick="tgFromBal()">Neem uitlaat over uit warmtebalans</button></div>
+    <div class="formula-box">
+      Tg = (w<sub>s</sub>&middot;Tg<sub>s</sub> + k&middot;w<sub>w</sub>&middot;Tg<sub>w</sub>) / (w<sub>s</sub> + k&middot;w<sub>w</sub>), &nbsp;Tg<sub>w</sub> = &minus;135 °C<br>
+      X = X<sub>m</sub>&middot;C&middot;K&middot;a<sub>w</sub> / ((1 &minus; K&middot;a<sub>w</sub>)(1 &minus; K&middot;a<sub>w</sub> + C&middot;K&middot;a<sub>w</sub>))<br>
+      Plakpunt &asymp; Tg + ΔT (Bhandari &amp; Howes: ΔT &asymp; 10&ndash;20 °C; eiwitrijk product hoger)
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="t_msg"></div>
+      <div class="results-grid" id="t_boxes"></div>
+      <div class="table-wrap"><table id="t_table"></table></div>
+    </div>
+    <div class="section">
+      <h3>Toestandsdiagram</h3>
+      <div class="chart-container mid"><canvas id="chTg"></canvas></div>
+    </div>
+    <div class="section">
+      <h3>Tg en vochtgehalte tegen wateractiviteit</h3>
+      <p class="muted">Het kritische punt (Tg = opslagtemperatuur) geeft de maximale a<sub>w</sub> en het maximale vochtgehalte voor stabiele opslag zonder klonteren.</p>
+      <div class="chart-container" style="height:380px;"><canvas id="chAw"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 3: DRUPPEL ===================== -->
+<div id="tab-drop" class="tab-content">
+<div class="grid-side">
+  <div class="section">
+    <h3>Enkele druppel</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Druppeldiameter (<span class="nu">µm</span>)</label><input type="number" id="d_d0" value="60" step="any"></div>
+      <div class="form-group"><label>Droge stof voeding (%)</label><input type="number" id="d_s0" value="48" step="any"></div>
+      <div class="form-group"><label>T voeding (°C)</label><input type="number" id="d_Tf" value="60" step="any"></div>
+      <div class="form-group"><label>Doelvocht (% nat)</label><input type="number" id="d_wE" value="3.8" step="any"></div>
+    </div>
+    <h4>Omringende lucht (constant)</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Lucht</label>
+        <select id="d_air" onchange="dropAir()">
+          <option value="in">Inlaatlucht (uit warmtebalans)</option>
+          <option value="out">Uitlaatlucht (uit warmtebalans)</option>
+          <option value="custom">Eigen waarde</option>
+        </select>
+      </div>
+      <div class="form-group"><label>T lucht (°C)</label><input type="number" id="d_Ta" value="190" step="any"></div>
+      <div class="form-group"><label>RV lucht (%)</label><input type="number" id="d_RH" value="1" step="any"></div>
+      <div class="form-group"><label>Relatieve snelheid (m/s)</label><input type="number" id="d_u" value="1" step="any"></div>
+    </div>
+    <h4>Model</h4>
+    <div class="form-grid">
+      <div class="form-group"><label>Korstvorming bij droge stof (%)</label><input type="number" id="d_xc" value="75" step="any"></div>
+      <div class="form-group"><label>Max. simulatietijd (s)</label><input type="number" id="d_tmax" value="30" step="any"></div>
+    </div>
+    <div class="btn-row"><button class="btn-primary" onclick="calcDrop()">Simuleer</button>
+      <button class="btn-sm" onclick="dropFromBal()">Neem voeding over uit warmtebalans</button></div>
+    <div class="formula-box">
+      Ranz&ndash;Marshall: Nu = 2 + 0,6&middot;Re<sup>½</sup>Pr<sup>⅓</sup>, Sh = 2 + 0,6&middot;Re<sup>½</sup>Sc<sup>⅓</sup><br>
+      ṁ = k<sub>m</sub>&middot;A&middot;(a<sub>w</sub>&middot;ρ<sub>v,sat</sub>(T<sub>d</sub>) &minus; ρ<sub>v,&infin;</sub>), &nbsp;a<sub>w</sub> uit GAB<br>
+      m&middot;c<sub>p</sub>&middot;dT<sub>d</sub>/dt = h&middot;A&middot;(T<sub>a</sub> &minus; T<sub>d</sub>) &minus; ṁ&middot;λ<br>
+      Krimp volgens volume tot korstvorming; daarna constante diameter
+    </div>
+    <p class="muted" style="margin-top:0.75rem;">De lucht rond de druppel is constant. Met inlaatlucht is dit de snelste (ondergrens) droogtijd, met uitlaatlucht de langzaamste. In een meestroomtoren ligt de werkelijkheid ertussen.
+      De sorptie-isotherm bij kamertemperatuur overschat de vochtbinding bij hoge temperatuur licht.</p>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="d_msg"></div>
+      <div class="results-grid" id="d_boxes"></div>
+      <div class="table-wrap"><table id="d_table"></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="exportDrop()">Exporteer simulatie (CSV)</button></div>
+    </div>
+    <div class="section">
+      <h3>Temperatuur en plakpunt</h3>
+      <div class="chart-container" style="height:380px;"><canvas id="chDropT"></canvas></div>
+    </div>
+    <div class="section">
+      <h3>Vocht en diameter</h3>
+      <div class="chart-container" style="height:340px;"><canvas id="chDropW"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 4: VERSTUIVER & CYCLOON ===================== -->
+<div id="tab-cyc" class="tab-content">
+<div class="grid-side">
+  <div>
+    <div class="section">
+      <h3>Rotatieverstuiver</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Voeding (kg/h)</label><input type="number" id="a_M" value="2000" step="any"></div>
+        <div class="form-group"><label>Toerental (rpm)</label><input type="number" id="a_N" value="11000" step="any"></div>
+        <div class="form-group"><label>Wieldiameter (m)</label><input type="number" id="a_D" value="0.25" step="any"></div>
+        <div class="form-group"><label>Aantal schoepen</label><input type="number" id="a_n" value="24" step="1"></div>
+        <div class="form-group"><label>Schoephoogte (mm)</label><input type="number" id="a_h" value="30" step="any"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="calcAtom()">Bereken</button>
+        <button class="btn-sm" onclick="useD32()">Gebruik als druppeldiameter</button></div>
+      <div id="a_msg"></div>
+      <div class="results-grid" id="a_boxes" style="margin-top:1rem;"></div>
+      <div class="formula-box">D<sub>32</sub> [µm] = 1,4&middot;10<sup>4</sup>&middot;M<sup>0,24</sup> / ((N&middot;d)<sup>0,83</sup>&middot;(n&middot;h)<sup>0,12</sup>) &nbsp;(Masters; schoepenwiel)</div>
+    </div>
+    <div class="section">
+      <h3>Cycloon (Lapple)</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Gasdebiet (m³/h)</label><input type="number" id="c_Q" value="40000" step="any"></div>
+        <div class="form-group"><label>Gastemperatuur (°C)</label><input type="number" id="c_T" value="85" step="any"></div>
+        <div class="form-group"><label>Geometrie</label>
+          <select id="c_geo"><option value="stair">Stairmand hoog rendement</option><option value="lapple">Lapple standaard</option><option value="hf">Stairmand hoog debiet</option></select>
+        </div>
+        <div class="form-group"><label>Diameter D (m)</label><input type="number" id="c_D" value="1.2" step="any"></div>
+        <div class="form-group"><label>Aantal parallel</label><input type="number" id="c_n" value="2" step="1" min="1"></div>
+        <div class="form-group"><label>Deeltjesdichtheid (kg/m³)</label><input type="number" id="c_rho" value="1200" step="any"></div>
+        <div class="form-group"><label>Poeder naar cycloon (kg/h)</label><input type="number" id="c_m" value="300" step="any"></div>
+        <div class="form-group"><label>Massamediaan d<sub>g</sub> (<span class="nu">µm</span>)</label><input type="number" id="c_dg" value="25" step="any"></div>
+        <div class="form-group"><label>Spreiding σ<sub>g</sub> (&minus;)</label><input type="number" id="c_sg" value="2" step="any"></div>
+      </div>
+      <div class="btn-row"><button class="btn-primary" onclick="calcCyc()">Bereken</button>
+        <button class="btn-sm" onclick="cycFromBal()">Neem uitlaatlucht over uit warmtebalans</button></div>
+      <div class="formula-box">
+        d<sub>50</sub> = &radic;(9&middot;μ&middot;b / (2π&middot;N<sub>e</sub>&middot;v<sub>i</sub>&middot;(ρ<sub>p</sub> &minus; ρ<sub>g</sub>))), &nbsp;η(d) = 1 / (1 + (d<sub>50</sub>/d)²)<br>
+        N<sub>e</sub> = (L<sub>cil</sub> + L<sub>kegel</sub>/2) / a, &nbsp;Δp = 16&middot;a&middot;b/D<sub>e</sub>² &middot; ½ρ<sub>g</sub>v<sub>i</sub>² (Shepherd&ndash;Lapple)
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Cycloon: resultaten</h3>
+      <div id="c_msg"></div>
+      <div class="results-grid" id="c_boxes"></div>
+      <div class="table-wrap"><table id="c_table"></table></div>
+    </div>
+    <div class="section">
+      <h3>Fractierendement en deeltjesgrootteverdeling</h3>
+      <div class="chart-container mid"><canvas id="chCyc"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+
+<div class="footer">The Processing Suite &mdash; Sproeidrogen v1.0 &mdash; Gordon&ndash;Taylor, GAB, Ranz&ndash;Marshall, Masters, Lapple</div>
+
+<script>
+// ============================================================
+// ALGEMEEN
+// ============================================================
+const $ = id => document.getElementById(id);
+const PS = window.Psychro, SD = window.SprayDry;
+const charts = {};
+let lastBal = null, lastDrop = null, lastD32 = null;
+const C = { a: '#e67e22', b: '#38bdf8', g: '#22c55e', p: '#a855f7', r: '#f43f5e', y: '#facc15' };
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active');
+  btn.classList.add('active');
+  recalcActive();
+}
+function activeTab() { return document.querySelector('.tab-content.active').id; }
+function recalcActive() {
+  ({ 'tab-bal': calcBal, 'tab-tg': calcTg, 'tab-drop': calcDrop, 'tab-cyc': () => { calcAtom(); calcCyc(); } })[activeTab()]();
+}
+function fmt(v, d = 2) {
+  if (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) return '–';
+  if (typeof v !== 'number') return v;
+  const s = v.toFixed(d);
+  return Math.abs(v) >= 10000 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s;
+}
+function num(id) {
+  const v = parseFloat($(id).value);
+  if (!isFinite(v)) throw new Error('Ongeldige invoer: ' + ($(id).closest('.form-group')?.querySelector('label')?.textContent || id));
+  return v;
+}
+function box(label, value, unit, cls = '') {
+  return `<div class="result-box ${cls}"><div class="value">${value}<span class="unit">${unit || ''}</span></div><div class="label">${label}</div></div>`;
+}
+function rows(list) {
+  return '<tr><th>Grootheid</th><th class="num">Waarde</th><th>Eenheid</th></tr>' +
+    list.map(([k, v, u]) => `<tr><td>${k}</td><td class="num">${v}</td><td>${u || ''}</td></tr>`).join('');
+}
+function msgs(id, list) {
+  $(id).innerHTML = list.map(([cls, t]) => `<div class="status-${cls}">${t}</div>`).join('');
+}
+function fail(id, e, clear = []) {
+  msgs(id, [['error', e.message]]);
+  clear.forEach(c => { if ($(c)) $(c).innerHTML = ''; });
+}
+function chartColors() { return window.ThemeManager ? ThemeManager.getChartColors() : { grid: 'rgba(148,163,184,0.15)', text: '#94a3b8' }; }
+function dTs() { const v = parseFloat($('dTstick').value); return isFinite(v) ? v : 20; }
+
+// ============================================================
+// PRODUCT
+// ============================================================
+function initProducts() {
+  $('prodSel').innerHTML = Object.entries(SD.PRODUCTS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join('');
+  $('prodSel').value = 'smp';
+  loadProduct(true);
+}
+function loadProduct(init) {
+  const p = SD.PRODUCTS[$('prodSel').value];
+  $('p_Tgs').value = p.Tgs; $('p_k').value = p.k;
+  $('p_Xm').value = p.Xm; $('p_C').value = p.C; $('p_K').value = p.K;
+  $('p_rhoS').value = p.rhoS; $('p_cpS').value = p.cpS;
+  $('b_s0').value = p.s0; $('b_wP').value = p.wP;
+  $('d_s0').value = p.s0; $('d_wE').value = p.wP;
+  if (!init) recalcActive();
+}
+function prod() {
+  const p = { Tgs: num('p_Tgs'), k: num('p_k'), Xm: num('p_Xm'), C: num('p_C'), K: num('p_K'), rhoS: num('p_rhoS'), cpS: num('p_cpS') };
+  if (p.k <= 0 || p.Xm <= 0 || p.C <= 0 || p.K <= 0 || p.K > 1.2) throw new Error('Controleer de productgegevens (k, Xm, C > 0; 0 < K ≤ 1,2).');
+  return p;
+}
+const Tg = (w, p) => SD.Tg(w, p.Tgs, p.k);
+const wEq = (aw, p) => SD.db2wb(SD.gabX(Math.min(Math.max(aw, 0), 0.98 / p.K), p));
+
+// ============================================================
+// TAB 1: WARMTEBALANS
+// ============================================================
+function balance(o, p) {
+  const S = o.F * o.s0, Pp = S / (1 - o.wP), E = o.F - Pp;
+  if (E <= 0) throw new Error('Het eindvocht is hoger dan het vocht in de voeding: er valt niets te verdampen.');
+  const a0 = PS.state({ T: o.T0, RH: o.RH0 });
+  const W0 = a0.W;
+  const hin = PS.enthalpy(o.Tin, W0), h0 = a0.h;
+  const cpF = o.s0 * p.cpS + (1 - o.s0) * PS.CP_W;
+  const cpP = (1 - o.wP) * p.cpS + o.wP * PS.CP_W;
+  const coef = hin - 1.006 * o.Tout - W0 * (2501 + 1.86 * o.Tout) - o.loss * (hin - h0);
+  const rhs = E * (2501 + 1.86 * o.Tout) + Pp * cpP * o.Tout - o.F * cpF * o.Tf;
+  if (coef <= 0 || rhs <= 0) return null;
+  const G = rhs / coef;
+  const Wout = W0 + E / G;
+  const out = PS.fromTW(o.Tout, Wout);
+  const inn = PS.fromTW(o.Tin, W0);
+  const Qh = G * (hin - h0) / 3600;
+  return { S, P: Pp, E, G, W0, Wout, a0, inn, out, Qh, Qloss: o.loss * Qh, spec: Qh * 3600 / E,
+           eta: (o.Tin - o.Tout) / (o.Tin - o.T0), Vin: G * inn.v, Vout: G * out.v, Vamb: G * a0.v, sat: out.fog };
+}
+function balInputs() {
+  const o = { F: num('b_F'), s0: num('b_s0') / 100, Tf: num('b_Tf'), wP: num('b_wP') / 100, T0: num('b_T0'), RH0: num('b_RH0'),
+              Tin: num('b_Tin'), Tout: num('b_Tout'), loss: num('b_loss') / 100 };
+  if (o.F <= 0) throw new Error('Voeding moet groter dan 0 zijn.');
+  if (!(o.s0 > 0 && o.s0 < 1)) throw new Error('Droge stof voeding tussen 0 en 100 %.');
+  if (!(o.wP >= 0 && o.wP < 1)) throw new Error('Eindvocht tussen 0 en 100 %.');
+  if (o.RH0 < 0 || o.RH0 > 100) throw new Error('RV buitenlucht tussen 0 en 100 %.');
+  if (o.Tin <= o.Tout) throw new Error('De inlaattemperatuur moet hoger zijn dan de uitlaattemperatuur.');
+  if (o.Tout <= o.T0) throw new Error('De uitlaattemperatuur moet hoger zijn dan de buitenluchttemperatuur.');
+  if (o.loss < 0 || o.loss >= 0.6) throw new Error('Warmteverlies tussen 0 en 60 %.');
+  return o;
+}
+// Koppeling met het project: luchtverwarmer als utility, verse lucht en uitlaatlucht als stromen voor Pinch.
+// Uitlaatlucht alleen voelbaar, tot dauwpunt + 10 K (onder het dauwpunt: condensatie, vervuiling door poeder).
+function publishDryer(o, r) {
+  if (!window.Project) return;
+  const cpIn = r.G / 3600 * (1.006 + 1.86 * r.W0), cpOut = r.G / 3600 * (1.006 + 1.86 * r.Wout);
+  const Tend = Math.max(o.T0 + 10, r.out.Tdp + 10);
+  const streams = [{ name: 'Droogluchtverwarming', Ts: o.T0, Tt: o.Tin, CP: cpIn, h: 50 }];
+  if (o.Tout > Tend + 2) streams.push({ name: 'Uitlaatlucht sproeidroger (voelbaar)', Ts: o.Tout, Tt: Tend, CP: cpOut, h: 40 });
+  Project.publish('bal', { label: 'Sproeidroger', streams, utilities: [{ cat: 'heat', label: `Luchtverwarmer sproeidroger (${fmt(o.Tin, 0)} °C)`, kW: r.Qh, T: o.Tin }] }, 'b_boxes');
+}
+function calcBal() {
+  let o, p, r;
+  try {
+    o = balInputs(); p = prod();
+    r = balance(o, p);
+    if (!r) throw new Error('Geen oplossing: de inlaatlucht kan bij deze uitlaattemperatuur het water niet verdampen. Verhoog de inlaat- of verlaag de uitlaattemperatuur.');
+    if (r.sat) throw new Error(`De uitlaatlucht raakt verzadigd (x<sub>uit</sub> = ${fmt(r.Wout * 1000, 1)} g/kg). Verlaag de uitlaattemperatuur of verhoog de inlaattemperatuur.`);
+  } catch (e) { lastBal = null; fail('b_msg', e, ['b_boxes', 'b_table']); return; }
+
+  const aw = r.out.RH / 100;
+  const we = wEq(aw, p);
+  const TgP = Tg(o.wP, p), stickP = TgP + dTs();
+  const TgE = Tg(we, p), stickE = TgE + dTs();
+  const Twb = r.inn.Twb;
+  lastBal = { o, r, p, we, stickP };
+
+  const m = [];
+  if (we > o.wP + 1e-4)
+    m.push(['warn', `Het evenwichtsvocht bij de uitlaatlucht (a<sub>w</sub> ${fmt(aw, 3)}) is <b>${fmt(we * 100, 2)} %</b>, hoger dan het doel van ${fmt(o.wP * 100, 2)} %. Bij deze uitlaattemperatuur haalt het poeder het doel niet; verhoog de uitlaattemperatuur of droog na (fluid bed).`]);
+  if (o.Tout > stickP)
+    m.push(['warn', `Plakrisico: de uitlaattemperatuur (${fmt(o.Tout, 1)} °C) ligt <b>${fmt(o.Tout - stickP, 1)} °C</b> boven het plakpunt bij ${fmt(o.wP * 100, 2)} % vocht (Tg ${fmt(TgP, 1)} + ${dTs()} °C). Verwacht wandaanslag en klonten, tenzij het product eiwitrijk is of nagedroogd/gekoeld wordt in een fluid bed.`]);
+  else m.push(['ok', `Uitlaattemperatuur ${fmt(stickP - o.Tout, 1)} °C onder het plakpunt bij doelvocht.`]);
+  if (r.out.Tdp > 45) m.push(['info', `Dauwpunt uitlaatlucht ${fmt(r.out.Tdp, 1)} °C: houd kanalen, cycloon en filter boven ca. ${fmt(r.out.Tdp + 15, 0)} °C (dauwpunt + 15 K) tegen condensatie.`]);
+  msgs('b_msg', m);
+
+  $('b_boxes').innerHTML =
+    box('Verdamping', fmt(r.E, 0), 'kg/h', 'hl') +
+    box('Poeder', fmt(r.P, 0), 'kg/h') +
+    box('Droge lucht', fmt(r.G, 0), 'kg/h') +
+    box('Verwarmer', fmt(r.Qh, 0), 'kW') +
+    box('Specifiek verbruik', fmt(r.spec, 0), 'kJ/kg water') +
+    box('Thermisch rendement', fmt(r.eta * 100, 1), '%') +
+    box('RV uitlaat', fmt(r.out.RH, 1), '%', 'cold') +
+    box('Evenwichtsvocht', fmt(we * 100, 2), '%', we > o.wP ? '' : 'hl');
+
+  $('b_table').innerHTML = rows([
+    ['Voeding / droge stof', fmt(o.F, 0) + ' / ' + fmt(r.S, 0), 'kg/h'],
+    ['Verdamping', fmt(r.E, 1), 'kg/h'],
+    ['Poeder (' + fmt(o.wP * 100, 2) + ' % vocht)', fmt(r.P, 1), 'kg/h'],
+    ['Droge lucht', fmt(r.G, 0), 'kg/h'],
+    ['Luchtdebiet buitenlucht (' + fmt(o.T0, 0) + ' °C)', fmt(r.Vamb, 0), 'm³/h'],
+    ['Luchtdebiet inlaat (' + fmt(o.Tin, 0) + ' °C)', fmt(r.Vin, 0), 'm³/h'],
+    ['Luchtdebiet uitlaat (' + fmt(o.Tout, 0) + ' °C)', fmt(r.Vout, 0), 'm³/h'],
+    ['x buitenlucht / uitlaat', fmt(r.W0 * 1000, 2) + ' / ' + fmt(r.Wout * 1000, 1), 'g/kg'],
+    ['RV uitlaat', fmt(r.out.RH, 1), '%'],
+    ['Dauwpunt uitlaat', fmt(r.out.Tdp, 1), '°C'],
+    ['Natteboltemperatuur inlaat (druppeltemperatuur nat)', fmt(Twb, 1), '°C'],
+    ['Verwarmervermogen', fmt(r.Qh, 1), 'kW'],
+    ['Waarvan warmteverlies', fmt(r.Qloss, 1), 'kW'],
+    ['Specifiek energieverbruik', fmt(r.spec, 0), 'kJ/kg water'],
+    ['Thermisch rendement (T<sub>in</sub>&minus;T<sub>uit</sub>)/(T<sub>in</sub>&minus;T<sub>0</sub>)'.replace(/<[^>]+>/g, ''), fmt(r.eta * 100, 1), '%'],
+    ['Evenwichtsvocht bij uitlaat (a<sub>w</sub> = RV)'.replace(/<[^>]+>/g, ''), fmt(we * 100, 2), '%'],
+    ['Tg poeder bij doelvocht', fmt(TgP, 1), '°C'],
+    ['Plakpunt bij doelvocht', fmt(stickP, 1), '°C'],
+    ['Plakpunt bij evenwichtsvocht', fmt(stickE, 1), '°C']
+  ]);
+  publishDryer(o, r);
+  drawWindow(o, p);
+}
+
+function drawWindow(o, p) {
+  const lo = Math.max(o.T0 + 5, PS.fromTW(o.Tin, PS.state({ T: o.T0, RH: o.RH0 }).W).Twb + 5);
+  // bovengrens: waar het specifiek verbruik > 3× het minimum wordt (of T_in − 5)
+  let hi = o.Tin - 5, specMin = Infinity;
+  for (let i = 0; i <= 200; i++) {
+    const T = lo + (o.Tin - 5 - lo) * i / 200;
+    const r = balance({ ...o, Tout: T }, p);
+    if (!r || r.sat) continue;
+    specMin = Math.min(specMin, r.spec);
+    if (r.spec > 3 * specMin) { hi = T; break; }
+  }
+  hi = Math.max(hi, o.Tout + 5);
+  const pts = { st: [], we: [], spec: [], G: [] };
+  for (let i = 0; i <= 80; i++) {
+    const T = lo + (hi - lo) * i / 80;
+    const r = balance({ ...o, Tout: T }, p);
+    if (!r || r.sat) continue;
+    const we = wEq(r.out.RH / 100, p);
+    pts.we.push({ x: T, y: we * 100 });
+    pts.st.push({ x: T, y: Tg(we, p) + dTs() });
+    pts.spec.push({ x: T, y: r.spec });
+    pts.G.push({ x: T, y: r.Vin / 1000 });
+  }
+  const xmin = pts.we.length ? pts.we[0].x : lo;
+  const cc = chartColors();
+  const base = (xTitle) => ({
+    responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+    plugins: { legend: { labels: { color: cc.text, boxWidth: 14 } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 2)}` } } },
+    scales: { x: { type: 'linear', min: Math.floor(xmin), max: Math.ceil(hi), title: { display: true, text: xTitle, color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } } }
+  });
+  const opt = base('Uitlaattemperatuur (°C)');
+  opt.scales.y = { title: { display: true, text: 'Temperatuur (°C)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } };
+  opt.scales.y2 = { position: 'right', min: 0, title: { display: true, text: 'Vocht poeder (% nat)', color: cc.text }, ticks: { color: cc.text }, grid: { drawOnChartArea: false } };
+  makeChart('chWin', {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Uitlaattemperatuur', data: [{ x: xmin, y: xmin }, { x: hi, y: hi }], borderColor: C.a, borderWidth: 2, pointRadius: 0 },
+      { label: 'Plakpunt bij evenwichtsvocht', data: pts.st, borderColor: C.r, borderWidth: 2, pointRadius: 0, fill: false },
+      { label: 'Evenwichtsvocht', data: pts.we, borderColor: C.b, borderWidth: 2, pointRadius: 0, yAxisID: 'y2' },
+      { label: 'Doelvocht', data: [{ x: xmin, y: o.wP * 100 }, { x: hi, y: o.wP * 100 }], borderColor: C.b, borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, yAxisID: 'y2' },
+      { label: 'Ontwerp', data: [{ x: o.Tout, y: o.Tout }], borderColor: '#fff', backgroundColor: C.a, pointRadius: 7, showLine: false }
+    ] },
+    options: opt
+  });
+  const opt2 = base('Uitlaattemperatuur (°C)');
+  opt2.scales.y = { title: { display: true, text: 'kJ/kg water', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } };
+  opt2.scales.y2 = { position: 'right', title: { display: true, text: 'Inlaatlucht (1000 m³/h)', color: cc.text }, ticks: { color: cc.text }, grid: { drawOnChartArea: false } };
+  makeChart('chWinE', {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Specifiek energieverbruik', data: pts.spec, borderColor: C.y, borderWidth: 2, pointRadius: 0 },
+      { label: 'Inlaatlucht', data: pts.G, borderColor: C.p, borderWidth: 2, pointRadius: 0, yAxisID: 'y2' },
+      { label: 'Ontwerp', data: lastBal ? [{ x: o.Tout, y: lastBal.r.spec }] : [], backgroundColor: C.y, borderColor: '#fff', pointRadius: 6, showLine: false }
+    ] },
+    options: opt2
+  });
+}
+
+// ============================================================
+// TAB 2: GLASOVERGANG
+// ============================================================
+function tgFromBal() {
+  if (!lastBal) calcBal();
+  if (!lastBal) return;
+  $('t_w').value = +(lastBal.o.wP * 100).toFixed(2);
+  $('t_T').value = lastBal.o.Tout;
+  calcTg();
+}
+function calcTg() {
+  let p, w, T, Ts;
+  try {
+    p = prod(); w = num('t_w') / 100; T = num('t_T'); Ts = num('t_Ts');
+    if (!(w >= 0 && w < 0.6)) throw new Error('Vochtgehalte tussen 0 en 60 %.');
+  } catch (e) { fail('t_msg', e, ['t_boxes', 't_table']); return; }
+  const tg = Tg(w, p), st = tg + dTs();
+  const wMaxT = SD.wAtTg(T - dTs(), p.Tgs, p.k);        // max vocht zonder plakken bij T
+  const wCrit = SD.wAtTg(Ts, p.Tgs, p.k);               // Tg = opslagtemperatuur
+  const awCrit = SD.gabAw(SD.wb2db(wCrit), p);
+  const aw = SD.gabAw(SD.wb2db(w), p);
+  const m = [];
+  if (T > st) m.push(['warn', `Bij ${fmt(T, 1)} °C en ${fmt(w * 100, 2)} % vocht is het poeder plakkerig: ${fmt(T - st, 1)} °C boven het plakpunt.`]);
+  else if (T > tg) m.push(['info', `Boven Tg maar onder het plakpunt (${fmt(st - T, 1)} °C marge): korte contacttijd is acceptabel, opslag niet.`]);
+  else m.push(['ok', `Glasachtig: ${fmt(tg - T, 1)} °C onder Tg.`]);
+  if (w > wCrit) m.push(['warn', `Het vochtgehalte ligt boven het kritische vocht voor opslag bij ${fmt(Ts, 0)} °C (${fmt(wCrit * 100, 2)} %, a<sub>w</sub> ${fmt(awCrit, 2)}): risico op klonteren en (bij lactose) kristallisatie.`]);
+  msgs('t_msg', m);
+  $('t_boxes').innerHTML =
+    box('Tg', fmt(tg, 1), '°C') + box('Plakpunt', fmt(st, 1), '°C', T > st ? '' : 'hl') +
+    box('a<sub>w</sub>', fmt(aw, 3), '', 'cold') + box('Max. vocht bij ' + fmt(T, 0) + ' °C', fmt(wMaxT * 100, 2), '%') +
+    box('Kritisch a<sub>w</sub> opslag', fmt(awCrit, 2), '') + box('Kritisch vocht opslag', fmt(wCrit * 100, 2), '%');
+  $('t_table').innerHTML = rows([
+    ['Tg droge stof', fmt(p.Tgs, 1), '°C'],
+    ['Tg bij ' + fmt(w * 100, 2) + ' % vocht', fmt(tg, 2), '°C'],
+    ['Plakpunt (Tg + ' + dTs() + ' °C)', fmt(st, 2), '°C'],
+    ['Wateractiviteit (GAB)', fmt(aw, 3), '–'],
+    ['Max. vocht zonder plakken bij ' + fmt(T, 1) + ' °C', fmt(wMaxT * 100, 2), '% nat'],
+    ['Max. temperatuur zonder plakken bij ' + fmt(w * 100, 2) + ' %', fmt(st, 1), '°C'],
+    ['Kritisch vocht opslag ' + fmt(Ts, 0) + ' °C (Tg = T)', fmt(wCrit * 100, 2), '% nat'],
+    ['Kritische a<sub>w</sub> opslag'.replace(/<[^>]+>/g, ''), fmt(awCrit, 3), '–'],
+    ['Monolaagvocht X<sub>m</sub>'.replace(/<[^>]+>/g, ''), fmt(SD.db2wb(p.Xm) * 100, 2), '% nat']
+  ]);
+
+  const cc = chartColors();
+  const wmax = Math.min(25, Math.max(12, w * 100 * 1.6));
+  const tgL = [], stL = [];
+  for (let i = 0; i <= 120; i++) { const ww = wmax * i / 120; tgL.push({ x: ww, y: Tg(ww / 100, p) }); stL.push({ x: ww, y: Tg(ww / 100, p) + dTs() }); }
+  const ds = [
+    { label: 'Tg (Gordon–Taylor)', data: tgL, borderColor: C.b, borderWidth: 2, pointRadius: 0 },
+    { label: 'Plakpunt', data: stL, borderColor: C.r, borderWidth: 2, pointRadius: 0, backgroundColor: 'rgba(244,63,94,0.08)', fill: 'end' },
+    { label: 'Controlepunt', data: [{ x: w * 100, y: T }], backgroundColor: C.a, borderColor: '#fff', pointRadius: 7, showLine: false }
+  ];
+  if (lastBal) ds.push({ label: 'Uitlaat droger', data: [{ x: lastBal.o.wP * 100, y: lastBal.o.Tout }], backgroundColor: C.y, borderColor: '#fff', pointRadius: 7, pointStyle: 'rectRot', showLine: false });
+  makeChart('chTg', {
+    type: 'line', data: { datasets: ds },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+      plugins: { legend: { labels: { color: cc.text, boxWidth: 14 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.x, 2)} %, ${fmt(c.parsed.y, 1)} °C` } } },
+      scales: {
+        x: { type: 'linear', min: 0, max: wmax, title: { display: true, text: 'Vochtgehalte (% nat)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+        y: { title: { display: true, text: 'Temperatuur (°C)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid },
+             suggestedMin: Math.min(-20, Tg(wmax / 100, p)), suggestedMax: Math.max(p.Tgs + dTs() + 10, T + 10) }
+      }
+    }
+  });
+  const awTg = [], awW = [];
+  const awMax = Math.min(0.9, 0.97 / p.K);
+  for (let i = 0; i <= 90; i++) {
+    const a = awMax * i / 90; const ww = wEq(a, p);
+    awTg.push({ x: a, y: Tg(ww, p) }); awW.push({ x: a, y: ww * 100 });
+  }
+  makeChart('chAw', {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Tg', data: awTg, borderColor: C.b, borderWidth: 2, pointRadius: 0 },
+      { label: 'Opslagtemperatuur', data: [{ x: 0, y: Ts }, { x: awMax, y: Ts }], borderColor: C.a, borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0 },
+      { label: 'Vochtgehalte (GAB)', data: awW, borderColor: C.g, borderWidth: 2, pointRadius: 0, yAxisID: 'y2' },
+      { label: 'Kritisch punt', data: [{ x: awCrit, y: Ts }], backgroundColor: C.r, borderColor: '#fff', pointRadius: 7, showLine: false }
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+      plugins: { legend: { labels: { color: cc.text, boxWidth: 14 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 2)}` } } },
+      scales: {
+        x: { type: 'linear', min: 0, max: awMax, title: { display: true, text: 'Wateractiviteit a_w (–)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+        y: { title: { display: true, text: 'Tg (°C)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+        y2: { position: 'right', min: 0, title: { display: true, text: 'Vocht (% nat)', color: cc.text }, ticks: { color: cc.text }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+// ============================================================
+// TAB 3: DRUPPEL
+// ============================================================
+function dropFromBal() {
+  $('d_s0').value = $('b_s0').value; $('d_wE').value = $('b_wP').value; $('d_Tf').value = $('b_Tf').value;
+  calcDrop();
+}
+function dropAir() {
+  const m = $('d_air').value;
+  $('d_Ta').disabled = $('d_RH').disabled = m !== 'custom';
+  if (m === 'custom') return;
+  if (!lastBal) calcBal();
+  if (!lastBal) return;
+  const s = m === 'in' ? lastBal.r.inn : lastBal.r.out;
+  $('d_Ta').value = +s.T.toFixed(1);
+  $('d_RH').value = +s.RH.toFixed(m === 'in' ? 3 : 2);
+}
+function calcDrop() {
+  let p, inp, r;
+  try {
+    dropAir();
+    p = prod();
+    inp = { d0: num('d_d0') * 1e-6, s0: num('d_s0') / 100, Ta: num('d_Ta'), RH: num('d_RH'), u: num('d_u'), Td0: num('d_Tf'),
+            wEnd: num('d_wE') / 100, xsCrust: num('d_xc') / 100, tmax: num('d_tmax'), P: PS.P_STD, prod: p };
+    if (!(inp.d0 >= 1e-6 && inp.d0 <= 2e-3)) throw new Error('Druppeldiameter tussen 1 en 2000 µm.');
+    if (!(inp.s0 > 0 && inp.s0 < 0.9)) throw new Error('Droge stof tussen 0 en 90 %.');
+    if (!(inp.RH >= 0 && inp.RH < 100)) throw new Error('RV lucht tussen 0 en 100 %.');
+    if (inp.Ta <= inp.Td0) throw new Error('De lucht moet warmer zijn dan de voeding.');
+    if (inp.u < 0) throw new Error('Snelheid kan niet negatief zijn.');
+    if (!(inp.xsCrust > inp.s0 && inp.xsCrust < 1)) throw new Error('Korstvorming moet bij een hoger droge-stofgehalte liggen dan de voeding.');
+    if (!(inp.tmax > 0 && inp.tmax <= 600)) throw new Error('Simulatietijd tussen 0 en 600 s.');
+    r = SD.droplet(inp);
+  } catch (e) { lastDrop = null; fail('d_msg', e, ['d_boxes', 'd_table']); return; }
+  lastDrop = { inp, r };
+  const st = r.Tg.map(v => v + dTs());
+  const Twb = PS.state({ T: inp.Ta, RH: Math.max(inp.RH, 1e-6) }).Twb;
+  // moment waarop het oppervlak niet meer plakkerig is (T_d < plakpunt), en eindtoestand
+  let tSafe = null;
+  for (let i = 0; i < r.t.length; i++) if (r.Td[i] < st[i]) { if (tSafe === null) tSafe = r.t[i]; } else tSafe = null;
+  const stEnd = st[st.length - 1];
+  const kEnd = r.Td[r.Td.length - 1] > stEnd;
+  const mst = SD.mastersTimes({ Ta: inp.Ta, Twb, P: inp.P, d0: inp.d0, dc: (r.dCrust || r.dFinal) * 1e-6,
+    rhoP: (1 - inp.xsCrust) > 0 ? 1 / (inp.xsCrust / p.rhoS + (1 - inp.xsCrust) / 1000) * inp.s0 / inp.xsCrust : 1000,
+    Xc: SD.wb2db(1 - inp.xsCrust), Xe: SD.wb2db(inp.wEnd), dTfalling: Math.max(inp.Ta - (Twb + inp.Ta) / 2, 1) });
+  const m = [];
+  if (r.tDry === null) m.push(['warn', `Doelvocht niet gehaald binnen ${fmt(inp.tmax, 0)} s. Eindvocht ${fmt(r.wFinal * 100, 2)} % (evenwicht bij deze lucht: ${fmt(r.wEq * 100, 2)} %).`]);
+  if (kEnd) m.push(['warn', `Aan het einde is het deeltje ${fmt(r.TdFinal, 1)} °C, ${fmt(r.TdFinal - stEnd, 1)} °C boven het plakpunt bij ${fmt(r.wFinal * 100, 2)} % vocht: plakkerig zolang het in deze lucht blijft.`]);
+  else m.push(['ok', `Aan het einde ${fmt(stEnd - r.TdFinal, 1)} °C onder het plakpunt.`]);
+  msgs('d_msg', m);
+  $('d_boxes').innerHTML =
+    box('Korstvorming na', r.tCrust === null ? '–' : fmt(r.tCrust * 1000, 0), 'ms') +
+    box('Droog na', r.tDry === null ? '> ' + fmt(inp.tmax, 0) + ' s' : fmt(r.tDry * 1000, 0), r.tDry === null ? '' : 'ms', 'hl') +
+    box('Einddiameter', fmt(r.dFinal, 1), 'µm') +
+    box('Eindtemperatuur', fmt(r.TdFinal, 1), '°C') +
+    box('Natte bol lucht', fmt(Twb, 1), '°C', 'cold') +
+    box('Niet meer plakkerig na', tSafe === null ? '–' : fmt(tSafe * 1000, 0), tSafe === null ? '' : 'ms');
+  $('d_table').innerHTML = rows([
+    ['Begindiameter', fmt(inp.d0 * 1e6, 1), 'µm'],
+    ['Druppelmassa', fmt(r.m0 * 1e9, 3), 'µg'],
+    ['Korstvorming na / bij diameter', r.tCrust === null ? '–' : fmt(r.tCrust * 1000, 1) + ' / ' + fmt(r.dCrust, 1), 'ms / µm'],
+    ['Droogtijd tot doelvocht', r.tDry === null ? 'niet gehaald' : fmt(r.tDry * 1000, 1), 'ms'],
+    ['Eindvocht', fmt(r.wFinal * 100, 2), '% nat'],
+    ['Evenwichtsvocht bij deze lucht', fmt(r.wEq * 100, 2), '% nat'],
+    ['Eindtemperatuur deeltje', fmt(r.TdFinal, 1), '°C'],
+    ['Plakpunt bij eindvocht', fmt(stEnd, 1), '°C'],
+    ['Masters: periode constante snelheid', fmt(mst.t1 * 1000, 1), 'ms'],
+    ['Masters: periode afnemende snelheid (schatting)', fmt(mst.t2 * 1000, 1), 'ms'],
+    ['Natteboltemperatuur lucht', fmt(Twb, 1), '°C']
+  ]);
+  const cc = chartColors();
+  const tt = r.t.map(t => t * 1000);
+  const xmax = tt[tt.length - 1];
+  const sc = (t) => ({ type: 'linear', min: 0, max: xmax, title: { display: true, text: t, color: cc.text }, ticks: { color: cc.text, callback: v => fmt(+v, xmax >= 20 ? 0 : 1) }, grid: { color: cc.grid } });
+  const ann = [];
+  if (r.tCrust !== null) ann.push({ label: 'Korstvorming', data: [{ x: r.tCrust * 1000, y: inp.Td0 }, { x: r.tCrust * 1000, y: inp.Ta }], borderColor: C.p, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 });
+  makeChart('chDropT', {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Deeltjestemperatuur', data: tt.map((x, i) => ({ x, y: r.Td[i] })), borderColor: C.a, borderWidth: 2, pointRadius: 0 },
+      { label: 'Plakpunt (Tg + ΔT)', data: tt.map((x, i) => ({ x, y: Math.max(st[i], -40) })), borderColor: C.r, borderWidth: 2, pointRadius: 0 },
+      { label: 'Luchttemperatuur', data: [{ x: 0, y: inp.Ta }, { x: xmax, y: inp.Ta }], borderColor: C.y, borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0 },
+      { label: 'Natte bol', data: [{ x: 0, y: Twb }, { x: xmax, y: Twb }], borderColor: C.b, borderDash: [2, 4], borderWidth: 1.5, pointRadius: 0 },
+      ...ann
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      plugins: { legend: { labels: { color: cc.text, boxWidth: 14 } }, tooltip: { callbacks: { title: c => fmt(c[0].parsed.x, 1) + ' ms', label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 1)} °C` } } },
+      scales: { x: sc('Tijd (ms)'), y: { min: -40, title: { display: true, text: 'Temperatuur (°C)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } } } }
+  });
+  makeChart('chDropW', {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Vochtgehalte (% nat)', data: tt.map((x, i) => ({ x, y: r.w[i] * 100 })), borderColor: C.b, borderWidth: 2, pointRadius: 0 },
+      { label: 'Diameter (µm)', data: tt.map((x, i) => ({ x, y: r.d[i] })), borderColor: C.g, borderWidth: 2, pointRadius: 0, yAxisID: 'y2' }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      plugins: { legend: { labels: { color: cc.text, boxWidth: 14 } }, tooltip: { callbacks: { title: c => fmt(c[0].parsed.x, 1) + ' ms', label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 2)}` } } },
+      scales: { x: sc('Tijd (ms)'),
+        y: { min: 0, title: { display: true, text: 'Vocht (% nat)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+        y2: { position: 'right', min: 0, title: { display: true, text: 'Diameter (µm)', color: cc.text }, ticks: { color: cc.text }, grid: { drawOnChartArea: false } } } }
+  });
+}
+function exportDrop() {
+  if (!lastDrop) return;
+  const r = lastDrop.r, d = dTs();
+  const lines = ['t (ms);T deeltje (°C);vocht (% nat);diameter (µm);Tg (°C);plakpunt (°C);aw'];
+  r.t.forEach((t, i) => lines.push([t * 1000, r.Td[i], r.w[i] * 100, r.d[i], r.Tg[i], r.Tg[i] + d, r.aw[i]].map(v => v.toFixed(4).replace('.', ',')).join(';')));
+  download('druppeldroging.csv', lines.join('\n'));
+}
+
+// ============================================================
+// TAB 4: VERSTUIVER & CYCLOON
+// ============================================================
+const GEO = {
+  stair:  { name: 'Stairmand HE', a: 0.5,  b: 0.2,   De: 0.5,  Lb: 1.5, Lc: 2.5 },
+  lapple: { name: 'Lapple',       a: 0.5,  b: 0.25,  De: 0.5,  Lb: 2.0, Lc: 2.0 },
+  hf:     { name: 'Stairmand HF', a: 0.75, b: 0.375, De: 0.75, Lb: 1.5, Lc: 2.5 }
+};
+function calcAtom() {
+  try {
+    const M = num('a_M'), N = num('a_N'), D = num('a_D'), n = num('a_n'), h = num('a_h') / 1000;
+    if (M <= 0 || N <= 0 || D <= 0 || n < 1 || h <= 0) throw new Error('Alle invoer moet groter dan 0 zijn.');
+    const d32 = SD.rotaryD32(M, N, D, n, h);
+    const vt = Math.PI * D * N / 60;
+    lastD32 = d32;
+    const m = [];
+    if (vt < 80) m.push(['warn', `Lage omtrekssnelheid (${fmt(vt, 0)} m/s): grove, ongelijke verneveling. Gebruikelijk 100–200 m/s.`]);
+    if (vt > 200) m.push(['warn', `Omtrekssnelheid ${fmt(vt, 0)} m/s ligt boven het gebruikelijke maximum (ca. 200 m/s).`]);
+    msgs('a_msg', m);
+    $('a_boxes').innerHTML = box('D<sub>32</sub> (Sauter)', fmt(d32, 0), 'µm', 'hl') + box('Omtrekssnelheid', fmt(vt, 0), 'm/s') +
+      box('Belasting per schoep', fmt(M / n, 0), 'kg/h');
+  } catch (e) { lastD32 = null; fail('a_msg', e, ['a_boxes']); }
+}
+function useD32() {
+  if (lastD32 === null) calcAtom();
+  if (lastD32 === null) return;
+  $('d_d0').value = Math.round(lastD32);
+  showTab('tab-drop', document.querySelectorAll('.tab-btn')[2]);
+}
+function cycFromBal() {
+  if (!lastBal) calcBal();
+  if (!lastBal) return;
+  $('c_Q').value = Math.round(lastBal.r.Vout);
+  $('c_T').value = lastBal.o.Tout;
+  $('a_M').value = lastBal.o.F;
+  calcAtom(); calcCyc();
+}
+function calcCyc() {
+  let o, g, res, air;
+  try {
+    const Q = num('c_Q'), T = num('c_T'), D = num('c_D'), n = Math.round(num('c_n')), rho = num('c_rho'), mIn = num('c_m'), dg = num('c_dg'), sg = num('c_sg');
+    if (Q <= 0 || D <= 0 || n < 1 || rho <= 0 || mIn < 0 || dg <= 0) throw new Error('Alle invoer moet groter dan 0 zijn.');
+    if (sg < 1) throw new Error('σg moet minimaal 1 zijn.');
+    g = GEO[$('c_geo').value];
+    air = SD.air(T, PS.P_STD);
+    const a = g.a * D, b = g.b * D, De = g.De * D;
+    const Vi = Q / 3600 / n / (a * b);
+    const Ne = (g.Lb + g.Lc / 2) / g.a;
+    res = SD.cyclone({ mu: air.mu, rhoP: rho, rhoG: air.rho, Vi, Ne, a, b, De, dg, sg, K: 16 });
+    o = { Q, T, D, n, rho, mIn, dg, sg, a, b, De, Vi, Ne };
+  } catch (e) { fail('c_msg', e, ['c_boxes', 'c_table']); return; }
+  const loss = o.mIn * (1 - res.etaOverall);
+  const emis = loss * 1e6 / (o.Q);       // mg/m³ (bij gastemperatuur)
+  const m = [];
+  if (o.Vi < 12) m.push(['warn', `Inlaatsnelheid ${fmt(o.Vi, 1)} m/s is laag (gebruikelijk 15–25 m/s): lager rendement. Kies een kleinere diameter of minder cyclonen parallel.`]);
+  if (o.Vi > 28) m.push(['warn', `Inlaatsnelheid ${fmt(o.Vi, 1)} m/s is hoog: grote drukval, slijtage en herinmenging. Kies een grotere diameter of meer cyclonen parallel.`]);
+  if (emis > 50) m.push(['info', `Emissie ${fmt(emis, 0)} mg/m³: een zakkenfilter of natte wasser na de cycloon is nodig (typische eis &lt; 10–20 mg/m³).`]);
+  msgs('c_msg', m);
+  $('c_boxes').innerHTML =
+    box('d<sub>50</sub>', fmt(res.d50, 1), 'µm', 'hl') + box('Totaalrendement', fmt(res.etaOverall * 100, 2), '%') +
+    box('Verlies', fmt(loss, 1), 'kg/h') + box('Emissie', fmt(emis, 0), 'mg/m³') +
+    box('Inlaatsnelheid', fmt(o.Vi, 1), 'm/s', 'cold') + box('Drukval', fmt(res.dP, 0), 'Pa');
+  $('c_table').innerHTML = rows([
+    ['Geometrie', g.name, ''],
+    ['Inlaat a × b', fmt(o.a * 1000, 0) + ' × ' + fmt(o.b * 1000, 0), 'mm'],
+    ['Diameter uitlaatpijp', fmt(o.De * 1000, 0), 'mm'],
+    ['Hoogte cilinder + kegel', fmt(g.Lb * o.D, 2) + ' + ' + fmt(g.Lc * o.D, 2), 'm'],
+    ['Effectief aantal omwentelingen N<sub>e</sub>'.replace(/<[^>]+>/g, ''), fmt(o.Ne, 2), '–'],
+    ['Gasdebiet per cycloon', fmt(o.Q / o.n, 0), 'm³/h'],
+    ['Viscositeit / dichtheid gas', fmt(air.mu * 1e6, 2) + ' / ' + fmt(air.rho, 3), 'µPa·s / kg/m³'],
+    ['d<sub>50</sub> (Lapple)'.replace(/<[^>]+>/g, ''), fmt(res.d50, 2), 'µm'],
+    ['Totaalrendement', fmt(res.etaOverall * 100, 3), '%'],
+    ['Poederverlies', fmt(loss, 2), 'kg/h'],
+    ['Stofconcentratie na cycloon', fmt(emis, 0), 'mg/m³'],
+    ['Drukval (Shepherd–Lapple)', fmt(res.dP, 0), 'Pa']
+  ]);
+  const cc = chartColors();
+  const eta = [], psd = [];
+  const lnsg = Math.log(Math.max(o.sg, 1.0001));
+  let fmax = 0;
+  for (let i = 0; i <= 160; i++) {
+    const d = Math.pow(10, -0.3 + 2.8 * i / 160);   // 0,5 … 316 µm
+    eta.push({ x: d, y: res.eta(d) * 100 });
+    const f = Math.exp(-0.5 * Math.pow(Math.log(d / o.dg) / lnsg, 2));
+    psd.push({ x: d, y: f }); fmax = Math.max(fmax, f);
+  }
+  psd.forEach(p => p.y = p.y / fmax * 100);
+  makeChart('chCyc', {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Fractierendement (%)', data: eta, borderColor: C.a, borderWidth: 2, pointRadius: 0 },
+      { label: 'Massaverdeling (relatief)', data: psd, borderColor: C.b, backgroundColor: 'rgba(56,189,248,0.12)', fill: 'origin', borderWidth: 1.5, pointRadius: 0 },
+      { label: 'd50', data: [{ x: res.d50, y: 0 }, { x: res.d50, y: 50 }], borderColor: C.r, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      plugins: { legend: { labels: { color: cc.text, boxWidth: 14 } }, tooltip: { callbacks: { title: c => fmt(c[0].parsed.x, 1) + ' µm', label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 1)}` } } },
+      scales: {
+        x: { type: 'logarithmic', min: 0.5, max: 300, title: { display: true, text: 'Deeltjesdiameter (µm)', color: cc.text },
+             ticks: { color: cc.text, callback: v => [0.5, 1, 2, 5, 10, 20, 50, 100, 200].includes(+v) ? v : '' }, grid: { color: cc.grid } },
+        y: { min: 0, max: 100, title: { display: true, text: '%', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } }
+      } }
+  });
+}
+
+// ============================================================
+// HULPFUNCTIES
+// ============================================================
+function makeChart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+}
+function download(name, text) {
+  const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportTable(id, name) {
+  const t = $(id);
+  if (!t || !t.rows.length) return;
+  const lines = [...t.rows].map(r => [...r.cells].map(c => {
+    const s = c.textContent.trim();
+    return /^-?[\d ]+(\.\d+)?$/.test(s) ? s.replace(/ /g, '').replace('.', ',') : '"' + s.replace(/"/g, '""') + '"';
+  }).join(';'));
+  download(name, lines.join('\n'));
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  initProducts();
+  dropAir();
+  calcBal();
+  document.querySelectorAll('.tab-content input, .tab-content select').forEach(el => {
+    if (!el.getAttribute('onchange')) el.addEventListener('keydown', e => { if (e.key === 'Enter') recalcActive(); });
+  });
+  new MutationObserver(() => recalcActive()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+});
+</script>
+</body>
+</html>

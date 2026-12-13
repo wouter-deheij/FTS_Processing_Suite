@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Invries- &amp; Ontdooitijd Calculator — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: var(--accent);
+  --primary-light: var(--accent);
+  --accent: #e67e22;
+  --success: #27ae60;
+  --danger: #e74c3c;
+  --warning: #f39c12;
+  --bg: #f0f4f8;
+  --card: #ffffff;
+  --text: #2c3e50;
+  --muted: #7f8c8d;
+  --border: #dce1e6;
+  --ice: #3498db;
+  --cold: #2c3e80;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { transition: background 0.3s, color 0.3s; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5; }
+.header { background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%); color:white; padding:18px 24px; }
+.header h1 { font-size:1.5rem; }
+.header p { font-size:0.85rem; opacity:0.85; margin-top:4px; }
+.container { max-width:1400px; margin:0 auto; padding:16px; }
+
+/* Tabs */
+.tab-bar { display:flex; gap:4px; margin-bottom:16px; flex-wrap:wrap; background:var(--card); padding:6px; border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+.tab-btn { padding:9px 16px; border:none; background:transparent; border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--muted); transition:all 0.15s; white-space:nowrap; }
+.tab-btn:hover { background:var(--bg); color:var(--text); }
+.tab-btn.active { background:var(--primary); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* Cards */
+.card { background:var(--card); border-radius:10px; padding:18px; margin-bottom:14px; box-shadow:0 1px 4px rgba(0,0,0,0.06); border:1px solid var(--border); }
+.card h3 { font-size:1rem; color:var(--primary); margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:6px; }
+.card h4 { font-size:0.9rem; color:var(--text); margin:12px 0 8px 0; }
+
+/* Layout */
+.layout { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.layout-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+@media (max-width:1000px) { .layout,.layout-3 { grid-template-columns:1fr; } }
+
+/* Forms */
+.form-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:10px; }
+.form-group { display:flex; flex-direction:column; gap:3px; }
+.form-group label { font-size:0.78rem; font-weight:600; color:var(--muted); text-transform:uppercase; }
+.form-group input,.form-group select { padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:0.88rem; background:white; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--primary-light); box-shadow:0 0 0 2px rgba(41,128,185,0.15); }
+
+/* Buttons */
+.btn { padding:10px 18px; border:none; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.88rem; transition:all 0.15s; }
+.btn-primary { background:linear-gradient(135deg,var(--accent),#d35400); color:white; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 3px 8px rgba(230,126,34,0.3); }
+.btn-secondary { background:var(--bg); color:var(--text); border:1px solid var(--border); font-size:0.8rem; padding:6px 14px; }
+.btn-secondary:hover { background:#e4e8ec; }
+.btn-success { background:var(--success); color:white; font-size:0.8rem; padding:6px 14px; }
+.btn-sm { font-size:0.78rem; padding:5px 12px; }
+
+/* Result boxes */
+.result-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+.result-box { background:linear-gradient(135deg,#f8f9fa,#eef2f7); border-radius:8px; padding:12px; text-align:center; border:1px solid var(--border); }
+.result-box .lbl { font-size:0.7rem; text-transform:uppercase; color:var(--muted); font-weight:600; }
+.result-box .val { font-size:1.3rem; font-weight:800; color:var(--primary); margin:4px 0; }
+.result-box .unit { font-size:0.72rem; color:var(--muted); }
+.result-box.highlight { border-color:var(--accent); background:linear-gradient(135deg,#fef5e7,#fdebd0); }
+.result-box.highlight .val { color:var(--accent); }
+.result-box.success { border-color:var(--success); background:linear-gradient(135deg,#eafaf1,#d5f5e3); }
+.result-box.success .val { color:var(--success); }
+.result-box.warning { border-color:var(--warning); background:linear-gradient(135deg,#fef9e7,#fdebd0); }
+.result-box.warning .val { color:var(--warning); }
+.result-box.cold { border-color:var(--ice); background:linear-gradient(135deg,#eaf2f8,#d4e6f1); }
+.result-box.cold .val { color:var(--ice); }
+
+/* Data table */
+.data-table-wrap { overflow-x:auto; max-height:400px; overflow-y:auto; }
+.data-table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+.data-table th { background:var(--primary); color:white; padding:8px 6px; text-align:left; font-weight:600; font-size:0.72rem; text-transform:uppercase; position:sticky; top:0; z-index:1; }
+.data-table td { padding:6px; border-bottom:1px solid var(--border); }
+.data-table tr:hover { background: var(--input-bg); }
+
+/* Chart */
+.chart-container { position:relative; width:100%; height:320px; }
+.chart-container.tall { height:400px; }
+
+/* Info box */
+.info-box { background:#eaf2f8; border-left:4px solid var(--primary-light); padding:10px 14px; border-radius:0 6px 6px 0; font-size:0.82rem; margin-bottom:12px; }
+.warn-box { background:#fef9e7; border-left:4px solid var(--warning); padding:10px 14px; border-radius:0 6px 6px 0; font-size:0.82rem; margin-bottom:12px; }
+
+/* Preset buttons */
+.preset-bar { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.preset-btn { padding:4px 10px; border:1px solid var(--border); border-radius:16px; background:white; cursor:pointer; font-size:0.75rem; transition:all 0.15s; }
+.preset-btn:hover { border-color:var(--primary-light); background:#eaf2f8; }
+
+/* Export bar */
+.export-bar { display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
+
+/* Phase bar */
+.phase-bar { display:flex; height:32px; border-radius:6px; overflow:hidden; margin:10px 0; font-size:0.7rem; font-weight:700; color:white; }
+.phase-bar .seg { display:flex; align-items:center; justify-content:center; transition:width 0.3s; min-width:0; }
+.phase-bar .precool { background:#3498db; }
+.phase-bar .phase-change { background:#2c3e80; }
+.phase-bar .subcool { background:#1abc9c; }
+
+.footer { text-align:center; padding:20px; font-size:0.75rem; color:var(--muted); margin-top:20px; }
+
+    /* Thema: zie assets/ps.css (geladen door theme.js) */
+</style>
+</head>
+<body>
+
+<header class="header" style="background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.3s, border-color 0.3s;">
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <h1 style="font-size: 1.3rem; font-weight: 700; color: var(--accent);">Invries- & Ontdooitijd Calculator</h1>
+    <span style="font-size: 0.8rem; color: var(--text-secondary);">The Processing Suite</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <button id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; transition: background 0.2s;">&#127769;</button>
+    <a href="index.html" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; text-decoration: none; font-size: 0.85rem; transition: background 0.2s; display: flex; align-items: center; gap: 0.5rem;">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="container">
+
+<!-- Tab bar -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('plank',this)">Invriestijd (Plank)</button>
+  <button class="tab-btn" onclick="switchTab('pham',this)">Invriestijd (Pham)</button>
+  <button class="tab-btn" onclick="switchTab('thaw',this)">Ontdooitijd</button>
+  <button class="tab-btn" onclick="switchTab('load',this)">Koellast Calculator</button>
+  <button class="tab-btn" onclick="switchTab('sensitivity',this)">Gevoeligheidsanalyse</button>
+</div>
+
+<!-- ==================== TAB 1: PLANK ==================== -->
+<div id="tab-plank" class="tab-content active">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h3>Invriestijd — Plank's Vergelijking</h3>
+        <div class="info-box">
+          <strong>Plank (1913)</strong> — t<sub>f</sub> = (&#955; &#183; &#961;<sub>f</sub>) / (T<sub>f</sub> &minus; T<sub>a</sub>) &times; (P&#183;a/h + R&#183;a&sup2;/k<sub>f</sub>). Berekent de tijd voor de faseovergang (latente warmte). Sensibele warmte wordt niet meegenomen.
+        </div>
+
+        <h4>Product Preset</h4>
+        <div class="preset-bar" id="plankPresets"></div>
+
+        <h4>Productgeometrie</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Geometrie</label>
+            <select id="p_shape" onchange="updatePlankShape()">
+              <option value="slab">Oneindige plaat</option>
+              <option value="cylinder">Oneindige cilinder</option>
+              <option value="sphere">Bol</option>
+              <option value="cube">Kubus</option>
+              <option value="finite_cyl">Eindige cilinder (L=d)</option>
+              <option value="brick">Baksteen (rechthoek)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dikte / Diameter a (mm)</label>
+            <input type="number" id="p_a" value="50" min="1" step="1">
+          </div>
+          <div class="form-group" id="p_brick_group" style="display:none;">
+            <label>Breedte b (mm)</label>
+            <input type="number" id="p_b" value="100" min="1" step="1">
+          </div>
+        </div>
+
+        <h4>Thermische Eigenschappen (bevroren)</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Watergehalte (%)</label>
+            <input type="number" id="p_water" value="74" min="0" max="100" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Vriespunt T<sub>f</sub> (&deg;C)</label>
+            <input type="number" id="p_Tf" value="-1.7" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>&#961;<sub>f</sub> (kg/m&sup3;)</label>
+            <input type="number" id="p_rho" value="1060" min="100" step="1">
+          </div>
+          <div class="form-group">
+            <label>k<sub>f</sub> (W/m&middot;K)</label>
+            <input type="number" id="p_kf" value="1.6" min="0.1" step="0.01">
+          </div>
+        </div>
+
+        <h4>Vriesomstandigheden</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Vriesapparaat</label>
+            <select id="p_equip" onchange="setEquipPreset()">
+              <option value="custom">Handmatig</option>
+              <option value="still_air">Stille lucht (batch)</option>
+              <option value="air_blast">Air blast</option>
+              <option value="impingement">Impingement</option>
+              <option value="spiral">Spiraalband</option>
+              <option value="fluidized">Fluidized bed</option>
+              <option value="plate">Plaatvriezen</option>
+              <option value="immersion">Onderdompeling</option>
+              <option value="cryogenic">Cryogeen</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>h (W/m&sup2;K)</label>
+            <input type="number" id="p_h" value="30" min="1" step="1">
+          </div>
+          <div class="form-group">
+            <label>T<sub>medium</sub> (&deg;C)</label>
+            <input type="number" id="p_Ta" value="-30" step="1">
+          </div>
+        </div>
+
+        <h4>Verpakking (optioneel)</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Verpakkingsdikte (mm)</label>
+            <input type="number" id="p_pkg_x" value="0" min="0" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>k<sub>verpakking</sub> (W/m&middot;K)</label>
+            <input type="number" id="p_pkg_k" value="0.03" min="0.001" step="0.001">
+          </div>
+          <div class="form-group">
+            <label>Materiaal</label>
+            <select id="p_pkg_mat" onchange="setPkgPreset()">
+              <option value="none">Geen</option>
+              <option value="cardboard">Karton</option>
+              <option value="pe">Polyethyleen (PE)</option>
+              <option value="pp">Polypropyleen (PP)</option>
+              <option value="ps">Polystyreen (PS)</option>
+              <option value="aluminum">Aluminium folie</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="calcPlank()" style="margin-top:8px;">Bereken Invriestijd</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Resultaten</h3>
+        <div id="plankResults"></div>
+      </div>
+      <div class="card">
+        <h3>Invriestijd vs. Dikte</h3>
+        <div class="chart-container"><canvas id="plankChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: PHAM ==================== -->
+<div id="tab-pham" class="tab-content">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h3>Invriestijd — Pham's Methode (1986)</h3>
+        <div class="info-box">
+          <strong>Pham (1986)</strong> — Voorkoeling + faseovergang (incl. onderkoeling tot de kerntemperatuur) bij de gemiddelde vriestemperatuur T<sub>fm</sub> = 1.8 + 0.263&middot;T<sub>c</sub> + 0.105&middot;T<sub>a</sub>. Nauwkeuriger dan Plank doordat sensibele warmte wordt meegenomen (&plusmn;10%).
+        </div>
+
+        <h4>Product Preset</h4>
+        <div class="preset-bar" id="phamPresets"></div>
+
+        <h4>Productgeometrie</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Geometrie</label>
+            <select id="ph_shape">
+              <option value="slab">Oneindige plaat</option>
+              <option value="cylinder">Oneindige cilinder</option>
+              <option value="sphere">Bol</option>
+              <option value="cube">Kubus</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dikte / Diameter a (mm)</label>
+            <input type="number" id="ph_a" value="50" min="1" step="1">
+          </div>
+        </div>
+
+        <h4>Temperaturen</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>T<sub>initieel</sub> (&deg;C)</label>
+            <input type="number" id="ph_Ti" value="20" step="1">
+          </div>
+          <div class="form-group">
+            <label>T<sub>finaal</sub> (&deg;C)</label>
+            <input type="number" id="ph_Tfinal" value="-18" step="1">
+          </div>
+          <div class="form-group">
+            <label>T<sub>medium</sub> (&deg;C)</label>
+            <input type="number" id="ph_Ta" value="-30" step="1">
+          </div>
+        </div>
+
+        <h4>Thermische Eigenschappen</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Watergehalte (%)</label>
+            <input type="number" id="ph_water" value="74" min="0" max="100" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Vriespunt T<sub>f</sub> (&deg;C)</label>
+            <input type="number" id="ph_Tf" value="-1.7" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>&#961; (kg/m&sup3;)</label>
+            <input type="number" id="ph_rho" value="1060" min="100" step="1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>k<sub>onbevroren</sub> (W/m&middot;K)</label>
+            <input type="number" id="ph_ku" value="0.48" min="0.01" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>k<sub>bevroren</sub> (W/m&middot;K)</label>
+            <input type="number" id="ph_kf" value="1.6" min="0.1" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>c<sub>p,onbevroren</sub> (kJ/kgK)</label>
+            <input type="number" id="ph_cu" value="3.52" min="0.5" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>c<sub>p,bevroren</sub> (kJ/kgK)</label>
+            <input type="number" id="ph_cf" value="2.1" min="0.5" step="0.01">
+          </div>
+        </div>
+
+        <h4>Vriesomstandigheden</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>h (W/m&sup2;K)</label>
+            <input type="number" id="ph_h" value="30" min="1" step="1">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="calcPham()" style="margin-top:8px;">Bereken Invriestijd (Pham)</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Resultaten</h3>
+        <div id="phamResults"></div>
+      </div>
+      <div class="card">
+        <h3>Tijdverdeling per Fase</h3>
+        <div class="chart-container"><canvas id="phamChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Temperatuurverloop (schematisch)</h3>
+        <div class="chart-container"><canvas id="phamTempChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 3: ONTDOOIEN ==================== -->
+<div id="tab-thaw" class="tab-content">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h3>Ontdooitijd Calculator</h3>
+        <div class="info-box">
+          <strong>Gemodificeerde Plank</strong> — Ontdooien is het omgekeerde van invriezen. De formule is analoog, maar met onbevroren eigenschappen en positieve mediumtemperatuur.
+        </div>
+
+        <h4>Product Preset</h4>
+        <div class="preset-bar" id="thawPresets"></div>
+
+        <h4>Productgeometrie</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Geometrie</label>
+            <select id="th_shape">
+              <option value="slab">Oneindige plaat</option>
+              <option value="cylinder">Oneindige cilinder</option>
+              <option value="sphere">Bol</option>
+              <option value="cube">Kubus</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dikte / Diameter a (mm)</label>
+            <input type="number" id="th_a" value="50" min="1" step="1">
+          </div>
+        </div>
+
+        <h4>Thermische Eigenschappen</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Watergehalte (%)</label>
+            <input type="number" id="th_water" value="74" min="0" max="100" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Vriespunt T<sub>f</sub> (&deg;C)</label>
+            <input type="number" id="th_Tf" value="-1.7" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>&#961; (kg/m&sup3;)</label>
+            <input type="number" id="th_rho" value="1000" min="100" step="1">
+          </div>
+          <div class="form-group">
+            <label>k<sub>onbevroren</sub> (W/m&middot;K)</label>
+            <input type="number" id="th_ku" value="0.48" min="0.01" step="0.01">
+          </div>
+        </div>
+
+        <h4>Ontdooimethode</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Methode</label>
+            <select id="th_method" onchange="setThawMethod()">
+              <option value="custom">Handmatig</option>
+              <option value="still_air">Stille lucht</option>
+              <option value="forced_air">Geforceerde lucht</option>
+              <option value="water">Water onderdompeling</option>
+              <option value="steam">Stoom</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>h (W/m&sup2;K)</label>
+            <input type="number" id="th_h" value="10" min="1" step="1">
+          </div>
+          <div class="form-group">
+            <label>T<sub>medium</sub> (&deg;C)</label>
+            <input type="number" id="th_Ta" value="20" step="1">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="calcThaw()" style="margin-top:8px;">Bereken Ontdooitijd</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Resultaten</h3>
+        <div id="thawResults"></div>
+      </div>
+      <div class="card">
+        <h3>Ontdooitijd vs. Methode</h3>
+        <div class="chart-container"><canvas id="thawChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: KOELLAST ==================== -->
+<div id="tab-load" class="tab-content">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h3>Koellast Calculator</h3>
+        <div class="info-box">
+          <strong>Totale koellast</strong> — Q<sub>totaal</sub> = Q<sub>voorkoeling</sub> + Q<sub>latent</sub> + Q<sub>onderkoeling</sub>. Berekent de totale hoeveelheid warmte die moet worden onttrokken en het benodigde koelvermogen.
+        </div>
+
+        <h4>Product Preset</h4>
+        <div class="preset-bar" id="loadPresets"></div>
+
+        <h4>Productgegevens</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Massa product (kg)</label>
+            <input type="number" id="ld_mass" value="100" min="0.1" step="1">
+          </div>
+          <div class="form-group">
+            <label>Watergehalte (%)</label>
+            <input type="number" id="ld_water" value="74" min="0" max="100" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Vriespunt T<sub>f</sub> (&deg;C)</label>
+            <input type="number" id="ld_Tf" value="-1.7" step="0.1">
+          </div>
+        </div>
+
+        <h4>Temperaturen</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>T<sub>initieel</sub> (&deg;C)</label>
+            <input type="number" id="ld_Ti" value="20" step="1">
+          </div>
+          <div class="form-group">
+            <label>T<sub>finaal</sub> (&deg;C)</label>
+            <input type="number" id="ld_Tfinal" value="-18" step="1">
+          </div>
+        </div>
+
+        <h4>Specifieke Warmte</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>c<sub>p,onbevroren</sub> (kJ/kgK)</label>
+            <input type="number" id="ld_cu" value="3.52" min="0.5" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>c<sub>p,bevroren</sub> (kJ/kgK)</label>
+            <input type="number" id="ld_cf" value="2.1" min="0.5" step="0.01">
+          </div>
+        </div>
+
+        <h4>Procesgegevens</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Invriestijd (min)</label>
+            <input type="number" id="ld_time" value="60" min="1" step="1">
+          </div>
+          <div class="form-group">
+            <label>Doorvoer (kg/h)</label>
+            <input type="number" id="ld_throughput" value="500" min="1" step="1">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="calcLoad()" style="margin-top:8px;">Bereken Koellast</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Resultaten</h3>
+        <div id="loadResults"></div>
+      </div>
+      <div class="card">
+        <h3>Warmteverdeling per Fase</h3>
+        <div class="chart-container"><canvas id="loadChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 5: GEVOELIGHEID ==================== -->
+<div id="tab-sensitivity" class="tab-content">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h3>Gevoeligheidsanalyse &amp; Monte Carlo</h3>
+        <div class="info-box">
+          Varieer de invoerparameters om te zien hoe gevoelig de invriestijd is voor onzekerheden in h, k<sub>f</sub>, dikte en watergehalte. De Monte Carlo simulatie genereert een verdeling van invriestijden.
+        </div>
+
+        <h4>Basiswaarden (uit Plank tab)</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Geometrie</label>
+            <select id="mc_shape">
+              <option value="slab">Oneindige plaat</option>
+              <option value="cylinder">Oneindige cilinder</option>
+              <option value="sphere">Bol</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dikte a (mm)</label>
+            <input type="number" id="mc_a" value="50" min="1" step="1">
+          </div>
+          <div class="form-group">
+            <label>h (W/m&sup2;K)</label>
+            <input type="number" id="mc_h" value="30" min="1" step="1">
+          </div>
+          <div class="form-group">
+            <label>T<sub>medium</sub> (&deg;C)</label>
+            <input type="number" id="mc_Ta" value="-30" step="1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Watergehalte (%)</label>
+            <input type="number" id="mc_water" value="74" min="0" max="100" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>T<sub>f</sub> (&deg;C)</label>
+            <input type="number" id="mc_Tf" value="-1.7" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>&#961;<sub>f</sub> (kg/m&sup3;)</label>
+            <input type="number" id="mc_rho" value="1060" min="100" step="1">
+          </div>
+          <div class="form-group">
+            <label>k<sub>f</sub> (W/m&middot;K)</label>
+            <input type="number" id="mc_kf" value="1.6" min="0.1" step="0.01">
+          </div>
+        </div>
+
+        <h4>Onzekerheid (spreiding &plusmn;%)</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>h (&plusmn;%)</label>
+            <input type="number" id="mc_h_var" value="20" min="0" max="50" step="1">
+          </div>
+          <div class="form-group">
+            <label>k<sub>f</sub> (&plusmn;%)</label>
+            <input type="number" id="mc_kf_var" value="15" min="0" max="50" step="1">
+          </div>
+          <div class="form-group">
+            <label>Dikte (&plusmn;%)</label>
+            <input type="number" id="mc_a_var" value="10" min="0" max="50" step="1">
+          </div>
+          <div class="form-group">
+            <label>Iteraties</label>
+            <input type="number" id="mc_n" value="5000" min="100" max="50000" step="100">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="runMonteCarlo()" style="margin-top:8px;">Start Monte Carlo Simulatie</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Resultaten</h3>
+        <div id="mcResults"></div>
+      </div>
+      <div class="card">
+        <h3>Verdeling Invriestijd</h3>
+        <div class="chart-container tall"><canvas id="mcChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scenario management -->
+<div class="card">
+  <h3>Scenario Beheer</h3>
+  <div class="export-bar" style="justify-content:flex-start; flex-wrap:wrap;">
+    <button class="btn-secondary btn-sm" onclick="saveScenario()">Scenario Opslaan</button>
+    <button class="btn-secondary btn-sm" onclick="loadScenario()">Scenario Laden</button>
+    <button class="btn-success btn-sm" onclick="exportCSV()">Export CSV</button>
+    <button class="btn-secondary btn-sm" onclick="printReport()">Print Rapport</button>
+  </div>
+</div>
+
+<div class="footer">
+  The Processing Suite &mdash; Invries- &amp; Ontdooitijd Calculator v1.0 &mdash; Plank (1913), Pham (1986)
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+const charts = {};
+let lastResults = {};
+
+// ============================================================
+// PRODUCT PRESETS
+// ============================================================
+const PRODUCTS = {
+  beef:       { name:'Rundvlees (mager)', water:74, Tf:-1.7, rho:1060, kf:1.6, ku:0.48, cu:3.52, cf:2.1 },
+  chicken:    { name:'Kip',               water:66, Tf:-2.8, rho:1040, kf:1.4, ku:0.45, cu:3.32, cf:1.8 },
+  fish_cod:   { name:'Vis (kabeljauw)',   water:81, Tf:-2.2, rho:1050, kf:1.8, ku:0.54, cu:3.78, cf:2.1 },
+  strawberry: { name:'Aardbeien',         water:92, Tf:-0.8, rho:960,  kf:2.2, ku:0.58, cu:4.00, cf:1.8 },
+  peas:       { name:'Erwten',            water:79, Tf:-1.0, rho:1020, kf:1.7, ku:0.50, cu:3.75, cf:2.0 },
+  bread:      { name:'Brood',             water:37, Tf:-5.0, rho:500,  kf:0.7, ku:0.28, cu:2.50, cf:1.4 },
+  icecream:   { name:'IJs (mix)',         water:60, Tf:-5.6, rho:600,  kf:1.0, ku:0.40, cu:3.10, cf:1.8 },
+  milk:       { name:'Melk',              water:87, Tf:-0.5, rho:1030, kf:2.0, ku:0.55, cu:3.93, cf:1.9 },
+  apple:      { name:'Appels',            water:84, Tf:-1.1, rho:980,  kf:1.9, ku:0.52, cu:3.73, cf:1.8 },
+  carrot:     { name:'Wortelen',          water:88, Tf:-1.4, rho:1040, kf:2.0, ku:0.54, cu:3.81, cf:1.9 },
+  potato:     { name:'Aardappelen',       water:79, Tf:-1.0, rho:1050, kf:1.7, ku:0.50, cu:3.63, cf:2.0 },
+  salmon:     { name:'Zalm',              water:64, Tf:-2.6, rho:1040, kf:1.3, ku:0.45, cu:3.18, cf:1.7 }
+};
+
+const EQUIP = {
+  still_air:  { h:12,  Ta:-36 },
+  air_blast:  { h:50,  Ta:-30 },
+  impingement:{ h:120, Ta:-40 },
+  spiral:     { h:35,  Ta:-40 },
+  fluidized:  { h:110, Ta:-40 },
+  plate:      { h:200, Ta:-40 },
+  immersion:  { h:300, Ta:-60 },
+  cryogenic:  { h:1500,Ta:-100 }
+};
+
+const THAW_METHODS = {
+  still_air:  { h:8,   Ta:20 },
+  forced_air: { h:30,  Ta:20 },
+  water:      { h:200, Ta:15 },
+  steam:      { h:800, Ta:100 }
+};
+
+const PKG_MATERIALS = {
+  none:     { x:0,    k:1 },
+  cardboard:{ x:2,    k:0.065 },
+  pe:       { x:0.1,  k:0.33 },
+  pp:       { x:0.1,  k:0.12 },
+  ps:       { x:1.5,  k:0.035 },
+  aluminum: { x:0.015,k:205 }
+};
+
+// Shape factors: P, R
+function getShapeFactors(shape) {
+  switch(shape) {
+    case 'slab':       return { P:1/2, R:1/8 };
+    case 'cylinder':   return { P:1/4, R:1/16 };
+    case 'sphere':     return { P:1/6, R:1/24 };
+    case 'cube':       return { P:1/6, R:1/24 };
+    case 'finite_cyl': return { P:1/6, R:1/24 };
+    case 'brick':      return { P:1/2, R:1/8 }; // approximation for smallest dim
+    default:           return { P:1/2, R:1/8 };
+  }
+}
+
+// ============================================================
+// INIT PRESETS
+// ============================================================
+function initPresets() {
+  ['plankPresets','phamPresets','thawPresets','loadPresets'].forEach(id => {
+    const el = document.getElementById(id);
+    el.innerHTML = Object.entries(PRODUCTS).map(([k,v]) =>
+      '<button class="preset-btn" onclick="applyPreset(\''+k+'\',\''+id.replace('Presets','')+'\')">' + v.name + '</button>'
+    ).join('');
+  });
+}
+
+function applyPreset(key, tab) {
+  const p = PRODUCTS[key];
+  if (!p) return;
+  if (tab === 'plank') {
+    document.getElementById('p_water').value = p.water;
+    document.getElementById('p_Tf').value = p.Tf;
+    document.getElementById('p_rho').value = p.rho;
+    document.getElementById('p_kf').value = p.kf;
+  } else if (tab === 'pham') {
+    document.getElementById('ph_water').value = p.water;
+    document.getElementById('ph_Tf').value = p.Tf;
+    document.getElementById('ph_rho').value = p.rho;
+    document.getElementById('ph_ku').value = p.ku;
+    document.getElementById('ph_kf').value = p.kf;
+    document.getElementById('ph_cu').value = p.cu;
+    document.getElementById('ph_cf').value = p.cf;
+  } else if (tab === 'thaw') {
+    document.getElementById('th_water').value = p.water;
+    document.getElementById('th_Tf').value = p.Tf;
+    document.getElementById('th_rho').value = 1000; // unfrozen
+    document.getElementById('th_ku').value = p.ku;
+  } else if (tab === 'load') {
+    document.getElementById('ld_water').value = p.water;
+    document.getElementById('ld_Tf').value = p.Tf;
+    document.getElementById('ld_cu').value = p.cu;
+    document.getElementById('ld_cf').value = p.cf;
+  }
+}
+
+function setEquipPreset() {
+  const key = document.getElementById('p_equip').value;
+  if (key === 'custom') return;
+  const eq = EQUIP[key];
+  document.getElementById('p_h').value = eq.h;
+  document.getElementById('p_Ta').value = eq.Ta;
+}
+
+function setThawMethod() {
+  const key = document.getElementById('th_method').value;
+  if (key === 'custom') return;
+  const m = THAW_METHODS[key];
+  document.getElementById('th_h').value = m.h;
+  document.getElementById('th_Ta').value = m.Ta;
+}
+
+function setPkgPreset() {
+  const key = document.getElementById('p_pkg_mat').value;
+  const m = PKG_MATERIALS[key];
+  document.getElementById('p_pkg_x').value = m.x;
+  document.getElementById('p_pkg_k').value = m.k;
+}
+
+function updatePlankShape() {
+  const shape = document.getElementById('p_shape').value;
+  document.getElementById('p_brick_group').style.display = shape === 'brick' ? '' : 'none';
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ============================================================
+// HELPER: result box
+// ============================================================
+function rb(label, value, unit, cls) {
+  return '<div class="result-box '+(cls||'')+'"><div class="lbl">'+label+'</div><div class="val">'+value+'</div><div class="unit">'+unit+'</div></div>';
+}
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function formatTime(seconds) {
+  if (seconds < 60) return seconds.toFixed(1) + ' s';
+  if (seconds < 3600) return (seconds/60).toFixed(1) + ' min';
+  return (seconds/3600).toFixed(2) + ' uur';
+}
+
+function formatTimeShort(seconds) {
+  if (seconds < 60) return seconds.toFixed(0) + 's';
+  if (seconds < 3600) return (seconds/60).toFixed(1) + 'min';
+  return (seconds/3600).toFixed(1) + 'h';
+}
+
+// ============================================================
+// PLANK CALCULATION
+// ============================================================
+function plankCalc(water, Tf, rho, kf, a_m, h, shape, pkg_x_m, pkg_k) {
+  const lambda = (water/100) * 334000; // J/kg
+  const sf = getShapeFactors(shape);
+  const dT = Math.abs(Tf) + Math.abs(-30); // placeholder, we use actual Ta
+  // This is the core function, Ta is passed separately
+  return function(Ta) {
+    const deltaT = Tf - Ta; // Tf is negative, Ta is more negative, so deltaT > 0
+    if (deltaT <= 0) return Infinity;
+    let convR = sf.P * a_m / h;
+    if (pkg_x_m > 0) {
+      convR = sf.P * a_m * (1/h + pkg_x_m/pkg_k);
+    }
+    const condR = sf.R * a_m * a_m / kf;
+    const tf = (lambda * rho / deltaT) * (convR + condR);
+    return Math.max(0, tf);
+  };
+}
+
+function calcPlank() {
+  const water = parseFloat(document.getElementById('p_water').value);
+  const Tf = parseFloat(document.getElementById('p_Tf').value);
+  const rho = parseFloat(document.getElementById('p_rho').value);
+  const kf = parseFloat(document.getElementById('p_kf').value);
+  const a_mm = parseFloat(document.getElementById('p_a').value);
+  const h = parseFloat(document.getElementById('p_h').value);
+  const Ta = parseFloat(document.getElementById('p_Ta').value);
+  const shape = document.getElementById('p_shape').value;
+  const pkg_x = parseFloat(document.getElementById('p_pkg_x').value);
+  const pkg_k = parseFloat(document.getElementById('p_pkg_k').value);
+
+  const a = a_mm / 1000;
+  const pkg_x_m = pkg_x / 1000;
+  const lambda = (water/100) * 334000;
+  const sf = getShapeFactors(shape);
+  const deltaT = Tf - Ta;
+
+  if (deltaT <= 0) {
+    document.getElementById('plankResults').innerHTML = '<div class="warn-box">T<sub>medium</sub> moet lager zijn dan het vriespunt!</div>';
+    return;
+  }
+
+  let convR = sf.P * a / h;
+  if (pkg_x_m > 0) {
+    convR = sf.P * a * (1/h + pkg_x_m/pkg_k);
+  }
+  const condR = sf.R * a * a / kf;
+  const tf = (lambda * rho / Math.abs(deltaT)) * (convR + condR);
+
+  const Bi = h * a / kf;
+  const R_conv = 1 / (h * 1); // per m²
+  const R_cond = a / (2 * kf); // simplified
+
+  lastResults.plank = { tf, lambda, rho, Tf, Ta, a, h, kf, shape, sf, Bi, pkg_x_m, pkg_k, water };
+
+  const html = '<div class="result-grid">' +
+    rb('Invriestijd', formatTime(tf), '', 'highlight') +
+    rb('Invriestijd', (tf/60).toFixed(1), 'minuten', 'cold') +
+    rb('Latente warmte', (lambda/1000).toFixed(1), 'kJ/kg') +
+    rb('Biot-getal', Bi.toFixed(2), 'Bi = h&middot;a/k<sub>f</sub>') +
+    rb('Shape P', sf.P.toFixed(4), '') +
+    rb('Shape R', sf.R.toFixed(4), '') +
+    rb('&Delta;T', Math.abs(deltaT).toFixed(1), '&deg;C') +
+    rb('Convectieve R', (convR).toExponential(2), 's&middot;K/J') +
+    '</div>' +
+    '<div class="info-box" style="margin-top:10px;">' +
+    (Bi < 0.1 ? '<strong>Bi &lt; 0.1:</strong> Oppervlakteweerstand domineert. De h-waarde is bepalend voor de invriestijd.' :
+     Bi > 10 ? '<strong>Bi &gt; 10:</strong> Interne weerstand domineert. De thermische geleidbaarheid en dikte zijn bepalend.' :
+     '<strong>0.1 &lt; Bi &lt; 10:</strong> Zowel oppervlakte- als interne weerstand zijn significant.') +
+    '</div>';
+
+  document.getElementById('plankResults').innerHTML = html;
+
+  // Chart: freezing time vs thickness
+  destroyChart('plankChart');
+  const thicknesses = [];
+  const times = [];
+  for (let d = 5; d <= 200; d += 5) {
+    const a_i = d / 1000;
+    let cR = sf.P * a_i / h;
+    if (pkg_x_m > 0) cR = sf.P * a_i * (1/h + pkg_x_m/pkg_k);
+    const cdR = sf.R * a_i * a_i / kf;
+    const t = (lambda * rho / Math.abs(deltaT)) * (cR + cdR);
+    thicknesses.push(d);
+    times.push(t / 60); // minutes
+  }
+
+  charts['plankChart'] = new Chart(document.getElementById('plankChart'), {
+    type: 'line',
+    data: {
+      labels: thicknesses,
+      datasets: [{
+        label: 'Invriestijd (min)',
+        data: times,
+        borderColor: '#2c3e80',
+        backgroundColor: 'rgba(44,62,128,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0
+      }, {
+        label: 'Huidig punt',
+        data: thicknesses.map((d,i) => d === a_mm ? times[i] : null),
+        borderColor: '#e67e22',
+        backgroundColor: '#e67e22',
+        pointRadius: 8,
+        pointStyle: 'star',
+        showLine: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { title: { display: true, text: 'Invriestijd vs. Productdikte — ' + shape } },
+      scales: {
+        x: { title: { display: true, text: 'Dikte / Diameter (mm)' } },
+        y: { title: { display: true, text: 'Invriestijd (min)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ============================================================
+// PHAM CALCULATION
+// ============================================================
+function calcPham() {
+  const water = parseFloat(document.getElementById('ph_water').value);
+  const Tf = parseFloat(document.getElementById('ph_Tf').value);
+  const Ti = parseFloat(document.getElementById('ph_Ti').value);
+  const Tfinal = parseFloat(document.getElementById('ph_Tfinal').value);
+  const Ta = parseFloat(document.getElementById('ph_Ta').value);
+  const rho = parseFloat(document.getElementById('ph_rho').value);
+  const ku = parseFloat(document.getElementById('ph_ku').value);
+  const kf = parseFloat(document.getElementById('ph_kf').value);
+  const cu = parseFloat(document.getElementById('ph_cu').value) * 1000; // J/kgK
+  const cf = parseFloat(document.getElementById('ph_cf').value) * 1000;
+  const a_mm = parseFloat(document.getElementById('ph_a').value);
+  const h = parseFloat(document.getElementById('ph_h').value);
+  const shape = document.getElementById('ph_shape').value;
+
+  const a = a_mm / 1000;
+  const lambda = (water/100) * 334000;
+  const sf = getShapeFactors(shape);
+
+  // Pham (1986): gemiddelde vriestemperatuur T_fm = 1.8 + 0.263·T_c + 0.105·T_a
+  // (T_c = eindtemperatuur kern). T_fm mag niet boven het beginvriespunt liggen.
+  const Tf_avg = Math.min(Tf, 1.8 + 0.263 * Tfinal + 0.105 * Ta);
+
+  // Geometrie-/weerstandsterm. Pham: (R/(E·h))·(1 + Bi/2) met Bi = h·R/k_f.
+  // Met de Plank-vormfactoren (a = dikte/diameter) is dit identiek aan P·a/h + R·a²/k_f.
+  const geom = sf.P * a / h + sf.R * a * a / kf;
+
+  // Fase 1: voorkoeling (Ti -> T_fm), ΔT1 = (Ti + T_fm)/2 - Ta
+  const dH1 = rho * cu * (Ti - Tf_avg); // J/m³
+  const dT1_mean = (Ti + Tf_avg) / 2 - Ta;
+  const t1 = dT1_mean > 0 ? (dH1 / dT1_mean) * geom : 0;
+
+  // Fase 2 (Pham ΔH2 = ρ·[L + c_f·(T_fm - T_c)], ΔT2 = T_fm - Ta).
+  // Voor de weergave gesplitst in faseovergang (L) en onderkoeling (c_f·ΔT).
+  const dT2_mean = Tf_avg - Ta;
+  const dH2 = rho * lambda; // J/m³
+  const t2 = dT2_mean > 0 ? (dH2 / dT2_mean) * geom : 0;
+  const dH3 = rho * cf * Math.max(Tf_avg - Tfinal, 0); // J/m³
+  const t3 = dT2_mean > 0 ? (dH3 / dT2_mean) * geom : 0;
+  if (dT2_mean <= 0 || Tfinal <= Ta) {
+    document.getElementById('phamResults').innerHTML = '<div class="warn-box">T<sub>medium</sub> moet lager zijn dan de gewenste eindtemperatuur en de gemiddelde vriestemperatuur.</div>';
+    return;
+  }
+
+  const t_total = t1 + t2 + t3;
+
+  // Energy per kg
+  const Q1_kg = cu * (Ti - Tf_avg) / 1000; // kJ/kg
+  const Q2_kg = lambda / 1000;
+  const Q3_kg = cf * (Tf_avg - Tfinal) / 1000;
+  const Q_total_kg = Q1_kg + Q2_kg + Q3_kg;
+
+  lastResults.pham = { t1, t2, t3, t_total, Q1_kg, Q2_kg, Q3_kg, Q_total_kg, Ti, Tf, Tf_avg, Tfinal, Ta };
+
+  const pct1 = (t1/t_total*100).toFixed(1);
+  const pct2 = (t2/t_total*100).toFixed(1);
+  const pct3 = (t3/t_total*100).toFixed(1);
+
+  let html = '<div class="result-grid">' +
+    rb('Totale Invriestijd', formatTime(t_total), '', 'highlight') +
+    rb('Voorkoeling', formatTime(t1), pct1 + '%', 'cold') +
+    rb('Faseovergang', formatTime(t2), pct2 + '%', 'cold') +
+    rb('Onderkoeling', formatTime(t3), pct3 + '%', 'cold') +
+    rb('Q totaal', Q_total_kg.toFixed(1), 'kJ/kg') +
+    rb('Q voorkoeling', Q1_kg.toFixed(1), 'kJ/kg') +
+    rb('Q latent', Q2_kg.toFixed(1), 'kJ/kg') +
+    rb('Q onderkoeling', Q3_kg.toFixed(1), 'kJ/kg') +
+    '</div>';
+
+  // Phase bar
+  html += '<h4>Tijdverdeling</h4>';
+  html += '<div class="phase-bar">' +
+    '<div class="seg precool" style="width:'+pct1+'%">' + (parseFloat(pct1)>8?'Voorkoeling '+pct1+'%':'') + '</div>' +
+    '<div class="seg phase-change" style="width:'+pct2+'%">' + (parseFloat(pct2)>8?'Faseovergang '+pct2+'%':'') + '</div>' +
+    '<div class="seg subcool" style="width:'+pct3+'%">' + (parseFloat(pct3)>8?'Onderkoeling '+pct3+'%':'') + '</div>' +
+    '</div>';
+
+  document.getElementById('phamResults').innerHTML = html;
+
+  // Pie chart: time distribution
+  destroyChart('phamChart');
+  charts['phamChart'] = new Chart(document.getElementById('phamChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Voorkoeling', 'Faseovergang', 'Onderkoeling'],
+      datasets: [{
+        data: [t1, t2, t3],
+        backgroundColor: ['#3498db', '#2c3e80', '#1abc9c'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: 'Tijdverdeling per Fase' },
+        tooltip: { callbacks: { label: function(ctx) {
+          return ctx.label + ': ' + formatTime(ctx.raw) + ' (' + (ctx.raw/t_total*100).toFixed(1) + '%)';
+        }}}
+      }
+    }
+  });
+
+  // Temperature profile chart
+  destroyChart('phamTempChart');
+  const tempData = [];
+  const timeData = [];
+  // Phase 1: linear from Ti to Tf_avg
+  const nPts = 50;
+  for (let i = 0; i <= nPts; i++) {
+    const frac = i / nPts;
+    timeData.push(frac * t1 / 60);
+    tempData.push(Ti - frac * (Ti - Tf_avg));
+  }
+  // Phase 2: constant at Tf_avg (approximately)
+  for (let i = 1; i <= nPts; i++) {
+    const frac = i / nPts;
+    timeData.push((t1 + frac * t2) / 60);
+    tempData.push(Tf_avg);
+  }
+  // Phase 3: linear from Tf_avg to Tfinal
+  for (let i = 1; i <= nPts; i++) {
+    const frac = i / nPts;
+    timeData.push((t1 + t2 + frac * t3) / 60);
+    tempData.push(Tf_avg - frac * (Tf_avg - Tfinal));
+  }
+
+  charts['phamTempChart'] = new Chart(document.getElementById('phamTempChart'), {
+    type: 'line',
+    data: {
+      labels: timeData.map(t => t.toFixed(1)),
+      datasets: [{
+        label: 'Producttemperatuur (°C)',
+        data: tempData,
+        borderColor: '#2c3e80',
+        backgroundColor: 'rgba(44,62,128,0.1)',
+        fill: true,
+        tension: 0.1,
+        pointRadius: 0
+      }, {
+        label: 'T medium',
+        data: timeData.map(() => Ta),
+        borderColor: '#e74c3c',
+        borderDash: [5,5],
+        pointRadius: 0
+      }, {
+        label: 'Vriespunt',
+        data: timeData.map(() => Tf),
+        borderColor: '#3498db',
+        borderDash: [3,3],
+        pointRadius: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { title: { display: true, text: 'Temperatuurverloop (schematisch)' } },
+      scales: {
+        x: { title: { display: true, text: 'Tijd (min)' }, ticks: { maxTicksLimit: 10 } },
+        y: { title: { display: true, text: 'Temperatuur (°C)' } }
+      }
+    }
+  });
+}
+
+// ============================================================
+// THAW CALCULATION
+// ============================================================
+function calcThaw() {
+  const water = parseFloat(document.getElementById('th_water').value);
+  const Tf = parseFloat(document.getElementById('th_Tf').value);
+  const rho = parseFloat(document.getElementById('th_rho').value);
+  const ku = parseFloat(document.getElementById('th_ku').value);
+  const a_mm = parseFloat(document.getElementById('th_a').value);
+  const h = parseFloat(document.getElementById('th_h').value);
+  const Ta = parseFloat(document.getElementById('th_Ta').value);
+  const shape = document.getElementById('th_shape').value;
+
+  const a = a_mm / 1000;
+  const lambda = (water/100) * 334000;
+  const sf = getShapeFactors(shape);
+
+  // For thawing: deltaT = Ta - Tf (Ta > Tf)
+  const deltaT = Ta - Tf;
+  if (deltaT <= 0) {
+    document.getElementById('thawResults').innerHTML = '<div class="warn-box">T<sub>medium</sub> moet hoger zijn dan het vriespunt!</div>';
+    return;
+  }
+
+  // Thawing uses unfrozen thermal conductivity (lower than frozen)
+  const convR = sf.P * a / h;
+  const condR = sf.R * a * a / ku;
+  const t_thaw = (lambda * rho / deltaT) * (convR + condR);
+
+  const Bi = h * a / ku;
+
+  lastResults.thaw = { t_thaw, lambda, rho, Tf, Ta, a, h, ku, shape, Bi };
+
+  let html = '<div class="result-grid">' +
+    rb('Ontdooitijd', formatTime(t_thaw), '', 'highlight') +
+    rb('Ontdooitijd', (t_thaw/60).toFixed(1), 'minuten', 'cold') +
+    rb('Latente warmte', (lambda/1000).toFixed(1), 'kJ/kg') +
+    rb('Biot-getal', Bi.toFixed(2), '') +
+    rb('&Delta;T', deltaT.toFixed(1), '&deg;C') +
+    '</div>';
+
+  html += '<div class="info-box" style="margin-top:10px;">' +
+    'Ontdooien duurt typisch <strong>langer</strong> dan invriezen bij vergelijkbare &Delta;T, omdat k<sub>onbevroren</sub> (' + ku.toFixed(2) + ' W/mK) veel lager is dan k<sub>bevroren</sub>.' +
+    '</div>';
+
+  document.getElementById('thawResults').innerHTML = html;
+
+  // Chart: compare thawing methods
+  destroyChart('thawChart');
+  const methods = ['still_air','forced_air','water','steam'];
+  const methodNames = ['Stille lucht','Geforceerde lucht','Water','Stoom'];
+  const methodTimes = methods.map(m => {
+    const cfg = THAW_METHODS[m];
+    const dT = cfg.Ta - Tf;
+    if (dT <= 0) return 0;
+    const cR = sf.P * a / cfg.h;
+    const cdR = sf.R * a * a / ku;
+    return (lambda * rho / dT) * (cR + cdR) / 60; // minutes
+  });
+
+  charts['thawChart'] = new Chart(document.getElementById('thawChart'), {
+    type: 'bar',
+    data: {
+      labels: methodNames,
+      datasets: [{
+        label: 'Ontdooitijd (min)',
+        data: methodTimes,
+        backgroundColor: ['#3498db','#2980b9','#1abc9c','#e74c3c'],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { title: { display: true, text: 'Ontdooitijd per Methode — ' + a_mm + 'mm ' + shape } },
+      scales: {
+        y: { title: { display: true, text: 'Ontdooitijd (min)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ============================================================
+// COOLING LOAD CALCULATION
+// ============================================================
+function calcLoad() {
+  const mass = parseFloat(document.getElementById('ld_mass').value);
+  const water = parseFloat(document.getElementById('ld_water').value);
+  const Tf = parseFloat(document.getElementById('ld_Tf').value);
+  const Ti = parseFloat(document.getElementById('ld_Ti').value);
+  const Tfinal = parseFloat(document.getElementById('ld_Tfinal').value);
+  const cu = parseFloat(document.getElementById('ld_cu').value); // kJ/kgK
+  const cf = parseFloat(document.getElementById('ld_cf').value);
+  const t_freeze = parseFloat(document.getElementById('ld_time').value) * 60; // seconds
+  const throughput = parseFloat(document.getElementById('ld_throughput').value);
+
+  const lambda = (water/100) * 334; // kJ/kg
+
+  // Q per kg
+  const Q_precool = cu * (Ti - Tf); // kJ/kg
+  const Q_latent = lambda; // kJ/kg
+  const Q_subcool = cf * (Tf - Tfinal); // kJ/kg (Tf > Tfinal, both negative, so Tf-Tfinal > 0 if Tf > Tfinal)
+  const Q_total = Q_precool + Q_latent + Q_subcool; // kJ/kg
+
+  // Total for batch
+  const Q_batch = Q_total * mass; // kJ
+  const P_batch = Q_batch / t_freeze; // kW
+
+  // Continuous
+  const Q_continuous = Q_total * throughput / 3600; // kW (throughput in kg/h)
+
+  lastResults.load = { Q_precool, Q_latent, Q_subcool, Q_total, Q_batch, P_batch, Q_continuous, mass, throughput };
+
+  const pct1 = (Q_precool/Q_total*100).toFixed(1);
+  const pct2 = (Q_latent/Q_total*100).toFixed(1);
+  const pct3 = (Q_subcool/Q_total*100).toFixed(1);
+
+  let html = '<div class="result-grid">' +
+    rb('Q totaal/kg', Q_total.toFixed(1), 'kJ/kg', 'highlight') +
+    rb('Q voorkoeling', Q_precool.toFixed(1), 'kJ/kg (' + pct1 + '%)') +
+    rb('Q latent', Q_latent.toFixed(1), 'kJ/kg (' + pct2 + '%)') +
+    rb('Q onderkoeling', Q_subcool.toFixed(1), 'kJ/kg (' + pct3 + '%)') +
+    '</div>' +
+    '<div class="result-grid">' +
+    rb('Q batch (' + mass + ' kg)', Q_batch.toFixed(0), 'kJ', 'cold') +
+    rb('Q batch', (Q_batch/3600).toFixed(2), 'kWh') +
+    rb('Koelvermogen (batch)', P_batch.toFixed(2), 'kW', 'warning') +
+    rb('Koelvermogen (continu)', Q_continuous.toFixed(2), 'kW @ ' + throughput + ' kg/h', 'warning') +
+    '</div>';
+
+  // Phase bar
+  html += '<h4>Warmteverdeling</h4>';
+  html += '<div class="phase-bar">' +
+    '<div class="seg precool" style="width:'+pct1+'%">' + (parseFloat(pct1)>8?'Voorkoeling '+pct1+'%':'') + '</div>' +
+    '<div class="seg phase-change" style="width:'+pct2+'%">' + (parseFloat(pct2)>8?'Latent '+pct2+'%':'') + '</div>' +
+    '<div class="seg subcool" style="width:'+pct3+'%">' + (parseFloat(pct3)>8?'Onderkoeling '+pct3+'%':'') + '</div>' +
+    '</div>';
+
+  document.getElementById('loadResults').innerHTML = html;
+
+  // Chart
+  destroyChart('loadChart');
+  charts['loadChart'] = new Chart(document.getElementById('loadChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Voorkoeling (' + pct1 + '%)', 'Latente warmte (' + pct2 + '%)', 'Onderkoeling (' + pct3 + '%)'],
+      datasets: [{
+        data: [Q_precool, Q_latent, Q_subcool],
+        backgroundColor: ['#3498db', '#2c3e80', '#1abc9c'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: 'Warmteverdeling per Fase (kJ/kg)' },
+        tooltip: { callbacks: { label: function(ctx) {
+          return ctx.label + ': ' + ctx.raw.toFixed(1) + ' kJ/kg';
+        }}}
+      }
+    }
+  });
+}
+
+// ============================================================
+// MONTE CARLO
+// ============================================================
+function runMonteCarlo() {
+  const shape = document.getElementById('mc_shape').value;
+  const a_mm = parseFloat(document.getElementById('mc_a').value);
+  const h = parseFloat(document.getElementById('mc_h').value);
+  const Ta = parseFloat(document.getElementById('mc_Ta').value);
+  const water = parseFloat(document.getElementById('mc_water').value);
+  const Tf = parseFloat(document.getElementById('mc_Tf').value);
+  const rho = parseFloat(document.getElementById('mc_rho').value);
+  const kf = parseFloat(document.getElementById('mc_kf').value);
+  const h_var = parseFloat(document.getElementById('mc_h_var').value) / 100;
+  const kf_var = parseFloat(document.getElementById('mc_kf_var').value) / 100;
+  const a_var = parseFloat(document.getElementById('mc_a_var').value) / 100;
+  const N = parseInt(document.getElementById('mc_n').value);
+
+  const lambda = (water/100) * 334000;
+  const sf = getShapeFactors(shape);
+  const deltaT = Math.abs(Tf - Ta);
+
+  if (deltaT <= 0) {
+    document.getElementById('mcResults').innerHTML = '<div class="warn-box">Ongeldige temperaturen!</div>';
+    return;
+  }
+
+  // Box-Muller for normal distribution
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  const results = [];
+  for (let i = 0; i < N; i++) {
+    const h_i = h * (1 + h_var * randn());
+    const kf_i = kf * (1 + kf_var * randn());
+    const a_i = (a_mm * (1 + a_var * randn())) / 1000;
+    if (h_i <= 0 || kf_i <= 0 || a_i <= 0) continue;
+    const convR = sf.P * a_i / h_i;
+    const condR = sf.R * a_i * a_i / kf_i;
+    const tf = (lambda * rho / deltaT) * (convR + condR);
+    if (tf > 0 && isFinite(tf)) results.push(tf / 60); // minutes
+  }
+
+  results.sort((a, b) => a - b);
+  const n = results.length;
+  const mean = results.reduce((s, v) => s + v, 0) / n;
+  const std = Math.sqrt(results.reduce((s, v) => s + (v - mean) ** 2, 0) / n);
+  const p5 = results[Math.floor(n * 0.05)];
+  const p50 = results[Math.floor(n * 0.50)];
+  const p95 = results[Math.floor(n * 0.95)];
+  const min = results[0];
+  const max = results[n - 1];
+
+  let html = '<div class="result-grid">' +
+    rb('Gemiddelde', mean.toFixed(1), 'min', 'highlight') +
+    rb('Std. Dev.', std.toFixed(1), 'min') +
+    rb('P5', p5.toFixed(1), 'min', 'success') +
+    rb('Mediaan (P50)', p50.toFixed(1), 'min') +
+    rb('P95', p95.toFixed(1), 'min', 'warning') +
+    rb('Min', min.toFixed(1), 'min') +
+    rb('Max', max.toFixed(1), 'min') +
+    rb('Iteraties', n, '') +
+    '</div>';
+
+  document.getElementById('mcResults').innerHTML = html;
+
+  // Histogram
+  destroyChart('mcChart');
+  const nBins = 40;
+  const binWidth = (max - min) / nBins;
+  const bins = new Array(nBins).fill(0);
+  const binLabels = [];
+  for (let i = 0; i < nBins; i++) {
+    const lo = min + i * binWidth;
+    binLabels.push(lo.toFixed(1));
+    results.forEach(v => {
+      if (v >= lo && v < lo + binWidth) bins[i]++;
+    });
+  }
+
+  // Color bins: P5-P95 range
+  const colors = binLabels.map(l => {
+    const v = parseFloat(l);
+    if (v < p5 || v > p95) return 'rgba(231,76,60,0.6)';
+    if (v < p50) return 'rgba(52,152,219,0.6)';
+    return 'rgba(26,188,156,0.6)';
+  });
+
+  charts['mcChart'] = new Chart(document.getElementById('mcChart'), {
+    type: 'bar',
+    data: {
+      labels: binLabels,
+      datasets: [{
+        label: 'Frequentie',
+        data: bins,
+        backgroundColor: colors,
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: 'Monte Carlo Verdeling Invriestijd (N=' + n + ')' },
+        legend: { display: false }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Invriestijd (min)' }, ticks: { maxTicksLimit: 15 } },
+        y: { title: { display: true, text: 'Frequentie' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ============================================================
+// SCENARIO MANAGEMENT
+// ============================================================
+function saveScenario() {
+  const name = prompt('Naam voor dit scenario:', 'Scenario ' + new Date().toLocaleDateString('nl-NL'));
+  if (!name) return;
+  const scenario = {
+    name,
+    date: new Date().toISOString(),
+    results: lastResults,
+    inputs: {}
+  };
+  // Collect all inputs
+  document.querySelectorAll('input, select').forEach(el => {
+    if (el.id) scenario.inputs[el.id] = el.value;
+  });
+  const blob = new Blob([JSON.stringify(scenario, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/\s+/g, '_') + '.json';
+  a.click();
+}
+
+function loadScenario() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        const scenario = JSON.parse(ev.target.result);
+        if (scenario.inputs) {
+          Object.entries(scenario.inputs).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+          });
+        }
+        alert('Scenario "' + scenario.name + '" geladen!');
+      } catch(err) { alert('Fout bij laden: ' + err.message); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function exportCSV() {
+  let csv = 'Parameter,Waarde,Eenheid\n';
+  if (lastResults.plank) {
+    const r = lastResults.plank;
+    csv += 'Type,Plank Invriestijd,\n';
+    csv += 'Invriestijd,' + (r.tf/60).toFixed(2) + ',min\n';
+    csv += 'Geometrie,' + r.shape + ',\n';
+    csv += 'Dikte,' + (r.a*1000).toFixed(1) + ',mm\n';
+    csv += 'h,' + r.h + ',W/m2K\n';
+    csv += 'T_medium,' + r.Ta + ',°C\n';
+    csv += 'Biot,' + r.Bi.toFixed(3) + ',\n';
+  }
+  if (lastResults.pham) {
+    const r = lastResults.pham;
+    csv += '\nType,Pham Invriestijd,\n';
+    csv += 'Totale tijd,' + (r.t_total/60).toFixed(2) + ',min\n';
+    csv += 'Voorkoeling,' + (r.t1/60).toFixed(2) + ',min\n';
+    csv += 'Faseovergang,' + (r.t2/60).toFixed(2) + ',min\n';
+    csv += 'Onderkoeling,' + (r.t3/60).toFixed(2) + ',min\n';
+    csv += 'Q totaal,' + r.Q_total_kg.toFixed(1) + ',kJ/kg\n';
+  }
+  if (lastResults.thaw) {
+    const r = lastResults.thaw;
+    csv += '\nType,Ontdooitijd,\n';
+    csv += 'Ontdooitijd,' + (r.t_thaw/60).toFixed(2) + ',min\n';
+  }
+  if (lastResults.load) {
+    const r = lastResults.load;
+    csv += '\nType,Koellast,\n';
+    csv += 'Q totaal/kg,' + r.Q_total.toFixed(1) + ',kJ/kg\n';
+    csv += 'Q batch,' + r.Q_batch.toFixed(0) + ',kJ\n';
+    csv += 'Koelvermogen batch,' + r.P_batch.toFixed(2) + ',kW\n';
+    csv += 'Koelvermogen continu,' + r.Q_continuous.toFixed(2) + ',kW\n';
+  }
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'invriestijd_resultaten.csv';
+  a.click();
+}
+
+function printReport() {
+  const w = window.open('', '_blank');
+  let html = '<html><head><title>Invriestijd Rapport</title>';
+  html += '<style>body{font-family:Arial,sans-serif;padding:30px;color: var(--text-primary);}';
+  html += 'h1{color:#1a5276;border-bottom:3px solid #2980b9;padding-bottom:10px;}';
+  html += 'h2{color:#2980b9;margin-top:20px;}';
+  html += 'table{border-collapse:collapse;width:100%;margin:10px 0;}';
+  html += 'th,td{border:1px solid #dce1e6;padding:8px;text-align:left;}';
+  html += 'th{background:#1a5276;color:white;}';
+  html += '.highlight{background:#fef5e7;font-weight:bold;}';
+  html += '</style></head><body>';
+  html += '<h1>Invries- &amp; Ontdooitijd Rapport</h1>';
+  html += '<p>Gegenereerd: ' + new Date().toLocaleString('nl-NL') + '</p>';
+
+  if (lastResults.plank) {
+    const r = lastResults.plank;
+    html += '<h2>Plank Invriestijd</h2>';
+    html += '<table><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr>';
+    html += '<tr class="highlight"><td>Invriestijd</td><td>' + (r.tf/60).toFixed(2) + '</td><td>min</td></tr>';
+    html += '<tr><td>Geometrie</td><td>' + r.shape + '</td><td></td></tr>';
+    html += '<tr><td>Dikte/Diameter</td><td>' + (r.a*1000).toFixed(1) + '</td><td>mm</td></tr>';
+    html += '<tr><td>h</td><td>' + r.h + '</td><td>W/m&sup2;K</td></tr>';
+    html += '<tr><td>T medium</td><td>' + r.Ta + '</td><td>&deg;C</td></tr>';
+    html += '<tr><td>Biot-getal</td><td>' + r.Bi.toFixed(3) + '</td><td></td></tr>';
+    html += '</table>';
+  }
+  if (lastResults.pham) {
+    const r = lastResults.pham;
+    html += '<h2>Pham Invriestijd (drie-fasen)</h2>';
+    html += '<table><tr><th>Fase</th><th>Tijd (min)</th><th>Q (kJ/kg)</th></tr>';
+    html += '<tr><td>Voorkoeling</td><td>' + (r.t1/60).toFixed(2) + '</td><td>' + r.Q1_kg.toFixed(1) + '</td></tr>';
+    html += '<tr><td>Faseovergang</td><td>' + (r.t2/60).toFixed(2) + '</td><td>' + r.Q2_kg.toFixed(1) + '</td></tr>';
+    html += '<tr><td>Onderkoeling</td><td>' + (r.t3/60).toFixed(2) + '</td><td>' + r.Q3_kg.toFixed(1) + '</td></tr>';
+    html += '<tr class="highlight"><td>Totaal</td><td>' + (r.t_total/60).toFixed(2) + '</td><td>' + r.Q_total_kg.toFixed(1) + '</td></tr>';
+    html += '</table>';
+  }
+  if (lastResults.thaw) {
+    const r = lastResults.thaw;
+    html += '<h2>Ontdooitijd</h2>';
+    html += '<table><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr>';
+    html += '<tr class="highlight"><td>Ontdooitijd</td><td>' + (r.t_thaw/60).toFixed(2) + '</td><td>min</td></tr>';
+    html += '</table>';
+  }
+  if (lastResults.load) {
+    const r = lastResults.load;
+    html += '<h2>Koellast</h2>';
+    html += '<table><tr><th>Parameter</th><th>Waarde</th><th>Eenheid</th></tr>';
+    html += '<tr><td>Q totaal/kg</td><td>' + r.Q_total.toFixed(1) + '</td><td>kJ/kg</td></tr>';
+    html += '<tr><td>Q batch</td><td>' + r.Q_batch.toFixed(0) + '</td><td>kJ</td></tr>';
+    html += '<tr class="highlight"><td>Koelvermogen (batch)</td><td>' + r.P_batch.toFixed(2) + '</td><td>kW</td></tr>';
+    html += '<tr class="highlight"><td>Koelvermogen (continu)</td><td>' + r.Q_continuous.toFixed(2) + '</td><td>kW</td></tr>';
+    html += '</table>';
+  }
+
+  html += '<p style="margin-top:30px;color:#7f8c8d;font-size:0.8rem;">The Processing Suite &mdash; Invries- &amp; Ontdooitijd Calculator v1.0</p>';
+  html += '</body></html>';
+  w.document.write(html);
+  w.document.close();
+  w.print();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload = function() {
+  initPresets();
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>CIP-reiniging — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="lib/cip.js"></script>
+<style>
+:root { --accent: #e67e22; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; }
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; font-weight:400; }
+.hdr-right { display:flex; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); padding:0.5rem 1rem; border-radius:0.5rem; text-decoration:none; font-size:0.85rem; }
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; }
+.tab-btn:hover { background:rgba(230,126,34,0.08); } .tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; } .tab-content.active { display:block; }
+.presetbar { display:flex; flex-wrap:wrap; gap:0.5rem; padding:0.75rem 2rem; border-bottom:1px solid var(--border); align-items:center; }
+.container { max-width:1450px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:minmax(320px,480px) minmax(0,1fr); gap:1.5rem; }
+@media(max-width:1000px){ .grid-2{grid-template-columns:1fr;} .container{padding:1rem;} }
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.4rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { font-size:0.85rem; margin:1rem 0 0.5rem; }
+.muted { color:var(--text-muted); font-size:0.78rem; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); gap:0.75rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.7rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; }
+input,select { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.4rem 0.6rem; border-radius:0.375rem; font-size:0.85rem; width:100%; }
+input[type=checkbox] { width:auto; }
+input:focus,select:focus { outline:none; border-color:var(--accent); }
+.btn-row { display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.8rem; }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.4rem 0.8rem; border-radius:0.375rem; cursor:pointer; font-size:0.78rem; }
+.btn-sm:hover { color:var(--text-primary); }
+.btn-x { background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1rem; }
+.btn-x:hover { color:#ef4444; }
+.preset-btn { padding:0.35rem 0.7rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover,.preset-btn.on { border-color:var(--accent); color:var(--accent); }
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:0.8rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:0.7rem 0.9rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.2rem; font-weight:700; }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); font-weight:400; margin-left:0.2rem; }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.2rem; }
+.result-box.hl { border-left-color:#22c55e; } .result-box.hot { border-left-color:#ef4444; } .result-box.cold { border-left-color:#38bdf8; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); padding:0.45rem 0.5rem; text-align:left; font-weight:600; white-space:nowrap; }
+td { padding:0.3rem 0.5rem; border-bottom:1px solid var(--border); color:var(--text-secondary); white-space:nowrap; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.ed input, .ed select { padding:0.25rem 0.4rem; font-size:0.8rem; }
+.ed input[type=number] { width:70px; }
+.ed td.nm input { width:130px; }
+tr.bad td { color:#fb923c; }
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.7rem 1rem; font-size:0.78rem; color:var(--text-secondary); margin-top:0.75rem; line-height:1.7; }
+.status-info,.status-warn,.status-error,.status-ok { border-radius:0.5rem; padding:0.6rem 0.9rem; font-size:0.8125rem; margin:0.4rem 0; }
+.status-info { background:var(--status-info-bg); border:1px solid var(--status-info-border); color:#38bdf8; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); color:#fb923c; }
+.status-error { background:var(--status-error-bg); border:1px solid var(--status-error-border); color:#f87171; }
+.status-ok { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#22c55e; }
+.chart-container { position:relative; height:320px; }
+.charts-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+@media(max-width:1200px){ .charts-2{grid-template-columns:1fr;} }
+.footer { text-align:center; padding:20px; font-size:0.72rem; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<header class="header">
+  <h1>CIP-reiniging <span class="suite">The Processing Suite</span></h1>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">&#9728;&#65039;</button>
+    <a href="index.html" class="btn-back">&larr; Dashboard</a>
+  </div>
+</header>
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tab-hyd',this)">Circuit &amp; hydrauliek</button>
+  <button class="tab-btn" onclick="showTab('tab-prog',this)">Reinigingsprogramma</button>
+  <button class="tab-btn" onclick="showTab('tab-year',this)">Jaarkosten &amp; terugwinning</button>
+</div>
+<div class="presetbar" id="presetbar">
+  <span class="muted" style="margin-right:0.3rem">Voorbeelden:</span>
+  <button class="preset-btn" data-k="dairy">Zuivel: pasteurroute + buffertank</button>
+  <button class="preset-btn" data-k="tank">Opslagtank 50 m³</button>
+  <button class="preset-btn" data-k="brew">Gistingstank 200 m³ (zuur, koud)</button>
+  <button class="preset-btn" data-k="short">Korte leiding, verloren CIP</button>
+</div>
+
+<div class="container">
+<!-- ===================== HYDRAULIEK ===================== -->
+<div id="tab-hyd" class="tab-content active">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Leidingtraject (aanvoer en retour)</h3>
+      <div class="table-wrap"><table class="ed"><thead><tr><th>Naam</th><th>DN</th><th>Lengte (m)</th><th>Σ K</th><th></th></tr></thead><tbody id="segBody"></tbody></table></div>
+      <div class="btn-row"><button class="btn-sm" onclick="addSeg()">+ Leidingdeel</button></div>
+      <h4>Tank</h4>
+      <div class="form-grid">
+        <div class="form-group"><label><input type="checkbox" id="tankOn"> Tank in circuit</label></div>
+        <div class="form-group"><label>Volume (m³)</label><input type="number" id="tankV" step="any"></div>
+        <div class="form-group"><label>Diameter (m)</label><input type="number" id="tankD" step="any"></div>
+        <div class="form-group"><label>Sproeier</label><select id="tankDev"><option value="static">Statische sproeibal</option><option value="rotating">Roterende sproeikop</option><option value="jet">Roterende straalkop</option></select></div>
+      </div>
+      <h4>Pomp en eisen</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>Min. snelheid (m/s)</label><input type="number" id="vmin" step="0.1"></div>
+        <div class="form-group"><label>Min. debiet (m³/h, optioneel)</label><input type="number" id="Qmin" step="any"></div>
+        <div class="form-group"><label>Temperatuur (°C)</label><input type="number" id="Th" step="any"></div>
+        <div class="form-group"><label>Drukval apparatuur (bar)</label><input type="number" id="dpEx" step="any"></div>
+        <div class="form-group"><label>Hoogteverschil (m)</label><input type="number" id="dz" step="any"></div>
+        <div class="form-group"><label>Pomprendement (–)</label><input type="number" id="eta" step="0.05"></div>
+      </div>
+      <div class="formula-box">
+        Debiet = max(v<sub>min</sub> × grootste leidingdoorsnede; sproeibelasting × tankomtrek; minimumdebiet).<br>
+        Sproeibelasting (vuistregel, L/min per m omtrek): statische bal 30 (1,5 bar), roterende kop 20 (2,5 bar), straalkop 8 (5 bar). Controleer met de fabrieksgegevens.<br>
+        Δp = Σ (f·L/D + K)·ρv²/2 + sproeierdruk + apparatuur + ρgΔz; f: Swamee–Jain (ε = 1,5 µm). τ<sub>w</sub> = (f/4)·ρv²/2.
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Resultaten</h3>
+      <div id="hMsg"></div>
+      <div class="results-grid" id="hKpi"></div>
+      <div class="table-wrap"><table><thead><tr><th>Deel</th><th>DN</th><th class="num">D<sub>i</sub> (mm)</th><th class="num">v (m/s)</th><th class="num">Re</th><th class="num">τ<sub>w</sub> (Pa)</th><th class="num">Δp (bar)</th><th class="num">Inhoud (L)</th></tr></thead><tbody id="hBody"></tbody></table></div>
+    </div>
+    <div class="section"><h3>Snelheid per leidingdeel</h3><div class="chart-container"><canvas id="chV"></canvas></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== PROGRAMMA ===================== -->
+<div id="tab-prog" class="tab-content">
+<div class="section">
+  <h3>Stappen</h3>
+  <div class="table-wrap"><table class="ed"><thead><tr><th>Stap</th><th>Medium</th><th>Wijze</th><th>Terugwinnen</th><th>Tijd (min)</th><th>T (°C)</th><th>Conc. (% actief)</th><th></th></tr></thead><tbody id="stepBody"></tbody></table></div>
+  <div class="btn-row"><button class="btn-sm" onclick="addStep()">+ Stap</button>
+    <button class="btn-sm" onclick="progPreset('p5')">5-staps loog/zuur</button><button class="btn-sm" onclick="progPreset('p3')">3-staps loog</button><button class="btn-sm" onclick="progPreset('acid')">Zuur koud (CO₂-tank)</button></div>
+  <h4>Circuit en randvoorwaarden</h4>
+  <div class="form-grid">
+    <div class="form-group"><label>Sump tank / retour (L)</label><input type="number" id="Vsump" step="any"></div>
+    <div class="form-group"><label>Buffer CIP-station (L)</label><input type="number" id="Vbuf" step="any"></div>
+    <div class="form-group"><label>Mengzone (% leidinginhoud)</label><input type="number" id="mix" step="any"></div>
+    <div class="form-group"><label>Filmverlies (L/m²)</label><input type="number" id="film" step="any"></div>
+    <div class="form-group"><label>Leidingwater (°C)</label><input type="number" id="Tw" step="any"></div>
+    <div class="form-group"><label>Omgeving (°C)</label><input type="number" id="Tamb" step="any"></div>
+    <div class="form-group"><label>Starttemp. installatie (°C)</label><input type="number" id="T0" step="any"></div>
+    <div class="form-group"><label>U leiding (W/m²K)</label><input type="number" id="Up" step="any"></div>
+    <div class="form-group"><label>U tank (W/m²K)</label><input type="number" id="Ut" step="any"></div>
+    <div class="form-group"><label>Verwarmer (kW)</label><input type="number" id="heater" step="any"></div>
+  </div>
+</div>
+<div id="pMsg"></div>
+<div class="results-grid" id="pKpi"></div>
+<div class="section">
+  <h3>Per stap</h3>
+  <div class="table-wrap"><table><thead><tr><th>Stap</th><th class="num">Start (min)</th><th class="num">Duur incl. opwarmen/uitdrukken</th><th class="num">Water (m³)</th><th class="num">Afvalwater (m³)</th><th class="num">Chemie (kg actief)</th><th class="num">Energie medium</th><th class="num">Staal</th><th class="num">Warmteverlies (kWh)</th></tr></thead><tbody id="pBody"></tbody></table></div>
+</div>
+<div class="charts-2">
+  <div class="section"><h3>Temperatuurverloop</h3><div class="chart-container"><canvas id="chT"></canvas></div></div>
+  <div class="section"><h3>Verbruik per stap</h3><div class="chart-container"><canvas id="chS"></canvas></div></div>
+</div>
+<div class="formula-box">
+  Doorspoelen: water = Q·t, alles naar de afvoer. Circulatie zonder terugwinning: het circulatievolume (leidingen + sump + buffer) wordt vers aangemaakt en geloosd.<br>
+  Circulatie met terugwinning: per stap gaat alleen de mengzone (deel van de leidinginhoud) plus de film op het natte oppervlak verloren; die wordt aangevuld met water en chemie.<br>
+  Energie: vers water van leidingwatertemperatuur opwarmen + staal van installatie opwarmen (0,5 kJ/kg·K) + warmteverlies U·A·(T − T<sub>omg</sub>). Opwarmtijd = energie staal (+ vers medium) / verwarmervermogen.
+</div>
+</div>
+
+<!-- ===================== JAAR ===================== -->
+<div id="tab-year" class="tab-content">
+<div class="grid-2">
+  <div>
+    <div class="section">
+      <h3>Prijzen en gebruik</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>Cycli per jaar</label><input type="number" id="nCyc" value="700" step="any"></div>
+        <div class="form-group"><label>Water (€/m³)</label><input type="number" id="pW" value="1.5" step="any"></div>
+        <div class="form-group"><label>Afvalwater (€/m³)</label><input type="number" id="pD" value="2.5" step="any"></div>
+        <div class="form-group"><label>NaOH (€/kg 100 %)</label><input type="number" id="pL" value="0.8" step="any"></div>
+        <div class="form-group"><label>Zuur (€/kg 100 %)</label><input type="number" id="pA" value="1.2" step="any"></div>
+        <div class="form-group"><label>Warmte (€/MWh)</label><input type="number" id="pH" value="55" step="any"></div>
+        <div class="form-group"><label>Elektriciteit (€/MWh)</label><input type="number" id="pE" value="150" step="any"></div>
+        <div class="form-group"><label>CO₂ warmte (kg/kWh)</label><input type="number" id="co2" value="0.22" step="any"></div>
+      </div>
+      <h4>Warmhouden voorraadtanks (alleen bij terugwinning, op de temperatuur van de warmste teruggewonnen stap)</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>U·A tanks (W/K)</label><input type="number" id="sUA" value="40" step="any"></div>
+        <div class="form-group"><label>Uren warm / jaar</label><input type="number" id="sH" value="8760" step="any"></div>
+      </div>
+      <p class="muted" style="margin-top:0.6rem">Circuit en programma uit de andere tabbladen. Vergeleken worden het huidige programma, hetzelfde programma zonder terugwinning (verloren CIP) en hetzelfde programma met terugwinning van alle chemie.</p>
+    </div>
+  </div>
+  <div>
+    <div class="section">
+      <h3>Vergelijking per jaar</h3>
+      <div id="yMsg"></div>
+      <div class="table-wrap"><table><thead><tr><th>Post</th><th class="num">Huidig</th><th class="num">Verloren CIP</th><th class="num">Alles terugwinnen</th></tr></thead><tbody id="yBody"></tbody></table></div>
+    </div>
+    <div class="section"><h3>Jaarkosten per post</h3><div class="chart-container"><canvas id="chY"></canvas></div></div>
+  </div>
+</div>
+</div>
+</div>
+<div class="footer">CIP-reiniging &mdash; The Processing Suite &middot; Vuistregels uit Tamime, <i>Cleaning-in-Place: Dairy, Food and Beverage Operations</i>, en EHEDG-richtlijnen voor leidingsnelheid en sproeibelasting. Rekent de hydrauliek, het verbruik en de kosten; zegt niets over de reinigingsresultaten zelf, die moeten in de praktijk worden bevestigd.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const charts = {};
+const fmt = (v, d = 1) => !isFinite(v) ? '–' : v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const box = (l, v, u, c = '') => `<div class="result-box ${c}"><div class="value">${v}<span class="unit">${u || ''}</span></div><div class="label">${l}</div></div>`;
+const num = id => { const v = parseFloat($(id).value); if (!isFinite(v)) throw new Error('Ongeldige invoer: ' + ($(id).closest('.form-group')?.querySelector('label')?.textContent || id)); return v; };
+const cc = () => ThemeManager.getChartColors();
+const ax = (t, extra = {}) => ({ title: { display: true, text: t, color: cc().text }, ticks: { color: cc().text }, grid: { color: cc().grid }, ...extra });
+const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); };
+const MED = { water: 'Water', hot: 'Heet water', lye: 'Loog (NaOH)', acid: 'Zuur (HNO₃/H₃PO₄)' };
+const MCOL = { water: '#38bdf8', hot: '#f87171', lye: '#a855f7', acid: '#f59e0b' };
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(id).classList.add('active'); btn.classList.add('active'); runActive();
+}
+function runActive() { const a = document.querySelector('.tab-content.active').id; if (a === 'tab-hyd') runHyd(); else if (a === 'tab-prog') runProg(); else runYear(); publishCIP(); }
+
+// Koppeling met het project: jaarverbruik (alle tabbladen) en de warmtestromen voor Pinch (jaargemiddeld)
+function publishCIP() {
+  if (!window.Project) return;
+  let P, a, n;
+  try {
+    P = calcProg(); n = num('nCyc');
+    const pr = { water: num('pW'), drain: num('pD'), lye: num('pL'), acid: num('pA'), heat: num('pH'), elec: num('pE'), co2: num('co2') };
+    a = CIP.annual(P.r, pr, n, { UA: num('sUA'), Tamb: num('Tamb'), hours: num('sH') });
+  } catch (e) { Project.publish('cip', null); return; }
+  const { r, o } = P, streams = [];
+  const hot = r.steps.filter(s => s.T > o.Tw + 5);
+  if (hot.length) streams.push({ name: 'CIP-media opwarmen', Ts: o.Tw, Tt: Math.max(...hot.map(s => s.T)), Qyear: hot.reduce((x, s) => x + s.Eliq, 0) * n, h: 2500 });
+  const drained = r.steps.filter(s => s.T > 35 && s.Vdrain > 0);
+  if (drained.length) streams.push({ name: 'Warm CIP-afvalwater', Ts: Math.max(...drained.map(s => s.T)), Tt: 25,
+    Qyear: drained.reduce((x, s) => x + s.Vdrain * 1000 * 4.18 * (s.T - 25) / 3600, 0) * n, h: 1500 });
+  const Tmax = r.steps.length ? Math.max(...r.steps.map(s => s.T)) : null;
+  Project.publish('cip', { label: `CIP (${fmt(n, 0)} cycli/jaar)`, streams, utilities: [
+    { cat: 'heat', label: 'CIP-warmte incl. warmhouden tanks', year: a.heatMWh * 1000, T: Tmax },
+    { cat: 'elec', label: 'CIP-pomp', year: r.Epump * n },
+    { cat: 'water', label: 'CIP-water', year: a.waterM3 }] });
+}
+
+// ---------------- data ----------------
+let segs = [], steps = [];
+const PROG = {
+  p5: [['Voorspoelen', 'water', 'drain', false, 8, 25, 0], ['Loog', 'lye', 'circ', true, 15, 75, 1.5], ['Tussenspoelen', 'water', 'drain', false, 5, 25, 0], ['Zuur', 'acid', 'circ', true, 10, 65, 0.8], ['Naspoelen', 'water', 'drain', false, 6, 15, 0]],
+  p3: [['Voorspoelen', 'water', 'drain', false, 6, 25, 0], ['Loog', 'lye', 'circ', true, 15, 75, 1.5], ['Naspoelen', 'water', 'drain', false, 6, 15, 0]],
+  acid: [['Voorspoelen', 'water', 'drain', false, 8, 12, 0], ['Zuur', 'acid', 'circ', true, 20, 20, 1.5], ['Naspoelen', 'water', 'drain', false, 8, 12, 0]],
+  single: [['Voorspoelen', 'water', 'drain', false, 4, 25, 0], ['Loog', 'lye', 'circ', false, 12, 75, 1.5], ['Tussenspoelen', 'water', 'drain', false, 4, 25, 0], ['Zuur', 'acid', 'circ', false, 8, 65, 0.8], ['Naspoelen', 'water', 'drain', false, 5, 15, 0]]
+};
+const PRE = {
+  dairy: { segs: [['Aanvoer CIP → pasteur', 65, 60, 12], ['Pasteur → buffertank', 65, 35, 8], ['Retour', 50, 70, 14]], tank: [true, 20, 2.6, 'static'], vmin: 1.5, Qmin: '', Th: 75, dpEx: 1.5, dz: 6, eta: 0.6,
+    o: { Vsump: 300, Vbuf: 1500, mix: 50, film: 0.1, Tw: 12, Tamb: 22, T0: 6, Up: 10, Ut: 1, heater: 250 }, prog: 'p5', n: 700 },
+  tank: { segs: [['Aanvoer', 50, 40, 8], ['Retour', 65, 40, 8]], tank: [true, 50, 3.5, 'jet'], vmin: 1.5, Qmin: '', Th: 75, dpEx: 0, dz: 10, eta: 0.6,
+    o: { Vsump: 500, Vbuf: 1500, mix: 50, film: 0.1, Tw: 12, Tamb: 18, T0: 6, Up: 10, Ut: 1, heater: 200 }, prog: 'p3', n: 250 },
+  brew: { segs: [['Aanvoer', 50, 60, 10], ['Retour', 65, 60, 10]], tank: [true, 200, 4.5, 'jet'], vmin: 1.5, Qmin: '', Th: 20, dpEx: 0, dz: 18, eta: 0.6,
+    o: { Vsump: 800, Vbuf: 2000, mix: 50, film: 0.1, Tw: 12, Tamb: 12, T0: 2, Up: 10, Ut: 0.5, heater: 0 }, prog: 'acid', n: 150 },
+  short: { segs: [['Vulmachine-aanvoer', 40, 25, 10], ['Retour', 40, 25, 8]], tank: [false, 5, 1.6, 'static'], vmin: 1.8, Qmin: '', Th: 75, dpEx: 0.8, dz: 2, eta: 0.55,
+    o: { Vsump: 0, Vbuf: 250, mix: 50, film: 0.1, Tw: 12, Tamb: 22, T0: 20, Up: 10, Ut: 1, heater: 120 }, prog: 'single', n: 365 }
+};
+function preset(k) {
+  const p = PRE[k];
+  segs = p.segs.map(s => ({ name: s[0], dn: s[1], L: s[2], K: s[3] }));
+  $('tankOn').checked = p.tank[0]; $('tankV').value = p.tank[1]; $('tankD').value = p.tank[2]; $('tankDev').value = p.tank[3];
+  ['vmin', 'Qmin', 'Th', 'dpEx', 'dz', 'eta'].forEach(x => $(x).value = p[x]);
+  Object.entries(p.o).forEach(([x, v]) => $(x).value = v);
+  $('nCyc').value = p.n;
+  steps = PROG[p.prog].map(s => ({ name: s[0], medium: s[1], mode: s[2], rec: s[3], t: s[4], T: s[5], c: s[6] }));
+  document.querySelectorAll('#presetbar .preset-btn').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  renderSegs(); renderSteps(); runActive();
+}
+function progPreset(k) { steps = PROG[k].map(s => ({ name: s[0], medium: s[1], mode: s[2], rec: s[3], t: s[4], T: s[5], c: s[6] })); renderSteps(); runActive(); }
+document.querySelectorAll('#presetbar .preset-btn').forEach(b => b.addEventListener('click', () => preset(b.dataset.k)));
+
+const dnOpts = v => Object.keys(CIP.DN).map(d => `<option value="${d}" ${+d === +v ? 'selected' : ''}>DN${d}</option>`).join('');
+function renderSegs() {
+  $('segBody').innerHTML = segs.map((s, i) => `<tr data-i="${i}"><td class="nm"><input data-k="name" value="${s.name.replace(/"/g, '&quot;')}"></td><td><select data-k="dn">${dnOpts(s.dn)}</select></td><td><input type="number" data-k="L" value="${s.L}" step="any"></td><td><input type="number" data-k="K" value="${s.K}" step="any"></td><td><button class="btn-x" data-del="${i}" title="Verwijder">&times;</button></td></tr>`).join('');
+}
+function renderSteps() {
+  $('stepBody').innerHTML = steps.map((s, i) => `<tr data-i="${i}"><td class="nm"><input data-k="name" value="${s.name.replace(/"/g, '&quot;')}"></td>
+    <td><select data-k="medium">${Object.entries(MED).map(([k, v]) => `<option value="${k}" ${k === s.medium ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+    <td><select data-k="mode"><option value="drain" ${s.mode === 'drain' ? 'selected' : ''}>Doorspoelen</option><option value="circ" ${s.mode === 'circ' ? 'selected' : ''}>Circulatie</option></select></td>
+    <td style="text-align:center"><input type="checkbox" data-k="rec" ${s.rec ? 'checked' : ''} ${s.mode === 'drain' ? 'disabled' : ''}></td>
+    <td><input type="number" data-k="t" value="${s.t}" step="any"></td><td><input type="number" data-k="T" value="${s.T}" step="any"></td>
+    <td><input type="number" data-k="c" value="${s.c}" step="any" ${s.medium === 'lye' || s.medium === 'acid' ? '' : 'disabled'}></td>
+    <td><button class="btn-x" data-del="${i}" title="Verwijder">&times;</button></td></tr>`).join('');
+}
+function bindTable(body, arr, render) {
+  $(body).addEventListener('change', e => {
+    const tr = e.target.closest('tr'), k = e.target.dataset.k; if (!tr || !k) return;
+    const it = arr()[+tr.dataset.i];
+    it[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' || k === 'dn' ? parseFloat(e.target.value) : e.target.value;
+    if (k === 'mode' || k === 'medium') { if (it.mode === 'drain') it.rec = false; if (it.medium !== 'lye' && it.medium !== 'acid') it.c = 0; render(); }
+    runActive();
+  });
+  $(body).addEventListener('click', e => { const d = e.target.dataset.del; if (d === undefined) return; arr().splice(+d, 1); render(); runActive(); });
+}
+bindTable('segBody', () => segs, renderSegs);
+bindTable('stepBody', () => steps, renderSteps);
+function addSeg() { segs.push({ name: 'Leiding ' + (segs.length + 1), dn: 50, L: 20, K: 5 }); renderSegs(); runActive(); }
+function addStep() { steps.push({ name: 'Stap ' + (steps.length + 1), medium: 'water', mode: 'drain', rec: false, t: 5, T: 20, c: 0 }); renderSteps(); runActive(); }
+
+// ---------------- rekenen ----------------
+function readHyd(Tover) {
+  if (!segs.length) throw new Error('Voeg minstens één leidingdeel toe.');
+  segs.forEach(s => { if (!(s.L > 0) || !(s.K >= 0)) throw new Error(`Controleer lengte en K van "${s.name}".`); });
+  const tank = { on: $('tankOn').checked, V: num('tankV'), D: num('tankD'), device: $('tankDev').value };
+  if (tank.on && (tank.V <= 0 || tank.D <= 0)) throw new Error('Tankvolume en diameter moeten groter dan 0 zijn.');
+  const c = { segs, tank, vmin: num('vmin'), Qmin: $('Qmin').value === '' ? 0 : num('Qmin'), T: Tover ?? num('Th'), dz: num('dz'), dpExtra: num('dpEx'), eta: num('eta') };
+  if (!(c.eta > 0.1 && c.eta <= 1)) throw new Error('Pomprendement tussen 0,1 en 1.');
+  return CIP.hydraulics(c);
+}
+function readOpt() {
+  const o = { Vsump: num('Vsump') / 1000, Vbuf: num('Vbuf') / 1000, mix: num('mix') / 100, film: num('film'), Tw: num('Tw'), Tamb: num('Tamb'), T0: num('T0'), Upipe: num('Up'), Utank: num('Ut'), heater: num('heater') };
+  if (o.mix < 0 || o.film < 0 || o.Vsump < 0 || o.Vbuf < 0) throw new Error('Volumes, mengzone en film kunnen niet negatief zijn.');
+  return o;
+}
+
+function runHyd() {
+  let h; try { h = readHyd(); } catch (e) { $('hMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('hKpi').innerHTML = ''; return; }
+  const m = [];
+  const gov = { pipe: 'minimale leidingsnelheid', tank: 'sproeibelasting van de tank', min: 'opgegeven minimumdebiet' }[h.gov];
+  m.push(`<div class="status-info">Het debiet wordt bepaald door de ${gov}${h.tank ? ` (tank ${fmt(h.Qspray, 1)} m³/h, leiding ${fmt(h.Qpipe, 1)} m³/h)` : ''}.</div>`);
+  const slow = h.segs.filter(s => s.v < num('vmin') - 1e-6);
+  if (slow.length) m.push(`<div class="status-warn">Te lage snelheid in: ${slow.map(s => s.name).join(', ')}. Dat gebeurt bij een grotere DN dan de rest; reinig die delen apart of kies een hoger debiet.</div>`);
+  const fast = h.segs.filter(s => s.v > 3.5);
+  if (fast.length) m.push(`<div class="status-warn">Hoge snelheid (&gt; 3,5 m/s) in ${fast.map(s => s.name).join(', ')}: grote drukval, kies een groter DN of een lager debiet.</div>`);
+  if (h.dp > 8) m.push('<div class="status-warn">Totale opvoerdruk boven 8 bar: controleer pomp en drukklasse.</div>');
+  if (h.tank && h.tank.dev === CIP.DEVICES.jet && h.tank.H > 12) m.push('<div class="status-info">Hoge tank: controleer de worplengte van de straalkop.</div>');
+  $('hMsg').innerHTML = m.join('');
+  $('hKpi').innerHTML = box('Benodigd debiet', fmt(h.Q, 1), 'm³/h', 'hl') + box('Opvoerdruk', fmt(h.dp, 2), 'bar', 'hot') + box('Asvermogen pomp', fmt(h.P / 1000, 2), 'kW', 'hot') +
+    box('Leidinginhoud', fmt(h.Vpipes * 1000, 0), 'L', 'cold') + box('Nat oppervlak', fmt(h.Awet, 0), 'm²') + box('Staalmassa', fmt(h.mSteel, 0), 'kg') +
+    (h.tank ? box('Sproeierdruk', fmt(h.devP, 1), 'bar') + box('Tankhoogte', fmt(h.tank.H, 1), 'm') : '');
+  $('hBody').innerHTML = h.segs.map(s => `<tr class="${s.v < num('vmin') - 1e-6 ? 'bad' : ''}"><td>${s.name}</td><td>DN${s.dn}</td><td class="num">${s.Di}</td><td class="num">${fmt(s.v, 2)}</td><td class="num">${fmt(s.Re, 0)}</td><td class="num">${fmt(s.tw, 1)}</td><td class="num">${fmt(s.dp, 3)}</td><td class="num">${fmt(s.vol * 1000, 0)}</td></tr>`).join('') +
+    `<tr><td colspan="6"><b>Leidingen totaal</b> (+ sproeier ${fmt(h.devP, 1)}, apparatuur ${fmt(num('dpEx'), 1)}, hoogte ${fmt(h.dp - h.dpPipe - h.devP - num('dpEx'), 2)} bar)</td><td class="num"><b>${fmt(h.dpPipe, 3)}</b></td><td class="num"><b>${fmt(h.Vpipes * 1000, 0)}</b></td></tr>`;
+  const c = cc();
+  mk('chV', { type: 'bar', data: { labels: h.segs.map(s => s.name), datasets: [
+    { label: 'Snelheid (m/s)', data: h.segs.map(s => s.v), backgroundColor: h.segs.map(s => s.v < num('vmin') - 1e-6 ? '#fb923c' : '#22c55e') },
+    { type: 'line', label: 'Minimum', data: h.segs.map(() => num('vmin')), borderColor: '#ef4444', borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: c.text } } }, scales: { x: ax(''), y: ax('m/s', { min: 0 }) } } });
+}
+
+let lastProg = null;
+function calcProg() {
+  const h = readHyd(), o = readOpt();
+  if (!steps.length) throw new Error('Voeg minstens één stap toe.');
+  steps.forEach(s => { if (!(s.t > 0)) throw new Error(`Tijd van "${s.name}" moet groter dan 0 zijn.`); if (!(s.T >= 0 && s.T < 100)) throw new Error(`Temperatuur van "${s.name}" tussen 0 en 100 °C.`); });
+  return { h, o, r: CIP.program(h, steps, o) };
+}
+function runProg() {
+  let P; try { P = calcProg(); } catch (e) { $('pMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('pKpi').innerHTML = ''; return; }
+  lastProg = P; const { h, o, r } = P, m = [];
+  steps.forEach(s => {
+    if (s.medium === 'lye' && (s.c < 0.5 || s.c > 4)) m.push(`<div class="status-warn">${s.name}: loogconcentratie ${s.c} % ligt buiten het gangbare bereik van 0,5–4 %.</div>`);
+    if (s.medium === 'acid' && s.T > 80) m.push(`<div class="status-warn">${s.name}: zuur boven 80 °C geeft corrosierisico voor RVS en pakkingen.</div>`);
+    if (s.medium === 'acid' && s.c > 2) m.push(`<div class="status-warn">${s.name}: zuurconcentratie boven 2 % is ongebruikelijk hoog.</div>`);
+  });
+  if (h.tank && h.tank.V > 50 && steps.some(s => s.medium === 'lye' && s.mode === 'circ')) m.push('<div class="status-info">Grote tank met loog: na fermentatie of opslag onder CO₂ reageert loog met CO₂ (onderdruk en loogverbruik). Ontlucht de tank eerst of gebruik een zure reiniger.</div>');
+  const heatT = r.steps.reduce((a, b) => a + b.tHeat, 0);
+  if (heatT > 0.25 * r.time) m.push(`<div class="status-info">Opwarmen kost ${fmt(heatT, 0)} min (${fmt(100 * heatT / r.time, 0)} % van de cyclus). Meer verwarmervermogen of een warme voorraadtank verkort de cyclus.</div>`);
+  $('pMsg').innerHTML = m.join('');
+  $('pKpi').innerHTML = box('Cyclustijd', fmt(r.time, 0), 'min', 'hl') + box('Water', fmt(r.water, 2), 'm³', 'cold') + box('Afvalwater', fmt(r.drain, 2), 'm³') +
+    box('NaOH (100 %)', fmt(r.lye, 1), 'kg') + box('Zuur (100 %)', fmt(r.acid, 1), 'kg') + box('Warmte', fmt(r.E, 0), 'kWh', 'hot') + box('Pompenergie', fmt(r.Epump, 1), 'kWh') +
+    box('Circulatievolume', fmt(r.Vcirc * 1000, 0), 'L');
+  $('pBody').innerHTML = r.steps.map(s => `<tr><td>${s.name}</td><td class="num">${fmt(s.start, 0)}</td><td class="num">${fmt(s.tTot, 1)}${s.tHeat > 0.5 ? ` <span class="muted">(+${fmt(s.tHeat, 0)} opw.)</span>` : ''}</td><td class="num">${fmt(s.Vw, 2)}</td><td class="num">${fmt(s.Vdrain, 2)}</td><td class="num">${fmt(s.chemKg, 1)}</td><td class="num">${fmt(s.Eliq, 1)}</td><td class="num">${fmt(s.Esteel, 1)}</td><td class="num">${fmt(s.Eloss, 1)}</td></tr>`).join('');
+  drawProg();
+}
+function drawProg() {
+  if (!lastProg || !$('tab-prog').classList.contains('active')) return;
+  const { r, o } = lastProg, c = cc();
+  const pts = [{ x: 0, y: o.T0 }];
+  r.steps.forEach(s => { pts.push({ x: s.start, y: s.T }); pts.push({ x: s.start + s.tTot, y: s.T }); });
+  mk('chT', { type: 'scatter', data: { datasets: [{ label: 'Temperatuur medium', data: pts, borderColor: '#e67e22', borderWidth: 2.5, showLine: true, pointRadius: 0, stepped: false }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, plugins: { legend: { display: false } }, scales: { x: ax('Tijd (min)', { min: 0 }), y: ax('°C', { min: 0 }) } } });
+  mk('chS', { type: 'bar', data: { labels: r.steps.map(s => s.name), datasets: [
+    { label: 'Water (m³)', data: r.steps.map(s => s.Vw), backgroundColor: r.steps.map(s => MCOL[s.medium]) },
+    { label: 'Warmte (kWh)', data: r.steps.map(s => s.E), backgroundColor: 'rgba(239,68,68,0.35)', borderColor: '#ef4444', borderWidth: 1, yAxisID: 'y2' }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: c.text } } }, scales: { x: ax(''), y: ax('m³', { min: 0 }), y2: { position: 'right', ...ax('kWh', { min: 0 }), grid: { drawOnChartArea: false } } } } });
+}
+
+function runYear() {
+  let P; try { P = calcProg(); } catch (e) { $('yMsg').innerHTML = `<div class="status-error">${e.message}</div>`; $('yBody').innerHTML = ''; return; }
+  const { h, o } = P;
+  let pr, n, sb;
+  try { pr = { water: num('pW'), drain: num('pD'), lye: num('pL'), acid: num('pA'), heat: num('pH'), elec: num('pE'), co2: num('co2') }; n = num('nCyc'); sb = { UA: num('sUA'), Tamb: num('Tamb'), hours: num('sH') }; }
+  catch (e) { $('yMsg').innerHTML = `<div class="status-error">${e.message}</div>`; return; }
+  const variant = rec => steps.map(s => ({ ...s, rec: s.mode === 'circ' ? rec : false }));
+  const sc = [CIP.program(h, steps, o), CIP.program(h, variant(false), o), CIP.program(h, variant(true), o)].map(r => ({ r, a: CIP.annual(r, pr, n, sb) }));
+  const rows = [['Water (m³/jaar)', x => fmt(x.a.waterM3, 0)], ['Afvalwater (m³/jaar)', x => fmt(x.a.drainM3, 0)], ['NaOH 100 % (t/jaar)', x => fmt(x.r.lye * n / 1000, 2)], ['Zuur 100 % (t/jaar)', x => fmt(x.r.acid * n / 1000, 2)],
+    ['Warmte (MWh/jaar)', x => fmt(x.a.heatMWh, 1)], ['waarvan warmhouden tanks', x => fmt(x.a.Estand / 1000, 1)], ['CO₂ warmte (t/jaar)', x => fmt(x.a.co2, 1)], ['Cyclustijd (min)', x => fmt(x.r.time, 0)],
+    ['Kosten water + afvalwater (k€)', x => fmt((x.a.c.water + x.a.c.drain) / 1000, 1)], ['Kosten chemie (k€)', x => fmt((x.a.c.lye + x.a.c.acid) / 1000, 1)], ['Kosten energie (k€)', x => fmt((x.a.c.heat + x.a.c.elec) / 1000, 1)],
+    ['<b>Totaal (k€/jaar)</b>', x => `<b>${fmt(x.a.c.total / 1000, 1)}</b>`]];
+  $('yBody').innerHTML = rows.map(([l, f]) => `<tr><td>${l}</td>${sc.map(x => `<td class="num">${f(x)}</td>`).join('')}</tr>`).join('');
+  const save = sc[1].a.c.total - sc[2].a.c.total;
+  const m = [];
+  if (!steps.some(s => s.mode === 'circ')) m.push('<div class="status-info">Het programma heeft geen circulatiestappen: terugwinnen maakt dan geen verschil.</div>');
+  else if (save > 0) m.push(`<div class="status-ok">Terugwinnen bespaart ${fmt(save / 1000, 1)} k€/jaar ten opzichte van verloren CIP (inclusief ${fmt(sc[2].a.Estand / 1000, 0)} MWh voor het warmhouden van de voorraadtanks).</div>`);
+  else m.push(`<div class="status-warn">Bij dit aantal cycli en dit kleine circulatievolume kost het warmhouden van voorraadtanks meer dan terugwinnen oplevert: verloren CIP is hier goedkoper.</div>`);
+  $('yMsg').innerHTML = m.join('');
+  const c = cc(), lab = ['Huidig', 'Verloren CIP', 'Alles terugwinnen'];
+  const cat = [['Water', 'water', '#38bdf8'], ['Afvalwater', 'drain', '#64748b'], ['NaOH', 'lye', '#a855f7'], ['Zuur', 'acid', '#f59e0b'], ['Warmte', 'heat', '#ef4444'], ['Elektriciteit', 'elec', '#22c55e']];
+  mk('chY', { type: 'bar', data: { labels: lab, datasets: cat.map(([l, k, col]) => ({ label: l, data: sc.map(x => x.a.c[k] / 1000), backgroundColor: col })) },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: c.text } } }, scales: { x: { stacked: true, ...ax('') }, y: { stacked: true, ...ax('k€/jaar', { min: 0 }) } } } });
+}
+
+// ---------------- projectlaag ----------------
+window.PS_STATE = {
+  get: () => ({ segs, steps }),
+  set: o => { if (!o || !Array.isArray(o.segs) || !Array.isArray(o.steps)) return; segs = o.segs; steps = o.steps; renderSegs(); renderSteps(); }
+};
+// ---------------- start ----------------
+document.querySelectorAll('.container > .tab-content input:not(.ed input), .container > .tab-content select').forEach(el => { if (!el.closest('.ed')) el.addEventListener('change', runActive); });
+preset('dairy');
+new MutationObserver(runActive).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body>
+</html>

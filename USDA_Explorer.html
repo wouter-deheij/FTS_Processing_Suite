@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USDA Food Explorer — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="theme.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg-primary);color:var(--text-primary);line-height:1.6;min-height:100vh}
+:root{--bg-primary:#0a1628;--bg-secondary:#0f1d32;--bg-card:#0f1d32;--border:#1e3a5f;--text-primary:#e2e8f0;--text-secondary:#94a3b8;--text-muted:#64748b;--hover-bg:rgba(230,126,34,0.05);--input-bg:#0a1628;--accent:#e67e22;--accent-hover:#d35400;--accent-light:rgba(230,126,34,0.15);--table-header:#1e3a5f;--table-row-alt:rgba(30,58,95,0.3);--shadow:0 4px 6px rgba(0,0,0,0.3);--chart-grid:rgba(148,163,184,0.15);--chart-text:#94a3b8;--btn-secondary-bg:#1e3a5f;--btn-secondary-hover:#2d4a6f}
+
+.header{background:linear-gradient(135deg,#1a5276,#2980b9);padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,0.3)}
+.header h1{font-size:1.5rem;color:#fff;font-weight:700}
+.header-sub{font-size:0.85rem;color:rgba(255,255,255,0.7);margin-left:0.5rem}
+.header-right{display:flex;gap:0.75rem;align-items:center}
+.header-right button{background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);color:#fff;padding:0.4rem 0.9rem;border-radius:6px;cursor:pointer;font-size:0.85rem;transition:all 0.2s}
+.header-right button:hover{background:rgba(255,255,255,0.25)}
+
+.container{max-width:1400px;margin:0 auto;padding:1.5rem}
+
+/* Tabs */
+.tabs{display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap;border-bottom:2px solid var(--border);padding-bottom:0}
+.tab{padding:0.6rem 1.2rem;background:transparent;border:none;color:var(--text-secondary);cursor:pointer;font-size:0.9rem;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.2s}
+.tab:hover{color:var(--text-primary);background:var(--hover-bg)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Cards & Sections */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow)}
+.card h2{font-size:1.2rem;color:var(--accent);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border)}
+.card h3{font-size:1rem;color:var(--text-primary);margin:1rem 0 0.5rem}
+
+/* Form Grid */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.form-group{display:flex;flex-direction:column;gap:0.3rem}
+.form-group label{font-size:0.8rem;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.form-group input,.form-group select{padding:0.5rem 0.75rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-size:0.95rem}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-light)}
+
+/* Buttons */
+.btn{padding:0.6rem 1.5rem;border:none;border-radius:6px;cursor:pointer;font-size:0.9rem;font-weight:600;transition:all 0.2s}
+.btn-primary{background:linear-gradient(135deg,#e67e22,#d35400);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(230,126,34,0.4)}
+.btn-secondary{background:var(--btn-secondary-bg);color:var(--text-primary);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--btn-secondary-hover)}
+.btn-sm{padding:0.35rem 0.8rem;font-size:0.8rem}
+.btn-group{display:flex;gap:0.5rem;margin:1rem 0;flex-wrap:wrap}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:0.85rem}
+th{background:var(--table-header);color:var(--text-primary);padding:0.6rem 0.75rem;text-align:left;font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;z-index:1}
+th:hover{background:var(--accent);color:#fff}
+td{padding:0.5rem 0.75rem;border-bottom:1px solid var(--border);color:var(--text-secondary)}
+tr:nth-child(even){background:var(--table-row-alt)}
+tr:hover{background:var(--hover-bg)}
+.table-container{max-height:500px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
+
+/* Search & Filter Bar */
+.search-bar{display:flex;gap:0.75rem;margin-bottom:1rem;flex-wrap:wrap;align-items:center}
+.search-bar input{flex:1;min-width:200px;padding:0.6rem 1rem;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text-primary);font-size:0.95rem}
+.search-bar input:focus{outline:none;border-color:var(--accent)}
+.search-bar select{padding:0.6rem 0.75rem;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text-primary);font-size:0.9rem}
+
+/* Detail Panel */
+.detail-panel{display:none;margin-top:1rem}
+.detail-panel.active{display:block}
+.detail-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;gap:1rem}
+.detail-title{font-size:1.3rem;color:var(--text-primary);font-weight:700}
+.detail-category{font-size:0.85rem;color:var(--accent);background:var(--accent-light);padding:0.25rem 0.75rem;border-radius:20px;display:inline-block}
+
+/* Result Boxes */
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin:1rem 0}
+.result-box{background:var(--bg-secondary);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:0.75rem 1rem}
+.result-box .label{font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+.result-box .value{font-size:1.3rem;color:var(--text-primary);font-weight:700}
+.result-box .unit{font-size:0.75rem;color:var(--text-secondary)}
+
+/* Charts */
+.chart-container{position:relative;height:350px;margin:1rem 0}
+.chart-container-sm{position:relative;height:250px;margin:1rem 0}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+@media(max-width:900px){.charts-row{grid-template-columns:1fr}}
+
+/* Comparison */
+.compare-select{display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap}
+.compare-select select{min-width:250px}
+.compare-badge{background:var(--accent-light);color:var(--accent);padding:0.25rem 0.6rem;border-radius:15px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.3rem}
+.compare-badge .remove{cursor:pointer;font-weight:700}
+
+/* Mixture */
+.mixture-row{display:grid;grid-template-columns:2fr 1fr auto;gap:0.5rem;align-items:center;margin-bottom:0.5rem}
+.mixture-row select,.mixture-row input{padding:0.4rem 0.6rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-size:0.85rem}
+
+/* Nutrient filter */
+.filter-row{display:grid;grid-template-columns:1fr 100px 100px auto;gap:0.5rem;align-items:center;margin-bottom:0.5rem}
+.filter-row select,.filter-row input{padding:0.4rem 0.6rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-size:0.85rem}
+
+/* Status */
+.status-bar{padding:0.5rem 1rem;border-radius:6px;font-size:0.85rem;margin-bottom:1rem}
+.status-info{background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);color:var(--text-secondary)}
+
+/* Tooltip */
+.send-menu{position:relative;display:inline-block}
+.send-dropdown{display:none;position:absolute;bottom:100%;left:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:0.5rem;min-width:220px;box-shadow:var(--shadow);z-index:100}
+.send-dropdown.show{display:block}
+.send-dropdown a{display:block;padding:0.4rem 0.75rem;color:var(--text-secondary);text-decoration:none;border-radius:4px;font-size:0.85rem}
+.send-dropdown a:hover{background:var(--hover-bg);color:var(--accent)}
+
+/* Responsive */
+@media(max-width:768px){
+.header{flex-direction:column;gap:0.5rem;text-align:center}
+.container{padding:1rem}
+.form-grid{grid-template-columns:1fr}
+.results-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>USDA Food Explorer <span class="header-sub">Foundation Foods Database</span></h1>
+    </div>
+    <div class="header-right">
+        <button onclick="window.location.href='index.html'" title="Dashboard" id="dashBtn" style="display:none">← Dashboard</button>
+        <button onclick="ThemeManager.toggle()" id="themeToggle" title="Schakel thema">☀️</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="status-bar status-info" id="statusBar">Database laden...</div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('explorer')">Database Explorer</button>
+        <button class="tab" onclick="showTab('detail')">Product Detail</button>
+        <button class="tab" onclick="showTab('compare')">Vergelijking</button>
+        <button class="tab" onclick="showTab('mixture')">Mijn Mengsel</button>
+        <button class="tab" onclick="showTab('nutrientDensity')">Nutriënt Dichtheid</button>
+        <button class="tab" onclick="showTab('freezing')">Vriespunt & Latente Warmte</button>
+        <button class="tab" onclick="showTab('sweep')">Eigenschappen vs. Temperatuur</button>
+    </div>
+
+    <!-- TAB 1: Database Explorer -->
+    <div class="tab-content active" id="tab-explorer">
+        <div class="card">
+            <h2>Zoeken & Filteren</h2>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Zoek op productnaam (bijv. milk, tomato, beef)..." oninput="filterTable()">
+                <select id="categoryFilter" onchange="filterTable()">
+                    <option value="">Alle categorieën</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" onclick="exportTableCSV()">Export CSV</button>
+            </div>
+            <!-- Advanced filters -->
+            <div id="advancedFilters" style="display:none;margin-bottom:1rem">
+                <h3>Geavanceerd Filteren op Nutriëntwaarden</h3>
+                <div id="filterRows"></div>
+                <button class="btn btn-secondary btn-sm" onclick="addFilterRow()">+ Filter toevoegen</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="toggleAdvancedFilters()" style="margin-bottom:0.5rem">Geavanceerd Filteren ▼</button>
+            <div class="table-container" id="tableContainer">
+                <table id="foodTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable(0)">Product ↕</th>
+                            <th onclick="sortTable(1)">Categorie ↕</th>
+                            <th onclick="sortTable(2)">Water (g) ↕</th>
+                            <th onclick="sortTable(3)">Eiwit (g) ↕</th>
+                            <th onclick="sortTable(4)">Vet (g) ↕</th>
+                            <th onclick="sortTable(5)">Koolh. (g) ↕</th>
+                            <th onclick="sortTable(6)">Energie (kcal) ↕</th>
+                        </tr>
+                    </thead>
+                    <tbody id="foodTableBody"></tbody>
+                </table>
+            </div>
+            <div style="margin-top:0.5rem;font-size:0.8rem;color:var(--text-muted)" id="tableInfo"></div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Product Detail -->
+    <div class="tab-content" id="tab-detail">
+        <div class="card">
+            <h2>Product Detail</h2>
+            <div class="search-bar">
+                <select id="detailSelect" onchange="showProductDetail(this.value)" style="flex:1;min-width:300px">
+                    <option value="">Selecteer een product...</option>
+                </select>
+            </div>
+            <div class="detail-panel" id="detailPanel">
+                <div class="detail-header">
+                    <div>
+                        <div class="detail-title" id="detailName"></div>
+                        <div class="detail-category" id="detailCategory"></div>
+                    </div>
+                    <div class="btn-group">
+                        <div class="send-menu">
+                            <button class="btn btn-secondary btn-sm" onclick="toggleSendMenu()">Stuur naar... ▼</button>
+                            <div class="send-dropdown" id="sendDropdown">
+                                <a href="#" onclick="sendToTool('HEX_Module1.html');return false">→ Warmtewisselaar Rekentool</a>
+                                <a href="#" onclick="sendToTool('HEX_Module2.html');return false">→ Tube-in-Tube Simulator</a>
+                                <a href="#" onclick="sendToTool('Invries_Ontdooi.html');return false">→ Invries- & Ontdooitijd Calculator</a>
+                                <a href="#" onclick="sendToTool('Mengen.html');return false">→ Mengen & Blenden Calculator</a>
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" onclick="addToCompare()">+ Vergelijking</button>
+                        <button class="btn btn-secondary btn-sm" onclick="exportDetailCSV()">Export CSV</button>
+                    </div>
+                </div>
+
+                <!-- Proximale samenstelling -->
+                <h3>Proximale Samenstelling (per 100g)</h3>
+                <div class="results-grid" id="proximateGrid"></div>
+                <div class="charts-row">
+                    <div class="chart-container-sm"><canvas id="proximateChart"></canvas></div>
+                    <div class="chart-container-sm"><canvas id="macroBarChart"></canvas></div>
+                </div>
+
+                <!-- Thermische Eigenschappen -->
+                <h3>Thermische Eigenschappen (Choi & Okos, 1986)</h3>
+                <div class="form-grid" style="margin-bottom:1rem">
+                    <div class="form-group">
+                        <label>Temperatuur (°C)</label>
+                        <input type="number" id="thermalTemp" value="20" onchange="recalcThermal()">
+                    </div>
+                    <div class="form-group">
+                        <label>Temperatuur Sweep</label>
+                        <button class="btn btn-primary btn-sm" onclick="calcThermalSweep()" style="margin-top:0.2rem">Bereken Sweep (0-150°C)</button>
+                    </div>
+                </div>
+                <div class="results-grid" id="thermalGrid"></div>
+                <div class="chart-container" id="thermalSweepContainer" style="display:none"><canvas id="thermalSweepChart"></canvas></div>
+
+                <!-- Volledig Nutriëntprofiel -->
+                <h3>Volledig Nutriëntprofiel</h3>
+                <div class="search-bar">
+                    <input type="text" id="nutrientSearch" placeholder="Zoek nutriënt..." oninput="filterNutrientTable()">
+                </div>
+                <div class="table-container" style="max-height:350px">
+                    <table id="nutrientTable">
+                        <thead><tr><th onclick="sortNutrientTable(0)">Nutriënt ↕</th><th onclick="sortNutrientTable(1)">Waarde ↕</th><th>Eenheid</th></tr></thead>
+                        <tbody id="nutrientTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Vergelijking -->
+    <div class="tab-content" id="tab-compare">
+        <div class="card">
+            <h2>Producten Vergelijken (max 3)</h2>
+            <div class="compare-select">
+                <select id="compareSelect">
+                    <option value="">Selecteer een product om toe te voegen...</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="addCompareProduct()">+ Toevoegen</button>
+            </div>
+            <div id="compareList" style="margin:0.75rem 0;display:flex;gap:0.5rem;flex-wrap:wrap"></div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="calcCompare()">Vergelijk</button>
+                <button class="btn btn-secondary" onclick="clearCompare()">Wis Alles</button>
+                <button class="btn btn-secondary" onclick="exportCompareCSV()">Export CSV</button>
+            </div>
+            <div id="compareResults" style="display:none">
+                <h3>Proximale Samenstelling (per 100g)</h3>
+                <div class="table-container" style="max-height:none"><table id="compareTable"></table></div>
+                <h3>Thermische Eigenschappen bij <span id="compareTempLabel">20</span>°C</h3>
+                <div class="form-group" style="max-width:200px;margin-bottom:1rem">
+                    <label>Temperatuur (°C)</label>
+                    <input type="number" id="compareTemp" value="20" onchange="calcCompare()">
+                </div>
+                <div class="table-container" style="max-height:none"><table id="compareThermalTable"></table></div>
+                <div class="charts-row">
+                    <div class="chart-container-sm"><canvas id="compareBarChart"></canvas></div>
+                    <div class="chart-container"><canvas id="compareRadarChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Mijn Mengsel -->
+    <div class="tab-content" id="tab-mixture">
+        <div class="card">
+            <h2>Mijn Mengsel Creator</h2>
+            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem">Stel een virtueel mengsel samen door USDA-producten te selecteren en hun gewichtspercentage op te geven. De tool berekent de samengestelde eigenschappen.</p>
+            <div id="mixtureRows"></div>
+            <button class="btn btn-secondary btn-sm" onclick="addMixtureRow()">+ Ingredient toevoegen</button>
+            <div class="form-grid" style="margin-top:1rem">
+                <div class="form-group">
+                    <label>Temperatuur (°C)</label>
+                    <input type="number" id="mixtureTemp" value="20">
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="calcMixture()">Bereken Mengsel</button>
+                <button class="btn btn-secondary" onclick="clearMixture()">Wis Alles</button>
+                <button class="btn btn-secondary" onclick="exportMixtureCSV()">Export CSV</button>
+            </div>
+            <div id="mixtureResults" style="display:none">
+                <h3>Mengsel Samenstelling</h3>
+                <div class="results-grid" id="mixtureProxGrid"></div>
+                <h3>Thermische Eigenschappen van het Mengsel</h3>
+                <div class="results-grid" id="mixtureThermalGrid"></div>
+                <div class="charts-row">
+                    <div class="chart-container-sm"><canvas id="mixturePieChart"></canvas></div>
+                    <div class="chart-container-sm"><canvas id="mixtureBarChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: Nutriënt Dichtheid -->
+    <div class="tab-content" id="tab-nutrientDensity">
+        <div class="card">
+            <h2>Nutriënt Dichtheid Analyse</h2>
+            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem">Vergelijk producten op basis van een geselecteerd nutriënt, genormaliseerd per 100 kcal of per 100g.</p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Nutriënt</label>
+                    <select id="densityNutrient">
+                        <option value="protein">Eiwit (g)</option>
+                        <option value="fat">Vet (g)</option>
+                        <option value="carbs">Koolhydraten (g)</option>
+                        <option value="fiber">Vezel (g)</option>
+                        <option value="calcium">Calcium (mg)</option>
+                        <option value="iron">IJzer (mg)</option>
+                        <option value="potassium">Kalium (mg)</option>
+                        <option value="sodium">Natrium (mg)</option>
+                        <option value="vit_c">Vitamine C (mg)</option>
+                        <option value="vit_a">Vitamine A (IU)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Normalisatie</label>
+                    <select id="densityNorm">
+                        <option value="100kcal">Per 100 kcal</option>
+                        <option value="100g">Per 100g</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Categorie Filter</label>
+                    <select id="densityCatFilter">
+                        <option value="">Alle categorieën</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Top N producten</label>
+                    <input type="number" id="densityTopN" value="20" min="5" max="50">
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="calcNutrientDensity()">Analyseer</button>
+                <button class="btn btn-secondary" onclick="exportDensityCSV()">Export CSV</button>
+            </div>
+            <div class="chart-container" style="height:500px"><canvas id="densityChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- TAB 6: Vriespunt & Latente Warmte -->
+    <div class="tab-content" id="tab-freezing">
+        <div class="card">
+            <h2>Vriespunt & Latente Warmte Calculator</h2>
+            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem">Berekent het vriespunt en de latente warmte op basis van het watergehalte uit de USDA-data. Selecteer een product of voer handmatig de samenstelling in.</p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Product (optioneel)</label>
+                    <select id="freezeProductSelect" onchange="loadFreezeProduct()">
+                        <option value="">Handmatige invoer...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Watergehalte (%)</label>
+                    <input type="number" id="freezeWater" value="87.0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Vet (%)</label>
+                    <input type="number" id="freezeFat" value="3.7" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Eiwit (%)</label>
+                    <input type="number" id="freezeProtein" value="3.3" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Koolhydraten (%)</label>
+                    <input type="number" id="freezeCarbs" value="4.7" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>As (%)</label>
+                    <input type="number" id="freezeAsh" value="0.7" step="0.1">
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="calcFreezing()">Bereken Vriespunt & Latente Warmte</button>
+                <button class="btn btn-secondary" onclick="calcFreezeSweep()">Water-Sweep Grafiek</button>
+            </div>
+            <div id="freezeResults" style="display:none">
+                <div class="results-grid" id="freezeGrid"></div>
+                <div class="chart-container" id="freezeSweepContainer" style="display:none"><canvas id="freezeSweepChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-sweep">
+        <div class="card">
+            <h2>Thermische eigenschappen over het temperatuurbereik (Choi &amp; Okos, met bevriezing)</h2>
+            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem">Van diepgevroren tot gesteriliseerd: soortelijke warmte, warmtegeleiding, dichtheid, temperatuurvereffeningscoëfficiënt en enthalpie. Onder het beginvriespunt bevriest het water geleidelijk (Schwartzberg); de latente warmte zit in de schijnbare cp en in de enthalpie. Gebruik deze waarden in Invriezen/Ontdooien, Hittepenetratie of HEX.</p>
+            <div class="form-grid">
+                <div class="form-group"><label>Product uit USDA-database (optioneel)</label><select id="sw_product" onchange="swFromProduct()"><option value="">Handmatige samenstelling...</option></select></div>
+            </div>
+            <div class="form-grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:0.75rem">
+                <div class="form-group"><label>Water (%)</label><input type="number" id="sw_w" value="87.0" step="0.1"></div>
+                <div class="form-group"><label>Eiwit (%)</label><input type="number" id="sw_p" value="3.3" step="0.1"></div>
+                <div class="form-group"><label>Vet (%)</label><input type="number" id="sw_f" value="3.7" step="0.1"></div>
+                <div class="form-group"><label>Koolhydraten excl. vezel (%)</label><input type="number" id="sw_c" value="4.7" step="0.1"></div>
+                <div class="form-group"><label>Vezel (%)</label><input type="number" id="sw_fi" value="0" step="0.1"></div>
+                <div class="form-group"><label>As (%)</label><input type="number" id="sw_a" value="0.7" step="0.1"></div>
+                <div class="form-group"><label>Van (°C)</label><input type="number" id="sw_T1" value="-40" step="1"></div>
+                <div class="form-group"><label>Tot (°C)</label><input type="number" id="sw_T2" value="140" step="1"></div>
+                <div class="form-group"><label>Enthalpie 0 bij (°C)</label><input type="number" id="sw_Tref" value="-40" step="1"></div>
+                <div class="form-group"><label><input type="checkbox" id="sw_TfAuto" checked onchange="swAutoUI();swRun()"> Vriespunt en gebonden water schatten</label></div>
+                <div class="form-group"><label>Beginvriespunt (°C)</label><input type="number" id="sw_Tf" value="-0.6" step="0.1"></div>
+                <div class="form-group"><label>Gebonden water (% m/m)</label><input type="number" id="sw_xb" value="1.3" step="0.1"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="swRun()">Bereken sweep</button>
+                <button class="btn btn-secondary" onclick="swExport()">Export CSV (fijn rooster)</button>
+            </div>
+            <div id="sw_msg"></div>
+            <div class="results-grid" id="sw_grid"></div>
+            <div class="charts-row">
+                <div class="chart-container"><canvas id="sw_ch1"></canvas></div>
+                <div class="chart-container"><canvas id="sw_ch2"></canvas></div>
+            </div>
+            <div class="chart-container"><canvas id="sw_ch3"></canvas></div>
+            <div class="table-container" style="max-height:none"><table>
+                <thead><tr><th>T (°C)</th><th>Ijs (% van water)</th><th>c<sub>p,schijnbaar</sub> (kJ/kg·K)</th><th>k (W/m·K)</th><th>ρ (kg/m³)</th><th>α (×10⁻⁷ m²/s)</th><th>H (kJ/kg)</th></tr></thead>
+                <tbody id="sw_body"></tbody></table></div>
+            <div style="margin-top:1rem;font-size:0.8rem;color:var(--text-secondary);line-height:1.7">
+                Choi &amp; Okos (1986): c<sub>p</sub> = Σ x<sub>i</sub>c<sub>p,i</sub>(T); 1/ρ = Σ x<sub>i</sub>/ρ<sub>i</sub>(T); k = Σ φ<sub>i</sub>k<sub>i</sub>(T) met volumefractie φ<sub>i</sub> = (x<sub>i</sub>/ρ<sub>i</sub>)/Σ(x<sub>j</sub>/ρ<sub>j</sub>)<br>
+                Ijs (Schwartzberg): x<sub>ijs</sub> = (x<sub>w</sub> − x<sub>b</sub>)(1 − T<sub>f</sub>/T) voor T &lt; T<sub>f</sub>; c<sub>p,schijnbaar</sub> = c<sub>p</sub> + L<sub>0</sub>·dx<sub>ijs</sub>/dT, L<sub>0</sub> = 333,6 kJ/kg<br>
+                Schatting: T<sub>f</sub> via molaliteit (zoals tabblad Vriespunt), x<sub>b</sub> = 0,4·x<sub>eiwit</sub>. Voor nauwkeurige waarden: gemeten vriespunt invullen.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+let DB = [];
+let filteredDB = [];
+let categories = [];
+let currentProduct = null;
+let compareProducts = [];
+let sortCol = -1;
+let sortAsc = true;
+let nutrientSortCol = -1;
+let nutrientSortAsc = true;
+
+// Chart instances
+let charts = {};
+
+// ============================================================
+// DATA LOADING
+// ============================================================
+async function loadData() {
+    try {
+        const resp = await fetch('data/usda_foods.json');
+        DB = await resp.json();
+        // Extract categories
+        const catSet = new Set();
+        DB.forEach(item => catSet.add(item.c));
+        categories = [...catSet].sort();
+        // Populate category filters
+        populateCategoryFilters();
+        // Populate selects
+        populateProductSelects();
+        // Render table
+        filteredDB = [...DB];
+        renderTable();
+        // Init mixture rows
+        for (let i = 0; i < 3; i++) addMixtureRow();
+        // Init filter rows
+        addFilterRow();
+        // Status
+        document.getElementById('statusBar').textContent = `Database geladen: ${DB.length} producten in ${categories.length} categorieën (USDA Foundation Foods, December 2025)`;
+        // Check if dashboard exists
+        checkDashboard();
+    } catch(e) {
+        document.getElementById('statusBar').textContent = 'Fout bij laden database: ' + e.message;
+        document.getElementById('statusBar').className = 'status-bar';
+        document.getElementById('statusBar').style.background = 'rgba(239,68,68,0.1)';
+        document.getElementById('statusBar').style.border = '1px solid rgba(239,68,68,0.3)';
+    }
+}
+
+function checkDashboard() {
+    // Try to detect if we're in the Processing Suite
+    fetch('index.html').then(r => r.text()).then(t => {
+        if (t.includes('Processing Suite') && t.includes('cards-grid')) {
+            document.getElementById('dashBtn').style.display = 'inline-block';
+        }
+    }).catch(() => {});
+}
+
+function populateCategoryFilters() {
+    const selects = ['categoryFilter', 'densityCatFilter'];
+    selects.forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        categories.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            sel.appendChild(opt);
+        });
+    });
+}
+
+function populateProductSelects() {
+    const selects = ['detailSelect', 'compareSelect', 'freezeProductSelect', 'sw_product'];
+    selects.forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        DB.forEach((item, idx) => {
+            const opt = document.createElement('option');
+            opt.value = idx;
+            opt.textContent = item.n;
+            sel.appendChild(opt);
+        });
+    });
+}
+
+// ============================================================
+// TAB NAVIGATION
+// ============================================================
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    // Find matching tab button
+    const tabs = document.querySelectorAll('.tab');
+    const tabNames = ['explorer', 'detail', 'compare', 'mixture', 'nutrientDensity', 'freezing', 'sweep'];
+    const idx = tabNames.indexOf(tabId);
+    if (idx >= 0 && tabs[idx]) tabs[idx].classList.add('active');
+}
+
+// ============================================================
+// TABLE RENDERING & FILTERING
+// ============================================================
+function renderTable() {
+    const tbody = document.getElementById('foodTableBody');
+    let html = '';
+    filteredDB.forEach((item, i) => {
+        const p = item.p || {};
+        html += `<tr onclick="selectProduct(${DB.indexOf(item)})" style="cursor:pointer">
+            <td style="color:var(--text-primary);font-weight:500">${item.n}</td>
+            <td>${item.c}</td>
+            <td>${fmt(p.water)}</td>
+            <td>${fmt(p.protein)}</td>
+            <td>${fmt(p.fat)}</td>
+            <td>${fmt(p.carbs)}</td>
+            <td>${fmt(p.energy_kcal)}</td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+    document.getElementById('tableInfo').textContent = `${filteredDB.length} van ${DB.length} producten weergegeven`;
+}
+
+function filterTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const cat = document.getElementById('categoryFilter').value;
+    filteredDB = DB.filter(item => {
+        if (cat && item.c !== cat) return false;
+        if (search && !item.n.toLowerCase().includes(search)) return false;
+        // Advanced filters
+        const filterRows = document.querySelectorAll('.adv-filter-row');
+        for (const row of filterRows) {
+            const nutrient = row.querySelector('.filter-nutrient').value;
+            const op = row.querySelector('.filter-op').value;
+            const val = parseFloat(row.querySelector('.filter-val').value);
+            if (nutrient && !isNaN(val)) {
+                const nv = item.p[nutrient] || 0;
+                if (op === 'gt' && nv <= val) return false;
+                if (op === 'lt' && nv >= val) return false;
+                if (op === 'eq' && Math.abs(nv - val) > 0.5) return false;
+            }
+        }
+        return true;
+    });
+    renderTable();
+}
+
+function sortTable(col) {
+    if (sortCol === col) { sortAsc = !sortAsc; } else { sortCol = col; sortAsc = true; }
+    const keys = ['n', 'c', 'water', 'protein', 'fat', 'carbs', 'energy_kcal'];
+    const key = keys[col];
+    filteredDB.sort((a, b) => {
+        let va, vb;
+        if (col <= 1) { va = col === 0 ? a.n : a.c; vb = col === 0 ? b.n : b.c; return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va); }
+        va = (a.p || {})[key] || 0; vb = (b.p || {})[key] || 0;
+        return sortAsc ? va - vb : vb - va;
+    });
+    renderTable();
+}
+
+function selectProduct(idx) {
+    document.getElementById('detailSelect').value = idx;
+    showProductDetail(idx);
+    showTab('detail');
+}
+
+// ============================================================
+// ADVANCED FILTERS
+// ============================================================
+function toggleAdvancedFilters() {
+    const el = document.getElementById('advancedFilters');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function addFilterRow() {
+    const container = document.getElementById('filterRows');
+    const row = document.createElement('div');
+    row.className = 'filter-row adv-filter-row';
+    row.innerHTML = `
+        <select class="filter-nutrient">
+            <option value="">Kies nutriënt...</option>
+            <option value="water">Water (g)</option>
+            <option value="protein">Eiwit (g)</option>
+            <option value="fat">Vet (g)</option>
+            <option value="carbs">Koolhydraten (g)</option>
+            <option value="energy_kcal">Energie (kcal)</option>
+            <option value="fiber">Vezel (g)</option>
+            <option value="sugars">Suikers (g)</option>
+            <option value="sodium">Natrium (mg)</option>
+            <option value="calcium">Calcium (mg)</option>
+            <option value="iron">IJzer (mg)</option>
+            <option value="potassium">Kalium (mg)</option>
+            <option value="vit_c">Vitamine C (mg)</option>
+        </select>
+        <select class="filter-op">
+            <option value="gt">&gt;</option>
+            <option value="lt">&lt;</option>
+            <option value="eq">≈</option>
+        </select>
+        <input type="number" class="filter-val" placeholder="Waarde" step="any">
+        <button class="btn btn-secondary btn-sm" onclick="this.parentElement.remove();filterTable()">✕</button>
+    `;
+    container.appendChild(row);
+}
+
+// ============================================================
+// CHOI & OKOS CORRELATIONS
+// ============================================================
+function choiOkos(xw, xp, xf, xc, xa, T) {
+    // T in °C, fractions (0-1)
+    // Cp (J/kg·K)
+    const Cp_w = 4176.2 - 0.0909*T + 5.4731e-3*T*T;
+    const Cp_p = 2008.2 + 1.2089*T - 1.3129e-3*T*T;
+    const Cp_f = 1984.2 + 1.4733*T - 4.8008e-3*T*T;
+    const Cp_c = 1548.8 + 1.9625*T - 5.9399e-3*T*T;
+    const Cp_a = 1092.6 + 1.8896*T - 3.6817e-3*T*T;
+    const Cp = xw*Cp_w + xp*Cp_p + xf*Cp_f + xc*Cp_c + xa*Cp_a;
+
+    // k (W/m·K)
+    const k_w = 0.57109 + 1.7625e-3*T - 6.7036e-6*T*T;
+    const k_p = 0.17881 + 1.1958e-3*T - 2.7178e-6*T*T;
+    const k_f = 0.18071 - 2.7604e-4*T - 1.7749e-7*T*T;
+    const k_c = 0.20141 + 1.3874e-3*T - 4.3312e-6*T*T;
+    const k_a = 0.32961 + 1.4011e-3*T - 2.9069e-6*T*T;
+
+    // rho (kg/m³)
+    const rho_w = 997.18 + 3.1439e-3*T - 3.7574e-3*T*T;
+    const rho_p = 1329.9 - 0.5184*T;
+    const rho_f = 925.59 - 0.41757*T;
+    const rho_c = 1599.1 - 0.31046*T;
+    const rho_a = 2423.8 - 0.28063*T;
+    const vsum = xw/rho_w + xp/rho_p + xf/rho_f + xc/rho_c + xa/rho_a;
+    const rho = 1 / vsum;
+    // k: Choi & Okos wegen met volumefracties (parallel model), niet met massafracties
+    const k = (xw/rho_w*k_w + xp/rho_p*k_p + xf/rho_f*k_f + xc/rho_c*k_c + xa/rho_a*k_a) / vsum;
+
+    // alpha (m²/s)
+    const alpha = k / (rho * Cp);
+
+    return { Cp, k, rho, alpha };
+}
+
+// ============================================================
+// PRODUCT DETAIL
+// ============================================================
+function showProductDetail(idx) {
+    if (idx === '' || idx === null || idx === undefined) return;
+    idx = parseInt(idx);
+    currentProduct = DB[idx];
+    const item = currentProduct;
+    const p = item.p || {};
+
+    document.getElementById('detailPanel').classList.add('active');
+    document.getElementById('detailName').textContent = item.n;
+    document.getElementById('detailCategory').textContent = item.c;
+
+    // Proximate grid
+    const proxData = [
+        { label: 'Water', value: p.water, unit: 'g' },
+        { label: 'Eiwit', value: p.protein, unit: 'g' },
+        { label: 'Vet', value: p.fat, unit: 'g' },
+        { label: 'Koolhydraten', value: p.carbs, unit: 'g' },
+        { label: 'As', value: p.ash, unit: 'g' },
+        { label: 'Energie', value: p.energy_kcal, unit: 'kcal' },
+        { label: 'Vezel', value: p.fiber, unit: 'g' },
+        { label: 'Suikers', value: p.sugars, unit: 'g' }
+    ];
+    document.getElementById('proximateGrid').innerHTML = proxData.map(d =>
+        `<div class="result-box"><div class="label">${d.label}</div><div class="value">${fmt(d.value)}</div><div class="unit">${d.unit}/100g</div></div>`
+    ).join('');
+
+    // Proximate pie chart
+    destroyChart('proximateChart');
+    const pieData = [p.water||0, p.protein||0, p.fat||0, p.carbs||0, p.ash||0];
+    const pieLabels = ['Water', 'Eiwit', 'Vet', 'Koolhydraten', 'As'];
+    const cc = ThemeManager.getChartColors();
+    charts.proximateChart = new Chart(document.getElementById('proximateChart'), {
+        type: 'doughnut',
+        data: {
+            labels: pieLabels,
+            datasets: [{ data: pieData, backgroundColor: ['#3498db','#e74c3c','#f1c40f','#2ecc71','#95a5a6'], borderWidth: 0 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: 'Proximale Samenstelling', color: cc.text },
+                legend: { labels: { color: cc.text } }
+            }
+        }
+    });
+
+    // Macro bar chart
+    destroyChart('macroBarChart');
+    const macroLabels = ['Eiwit', 'Vet', 'Koolh.', 'Vezel', 'Suikers'];
+    const macroData = [p.protein||0, p.fat||0, p.carbs||0, p.fiber||0, p.sugars||0];
+    charts.macroBarChart = new Chart(document.getElementById('macroBarChart'), {
+        type: 'bar',
+        data: {
+            labels: macroLabels,
+            datasets: [{ label: 'g/100g', data: macroData, backgroundColor: ['#e74c3c','#f1c40f','#2ecc71','#8e44ad','#e67e22'] }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: 'Macronutriënten', color: cc.text },
+                legend: { display: false }
+            },
+            scales: {
+                x: { ticks: { color: cc.text }, grid: { color: cc.grid } },
+                y: { ticks: { color: cc.text }, grid: { color: cc.grid }, title: { display: true, text: 'g/100g', color: cc.text } }
+            }
+        }
+    });
+
+    // Thermal properties
+    recalcThermal();
+
+    // Nutrient table
+    renderNutrientTable();
+
+    // Hide sweep chart
+    document.getElementById('thermalSweepContainer').style.display = 'none';
+}
+
+function recalcThermal() {
+    if (!currentProduct) return;
+    const p = currentProduct.p || {};
+    const T = parseFloat(document.getElementById('thermalTemp').value) || 20;
+    const xw = (p.water || 0) / 100;
+    const xp = (p.protein || 0) / 100;
+    const xf = (p.fat || 0) / 100;
+    const xc = (p.carbs || 0) / 100;
+    const xa = (p.ash || 0) / 100;
+
+    const th = choiOkos(xw, xp, xf, xc, xa, T);
+    document.getElementById('thermalGrid').innerHTML = [
+        { label: 'Dichtheid ρ', value: th.rho.toFixed(1), unit: 'kg/m³' },
+        { label: 'Soortelijke warmte Cp', value: th.Cp.toFixed(1), unit: 'J/(kg·K)' },
+        { label: 'Geleidbaarheid k', value: th.k.toFixed(4), unit: 'W/(m·K)' },
+        { label: 'Diffusiviteit α', value: (th.alpha * 1e7).toFixed(3), unit: '×10⁻⁷ m²/s' }
+    ].map(d => `<div class="result-box"><div class="label">${d.label}</div><div class="value">${d.value}</div><div class="unit">${d.unit}</div></div>`).join('');
+}
+
+function calcThermalSweep() {
+    if (!currentProduct) return;
+    const p = currentProduct.p || {};
+    const xw = (p.water || 0) / 100;
+    const xp = (p.protein || 0) / 100;
+    const xf = (p.fat || 0) / 100;
+    const xc = (p.carbs || 0) / 100;
+    const xa = (p.ash || 0) / 100;
+
+    const temps = [], cps = [], ks = [], rhos = [], alphas = [];
+    for (let T = 0; T <= 150; T += 2) {
+        const th = choiOkos(xw, xp, xf, xc, xa, T);
+        temps.push(T); cps.push(th.Cp); ks.push(th.k); rhos.push(th.rho); alphas.push(th.alpha * 1e7);
+    }
+
+    document.getElementById('thermalSweepContainer').style.display = 'block';
+    destroyChart('thermalSweepChart');
+    const cc = ThemeManager.getChartColors();
+    charts.thermalSweepChart = new Chart(document.getElementById('thermalSweepChart'), {
+        type: 'line',
+        data: {
+            labels: temps,
+            datasets: [
+                { label: 'Cp (J/kg·K)', data: cps, borderColor: '#e74c3c', yAxisID: 'y', pointRadius: 0 },
+                { label: 'k (W/m·K) ×1000', data: ks.map(v => v * 1000), borderColor: '#3498db', yAxisID: 'y', pointRadius: 0 },
+                { label: 'ρ (kg/m³)', data: rhos, borderColor: '#2ecc71', yAxisID: 'y1', pointRadius: 0 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: `Thermische Eigenschappen: ${currentProduct.n}`, color: cc.text },
+                legend: { labels: { color: cc.text } }
+            },
+            scales: {
+                x: { title: { display: true, text: 'Temperatuur (°C)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+                y: { position: 'left', title: { display: true, text: 'Cp / k×1000', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+                y1: { position: 'right', title: { display: true, text: 'ρ (kg/m³)', color: cc.text }, ticks: { color: cc.text }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// NUTRIENT TABLE
+// ============================================================
+function renderNutrientTable() {
+    if (!currentProduct || !currentProduct.an) return;
+    const tbody = document.getElementById('nutrientTableBody');
+    let nutrients = [...currentProduct.an];
+    // Sort
+    if (nutrientSortCol >= 0) {
+        nutrients.sort((a, b) => {
+            if (nutrientSortCol === 0) return nutrientSortAsc ? a.n.localeCompare(b.n) : b.n.localeCompare(a.n);
+            return nutrientSortAsc ? a.v - b.v : b.v - a.v;
+        });
+    }
+    // Filter
+    const search = (document.getElementById('nutrientSearch').value || '').toLowerCase();
+    if (search) nutrients = nutrients.filter(n => n.n.toLowerCase().includes(search));
+    tbody.innerHTML = nutrients.map(n =>
+        `<tr><td style="color:var(--text-primary)">${n.n}</td><td>${n.v}</td><td>${n.u}</td></tr>`
+    ).join('');
+}
+
+function filterNutrientTable() { renderNutrientTable(); }
+
+function sortNutrientTable(col) {
+    if (nutrientSortCol === col) { nutrientSortAsc = !nutrientSortAsc; } else { nutrientSortCol = col; nutrientSortAsc = true; }
+    renderNutrientTable();
+}
+
+// ============================================================
+// COMPARISON
+// ============================================================
+function addCompareProduct() {
+    const sel = document.getElementById('compareSelect');
+    const idx = parseInt(sel.value);
+    if (isNaN(idx)) return;
+    if (compareProducts.length >= 3) { alert('Maximaal 3 producten'); return; }
+    if (compareProducts.includes(idx)) return;
+    compareProducts.push(idx);
+    renderCompareList();
+}
+
+function addToCompare() {
+    if (!currentProduct) return;
+    const idx = DB.indexOf(currentProduct);
+    if (compareProducts.length >= 3) { alert('Maximaal 3 producten'); return; }
+    if (compareProducts.includes(idx)) return;
+    compareProducts.push(idx);
+    showTab('compare');
+    renderCompareList();
+    calcCompare();
+}
+
+function renderCompareList() {
+    const container = document.getElementById('compareList');
+    container.innerHTML = compareProducts.map((idx, i) =>
+        `<span class="compare-badge">${DB[idx].n} <span class="remove" onclick="removeCompare(${i})">✕</span></span>`
+    ).join('');
+}
+
+function removeCompare(i) {
+    compareProducts.splice(i, 1);
+    renderCompareList();
+    if (compareProducts.length > 0) calcCompare();
+    else document.getElementById('compareResults').style.display = 'none';
+}
+
+function clearCompare() {
+    compareProducts = [];
+    renderCompareList();
+    document.getElementById('compareResults').style.display = 'none';
+}
+
+function calcCompare() {
+    if (compareProducts.length < 2) { alert('Selecteer minimaal 2 producten'); return; }
+    document.getElementById('compareResults').style.display = 'block';
+    const T = parseFloat(document.getElementById('compareTemp').value) || 20;
+    document.getElementById('compareTempLabel').textContent = T;
+    const items = compareProducts.map(idx => DB[idx]);
+
+    // Proximate table
+    const proxKeys = [
+        { key: 'water', label: 'Water (g)' }, { key: 'protein', label: 'Eiwit (g)' },
+        { key: 'fat', label: 'Vet (g)' }, { key: 'carbs', label: 'Koolhydraten (g)' },
+        { key: 'ash', label: 'As (g)' }, { key: 'energy_kcal', label: 'Energie (kcal)' },
+        { key: 'fiber', label: 'Vezel (g)' }, { key: 'sugars', label: 'Suikers (g)' }
+    ];
+    let html = '<thead><tr><th>Nutriënt</th>' + items.map(it => `<th>${it.n.substring(0, 30)}</th>`).join('') + '</tr></thead><tbody>';
+    proxKeys.forEach(pk => {
+        html += `<tr><td style="color:var(--text-primary);font-weight:500">${pk.label}</td>`;
+        items.forEach(it => html += `<td>${fmt((it.p || {})[pk.key])}</td>`);
+        html += '</tr>';
+    });
+    html += '</tbody>';
+    document.getElementById('compareTable').innerHTML = html;
+
+    // Thermal table
+    const thermals = items.map(it => {
+        const p = it.p || {};
+        return choiOkos((p.water||0)/100, (p.protein||0)/100, (p.fat||0)/100, (p.carbs||0)/100, (p.ash||0)/100, T);
+    });
+    let thtml = '<thead><tr><th>Eigenschap</th>' + items.map(it => `<th>${it.n.substring(0, 30)}</th>`).join('') + '</tr></thead><tbody>';
+    [{ key: 'rho', label: 'Dichtheid ρ (kg/m³)', dec: 1 }, { key: 'Cp', label: 'Cp (J/kg·K)', dec: 1 },
+     { key: 'k', label: 'k (W/m·K)', dec: 4 }, { key: 'alpha', label: 'α (×10⁻⁷ m²/s)', dec: 3, mul: 1e7 }
+    ].forEach(prop => {
+        thtml += `<tr><td style="color:var(--text-primary);font-weight:500">${prop.label}</td>`;
+        thermals.forEach(th => thtml += `<td>${(th[prop.key] * (prop.mul || 1)).toFixed(prop.dec)}</td>`);
+        thtml += '</tr>';
+    });
+    thtml += '</tbody>';
+    document.getElementById('compareThermalTable').innerHTML = thtml;
+
+    // Bar chart
+    destroyChart('compareBarChart');
+    const cc = ThemeManager.getChartColors();
+    const barColors = ['#e74c3c', '#3498db', '#2ecc71'];
+    charts.compareBarChart = new Chart(document.getElementById('compareBarChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Eiwit', 'Vet', 'Koolh.', 'Vezel', 'Suikers'],
+            datasets: items.map((it, i) => ({
+                label: it.n.substring(0, 25),
+                data: [it.p.protein||0, it.p.fat||0, it.p.carbs||0, it.p.fiber||0, it.p.sugars||0],
+                backgroundColor: barColors[i] + '99',
+                borderColor: barColors[i],
+                borderWidth: 1
+            }))
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { title: { display: true, text: 'Macronutriënten Vergelijking', color: cc.text }, legend: { labels: { color: cc.text } } },
+            scales: {
+                x: { ticks: { color: cc.text }, grid: { color: cc.grid } },
+                y: { ticks: { color: cc.text }, grid: { color: cc.grid }, title: { display: true, text: 'g/100g', color: cc.text } }
+            }
+        }
+    });
+
+    // Radar chart (normalized)
+    destroyChart('compareRadarChart');
+    const radarKeys = ['protein', 'fat', 'carbs', 'fiber', 'calcium', 'iron', 'potassium', 'vit_c'];
+    const radarLabels = ['Eiwit', 'Vet', 'Koolh.', 'Vezel', 'Calcium', 'IJzer', 'Kalium', 'Vit C'];
+    // Find max per key for normalization
+    const maxVals = radarKeys.map(key => Math.max(...items.map(it => (it.p || {})[key] || 0), 0.001));
+    charts.compareRadarChart = new Chart(document.getElementById('compareRadarChart'), {
+        type: 'radar',
+        data: {
+            labels: radarLabels,
+            datasets: items.map((it, i) => ({
+                label: it.n.substring(0, 25),
+                data: radarKeys.map((key, j) => ((it.p || {})[key] || 0) / maxVals[j] * 100),
+                borderColor: barColors[i],
+                backgroundColor: barColors[i] + '33',
+                pointBackgroundColor: barColors[i]
+            }))
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { title: { display: true, text: 'Genormaliseerde Radar (% van max)', color: cc.text }, legend: { labels: { color: cc.text } } },
+            scales: { r: { ticks: { color: cc.text, backdropColor: 'transparent' }, grid: { color: cc.grid }, pointLabels: { color: cc.text } } }
+        }
+    });
+}
+
+// ============================================================
+// MIXTURE CREATOR
+// ============================================================
+function addMixtureRow() {
+    const container = document.getElementById('mixtureRows');
+    const row = document.createElement('div');
+    row.className = 'mixture-row';
+    let options = '<option value="">Selecteer product...</option>';
+    DB.forEach((item, idx) => { options += `<option value="${idx}">${item.n}</option>`; });
+    row.innerHTML = `
+        <select class="mix-product">${options}</select>
+        <input type="number" class="mix-pct" placeholder="Gewicht %" value="" min="0" max="100" step="0.1">
+        <button class="btn btn-secondary btn-sm" onclick="this.parentElement.remove()">✕</button>
+    `;
+    container.appendChild(row);
+}
+
+function clearMixture() {
+    document.getElementById('mixtureRows').innerHTML = '';
+    for (let i = 0; i < 3; i++) addMixtureRow();
+    document.getElementById('mixtureResults').style.display = 'none';
+}
+
+function calcMixture() {
+    const rows = document.querySelectorAll('.mixture-row');
+    const ingredients = [];
+    let totalPct = 0;
+    rows.forEach(row => {
+        const idx = parseInt(row.querySelector('.mix-product').value);
+        const pct = parseFloat(row.querySelector('.mix-pct').value);
+        if (!isNaN(idx) && !isNaN(pct) && pct > 0) {
+            ingredients.push({ item: DB[idx], pct });
+            totalPct += pct;
+        }
+    });
+    if (ingredients.length < 2) { alert('Selecteer minimaal 2 ingrediënten met een gewichtspercentage'); return; }
+    if (Math.abs(totalPct - 100) > 1) { alert(`Totaal gewichtspercentage is ${totalPct.toFixed(1)}%, moet 100% zijn`); return; }
+
+    const T = parseFloat(document.getElementById('mixtureTemp').value) || 20;
+
+    // Calculate mixture proximate composition
+    const mixProx = { water: 0, protein: 0, fat: 0, carbs: 0, ash: 0, energy_kcal: 0, fiber: 0, sugars: 0 };
+    ingredients.forEach(ing => {
+        const frac = ing.pct / 100;
+        Object.keys(mixProx).forEach(key => {
+            mixProx[key] += ((ing.item.p || {})[key] || 0) * frac;
+        });
+    });
+
+    document.getElementById('mixtureResults').style.display = 'block';
+
+    // Proximate grid
+    document.getElementById('mixtureProxGrid').innerHTML = [
+        { label: 'Water', value: mixProx.water, unit: 'g' },
+        { label: 'Eiwit', value: mixProx.protein, unit: 'g' },
+        { label: 'Vet', value: mixProx.fat, unit: 'g' },
+        { label: 'Koolhydraten', value: mixProx.carbs, unit: 'g' },
+        { label: 'As', value: mixProx.ash, unit: 'g' },
+        { label: 'Energie', value: mixProx.energy_kcal, unit: 'kcal' }
+    ].map(d => `<div class="result-box"><div class="label">${d.label}</div><div class="value">${d.value.toFixed(1)}</div><div class="unit">${d.unit}/100g</div></div>`).join('');
+
+    // Thermal properties
+    const th = choiOkos(mixProx.water/100, mixProx.protein/100, mixProx.fat/100, mixProx.carbs/100, mixProx.ash/100, T);
+    document.getElementById('mixtureThermalGrid').innerHTML = [
+        { label: 'Dichtheid ρ', value: th.rho.toFixed(1), unit: 'kg/m³' },
+        { label: 'Soortelijke warmte Cp', value: th.Cp.toFixed(1), unit: 'J/(kg·K)' },
+        { label: 'Geleidbaarheid k', value: th.k.toFixed(4), unit: 'W/(m·K)' },
+        { label: 'Diffusiviteit α', value: (th.alpha * 1e7).toFixed(3), unit: '×10⁻⁷ m²/s' }
+    ].map(d => `<div class="result-box"><div class="label">${d.label}</div><div class="value">${d.value}</div><div class="unit">${d.unit}</div></div>`).join('');
+
+    // Pie chart
+    destroyChart('mixturePieChart');
+    const cc = ThemeManager.getChartColors();
+    charts.mixturePieChart = new Chart(document.getElementById('mixturePieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ingredients.map(i => i.item.n.substring(0, 25) + ` (${i.pct}%)`),
+            datasets: [{ data: ingredients.map(i => i.pct), backgroundColor: ['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22','#1abc9c','#34495e'], borderWidth: 0 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { title: { display: true, text: 'Mengsel Samenstelling', color: cc.text }, legend: { labels: { color: cc.text, font: { size: 10 } } } }
+        }
+    });
+
+    // Bar chart comparing ingredients
+    destroyChart('mixtureBarChart');
+    const barColors = ['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22'];
+    charts.mixtureBarChart = new Chart(document.getElementById('mixtureBarChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Water', 'Eiwit', 'Vet', 'Koolh.', 'As'],
+            datasets: [
+                { label: 'Mengsel', data: [mixProx.water, mixProx.protein, mixProx.fat, mixProx.carbs, mixProx.ash], backgroundColor: '#e67e22cc', borderColor: '#e67e22', borderWidth: 2 },
+                ...ingredients.map((ing, i) => ({
+                    label: ing.item.n.substring(0, 20),
+                    data: [ing.item.p.water||0, ing.item.p.protein||0, ing.item.p.fat||0, ing.item.p.carbs||0, ing.item.p.ash||0],
+                    backgroundColor: barColors[i] + '66',
+                    borderColor: barColors[i],
+                    borderWidth: 1
+                }))
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { title: { display: true, text: 'Samenstelling: Mengsel vs. Ingrediënten', color: cc.text }, legend: { labels: { color: cc.text, font: { size: 10 } } } },
+            scales: {
+                x: { ticks: { color: cc.text }, grid: { color: cc.grid } },
+                y: { ticks: { color: cc.text }, grid: { color: cc.grid }, title: { display: true, text: 'g/100g', color: cc.text } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// NUTRIENT DENSITY
+// ============================================================
+function calcNutrientDensity() {
+    const nutrient = document.getElementById('densityNutrient').value;
+    const norm = document.getElementById('densityNorm').value;
+    const cat = document.getElementById('densityCatFilter').value;
+    const topN = parseInt(document.getElementById('densityTopN').value) || 20;
+
+    const nutrientLabels = {
+        protein: 'Eiwit (g)', fat: 'Vet (g)', carbs: 'Koolhydraten (g)', fiber: 'Vezel (g)',
+        calcium: 'Calcium (mg)', iron: 'IJzer (mg)', potassium: 'Kalium (mg)', sodium: 'Natrium (mg)',
+        vit_c: 'Vitamine C (mg)', vit_a: 'Vitamine A (IU)'
+    };
+
+    let items = DB.filter(it => {
+        if (cat && it.c !== cat) return false;
+        const val = (it.p || {})[nutrient];
+        if (val === undefined || val === 0) return false;
+        if (norm === '100kcal') {
+            const kcal = (it.p || {}).energy_kcal;
+            if (!kcal || kcal === 0) return false;
+        }
+        return true;
+    });
+
+    // Calculate density
+    items = items.map(it => {
+        const val = it.p[nutrient];
+        let density;
+        if (norm === '100kcal') {
+            density = val / it.p.energy_kcal * 100;
+        } else {
+            density = val;
+        }
+        return { name: it.n, density, category: it.c };
+    });
+
+    // Sort descending and take top N
+    items.sort((a, b) => b.density - a.density);
+    items = items.slice(0, topN);
+
+    // Render chart
+    destroyChart('densityChart');
+    const cc = ThemeManager.getChartColors();
+    // Color by category
+    const catColors = {};
+    const palette = ['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22','#1abc9c','#34495e','#e91e63','#00bcd4','#ff9800','#795548'];
+    categories.forEach((c, i) => catColors[c] = palette[i % palette.length]);
+
+    charts.densityChart = new Chart(document.getElementById('densityChart'), {
+        type: 'bar',
+        data: {
+            labels: items.map(it => it.name.substring(0, 35)),
+            datasets: [{
+                label: `${nutrientLabels[nutrient]} ${norm === '100kcal' ? 'per 100 kcal' : 'per 100g'}`,
+                data: items.map(it => it.density),
+                backgroundColor: items.map(it => catColors[it.category] + 'cc'),
+                borderColor: items.map(it => catColors[it.category]),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: `Top ${topN}: ${nutrientLabels[nutrient]} ${norm === '100kcal' ? 'per 100 kcal' : 'per 100g'}`, color: cc.text },
+                legend: { display: false }
+            },
+            scales: {
+                x: { ticks: { color: cc.text }, grid: { color: cc.grid }, title: { display: true, text: norm === '100kcal' ? 'per 100 kcal' : 'per 100g', color: cc.text } },
+                y: { ticks: { color: cc.text, font: { size: 10 } }, grid: { color: cc.grid } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// FREEZING POINT & LATENT HEAT
+// ============================================================
+function loadFreezeProduct() {
+    const idx = parseInt(document.getElementById('freezeProductSelect').value);
+    if (isNaN(idx)) return;
+    const p = DB[idx].p || {};
+    document.getElementById('freezeWater').value = (p.water || 0).toFixed(1);
+    document.getElementById('freezeFat').value = (p.fat || 0).toFixed(1);
+    document.getElementById('freezeProtein').value = (p.protein || 0).toFixed(1);
+    document.getElementById('freezeCarbs').value = (p.carbs || 0).toFixed(1);
+    document.getElementById('freezeAsh').value = (p.ash || 0).toFixed(1);
+}
+
+function calcFreezing() {
+    const xw = parseFloat(document.getElementById('freezeWater').value) || 0;
+    const xf = parseFloat(document.getElementById('freezeFat').value) || 0;
+    const xp = parseFloat(document.getElementById('freezeProtein').value) || 0;
+    const xc = parseFloat(document.getElementById('freezeCarbs').value) || 0;
+    const xa = parseFloat(document.getElementById('freezeAsh').value) || 0;
+
+    // Freezing point depression (Raoult's law approximation)
+    // Tf = -1.86 * (mass_solute / M_solute) / (mass_water / 1000)
+    // Simplified: Tf ≈ -1.86 * Σ(xi/Mi) / (xw/100)
+    // For food: Chen's equation (1985): Tf = 1.8 + (xw - b) / a
+    // Simpler empirical: Tf ≈ -0.0455 * (100 - xw) for most foods
+    // More accurate: Tf = -1.86 * (xw_b / M_eff) / (xw / 100 / 1000)
+    // Using Schwartzberg (1976): Tf = -Kf * (xs / Ms) / (xw/100)
+    // where xs = solute mass fraction, Ms = effective molecular weight of solutes
+
+    // Empirical method based on water content (Pham, 1996)
+    const xs = (100 - xw) / 100; // solute fraction
+    const xw_frac = xw / 100;
+
+    // Effective molecular weight of solutes (weighted average)
+    // Sugars ~180, Proteins ~300 (amino acids ~120), Salts ~58, Fat ~800 (not soluble)
+    // For dissolved solutes only (exclude fat):
+    const dissolved = xp + xc + xa;
+    let M_eff = 200; // default
+    if (dissolved > 0) {
+        M_eff = dissolved / (xp / 250 + xc / 180 + xa / 60);
+    }
+
+    // Freezing point depression: ΔTf = Kf * m
+    // Kf for water = 1.86 K·kg/mol
+    // m = molality = (dissolved_g / M_eff) / (xw_g / 1000) per 100g basis
+    const molality = (dissolved / M_eff) / (xw / 1000);
+    const Tf = -1.86 * molality;
+
+    // Bound water fraction (Schwartzberg)
+    const x_bw = 0.4 * xp / 100; // ~40% of protein is bound water
+
+    // Latent heat
+    const L_water = 333.6; // kJ/kg
+    const x_freezable = Math.max(0, xw_frac - x_bw);
+    const L_food = L_water * x_freezable; // kJ/kg
+
+    // Frozen fraction at different temperatures
+    // Schwartzberg: x_ice(T) = (xw - x_bw) * (1 - Tf/T) for T < Tf
+    // where T and Tf in °C
+
+    document.getElementById('freezeResults').style.display = 'block';
+    document.getElementById('freezeGrid').innerHTML = [
+        { label: 'Vriespunt', value: Tf.toFixed(2), unit: '°C' },
+        { label: 'Watergehalte', value: xw.toFixed(1), unit: '%' },
+        { label: 'Opgeloste stoffen', value: dissolved.toFixed(1), unit: 'g/100g' },
+        { label: 'Eff. Mol. Gewicht', value: M_eff.toFixed(0), unit: 'g/mol' },
+        { label: 'Molaliteit', value: molality.toFixed(3), unit: 'mol/kg' },
+        { label: 'Gebonden water', value: (x_bw * 100).toFixed(1), unit: '%' },
+        { label: 'Vriesbaar water', value: (x_freezable * 100).toFixed(1), unit: '%' },
+        { label: 'Latente warmte', value: L_food.toFixed(1), unit: 'kJ/kg' }
+    ].map(d => `<div class="result-box"><div class="label">${d.label}</div><div class="value">${d.value}</div><div class="unit">${d.unit}</div></div>`).join('');
+}
+
+function calcFreezeSweep() {
+    // Show how freezing point and latent heat vary with water content
+    const waterRange = [];
+    const tfValues = [];
+    const lhValues = [];
+
+    for (let w = 10; w <= 98; w += 1) {
+        const dissolved = 100 - w; // simplified: all non-water is solute
+        const M_eff = 180; // assume sugar-like
+        const molality = (dissolved / M_eff) / (w / 1000);
+        const Tf = -1.86 * molality;
+        const x_bw = 0.03; // small bound water
+        const x_freezable = Math.max(0, w / 100 - x_bw);
+        const L_food = 333.6 * x_freezable;
+
+        waterRange.push(w);
+        tfValues.push(Tf);
+        lhValues.push(L_food);
+    }
+
+    document.getElementById('freezeResults').style.display = 'block';
+    document.getElementById('freezeSweepContainer').style.display = 'block';
+    destroyChart('freezeSweepChart');
+    const cc = ThemeManager.getChartColors();
+    charts.freezeSweepChart = new Chart(document.getElementById('freezeSweepChart'), {
+        type: 'line',
+        data: {
+            labels: waterRange,
+            datasets: [
+                { label: 'Vriespunt (°C)', data: tfValues, borderColor: '#3498db', yAxisID: 'y', pointRadius: 0, borderWidth: 2 },
+                { label: 'Latente warmte (kJ/kg)', data: lhValues, borderColor: '#e74c3c', yAxisID: 'y1', pointRadius: 0, borderWidth: 2 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: 'Vriespunt & Latente Warmte vs. Watergehalte', color: cc.text },
+                legend: { labels: { color: cc.text } }
+            },
+            scales: {
+                x: { title: { display: true, text: 'Watergehalte (%)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+                y: { position: 'left', title: { display: true, text: 'Vriespunt (°C)', color: cc.text }, ticks: { color: cc.text }, grid: { color: cc.grid } },
+                y1: { position: 'right', title: { display: true, text: 'Latente warmte (kJ/kg)', color: cc.text }, ticks: { color: cc.text }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+// ============================================================
+// SEND TO OTHER TOOLS
+// ============================================================
+function toggleSendMenu() {
+    const dd = document.getElementById('sendDropdown');
+    dd.classList.toggle('show');
+}
+
+function sendToTool(toolFile) {
+    if (!currentProduct) return;
+    const p = currentProduct.p || {};
+    const T = parseFloat(document.getElementById('thermalTemp').value) || 20;
+    const th = choiOkos((p.water||0)/100, (p.protein||0)/100, (p.fat||0)/100, (p.carbs||0)/100, (p.ash||0)/100, T);
+
+    // Store in localStorage for the target tool to pick up
+    const payload = {
+        source: 'USDA Food Explorer',
+        product: currentProduct.n,
+        category: currentProduct.c,
+        temperature: T,
+        rho: th.rho,
+        Cp: th.Cp,
+        k: th.k,
+        mu: 0.001, // default, not available from USDA
+        water_pct: p.water || 0,
+        protein_pct: p.protein || 0,
+        fat_pct: p.fat || 0,
+        carbs_pct: p.carbs || 0,
+        ash_pct: p.ash || 0
+    };
+    localStorage.setItem('processing-suite-transfer', JSON.stringify(payload));
+    window.open(toolFile, '_blank');
+    document.getElementById('sendDropdown').classList.remove('show');
+}
+
+// Close send menu when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.send-menu')) {
+        document.getElementById('sendDropdown').classList.remove('show');
+    }
+});
+
+// ============================================================
+// EXPORT FUNCTIONS
+// ============================================================
+function exportTableCSV() {
+    let csv = 'Product,Categorie,Water (g),Eiwit (g),Vet (g),Koolhydraten (g),Energie (kcal),As (g),Vezel (g),Suikers (g)\n';
+    filteredDB.forEach(item => {
+        const p = item.p || {};
+        csv += `"${item.n}","${item.c}",${p.water||''},${p.protein||''},${p.fat||''},${p.carbs||''},${p.energy_kcal||''},${p.ash||''},${p.fiber||''},${p.sugars||''}\n`;
+    });
+    downloadCSV(csv, 'usda_food_explorer.csv');
+}
+
+function exportDetailCSV() {
+    if (!currentProduct) return;
+    let csv = 'Nutriënt,Waarde,Eenheid\n';
+    if (currentProduct.an) {
+        currentProduct.an.forEach(n => csv += `"${n.n}",${n.v},"${n.u}"\n`);
+    }
+    downloadCSV(csv, `usda_${currentProduct.n.replace(/[^a-zA-Z0-9]/g, '_')}.csv`);
+}
+
+function exportCompareCSV() {
+    if (compareProducts.length < 2) return;
+    const items = compareProducts.map(idx => DB[idx]);
+    let csv = 'Eigenschap,' + items.map(it => `"${it.n}"`).join(',') + '\n';
+    const keys = ['water', 'protein', 'fat', 'carbs', 'ash', 'energy_kcal', 'fiber', 'sugars'];
+    const labels = ['Water (g)', 'Eiwit (g)', 'Vet (g)', 'Koolhydraten (g)', 'As (g)', 'Energie (kcal)', 'Vezel (g)', 'Suikers (g)'];
+    keys.forEach((key, i) => {
+        csv += `"${labels[i]}",` + items.map(it => (it.p || {})[key] || '').join(',') + '\n';
+    });
+    downloadCSV(csv, 'usda_vergelijking.csv');
+}
+
+function exportMixtureCSV() {
+    // Simple export of mixture results
+    const grid = document.getElementById('mixtureProxGrid');
+    if (!grid.innerHTML) return;
+    let csv = 'Eigenschap,Waarde,Eenheid\n';
+    grid.querySelectorAll('.result-box').forEach(box => {
+        csv += `"${box.querySelector('.label').textContent}",${box.querySelector('.value').textContent},"${box.querySelector('.unit').textContent}"\n`;
+    });
+    const tgrid = document.getElementById('mixtureThermalGrid');
+    tgrid.querySelectorAll('.result-box').forEach(box => {
+        csv += `"${box.querySelector('.label').textContent}",${box.querySelector('.value').textContent},"${box.querySelector('.unit').textContent}"\n`;
+    });
+    downloadCSV(csv, 'usda_mengsel.csv');
+}
+
+function exportDensityCSV() {
+    const chart = charts.densityChart;
+    if (!chart) return;
+    let csv = 'Product,Waarde\n';
+    chart.data.labels.forEach((label, i) => {
+        csv += `"${label}",${chart.data.datasets[0].data[i].toFixed(4)}\n`;
+    });
+    downloadCSV(csv, 'usda_nutrient_dichtheid.csv');
+}
+
+function downloadCSV(csv, filename) {
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function fmt(v) { return v !== undefined && v !== null ? (typeof v === 'number' ? v.toFixed(1) : v) : '—'; }
+
+function destroyChart(id) {
+    if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', loadData);
+</script>
+<script src="us_sweep.js"></script>
+</body>
+</html>

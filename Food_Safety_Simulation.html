@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Food Safety Simulation v8.0 — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --accent: #dc3545;
+  --accent-hover: #c82333;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); font-size:14px; line-height:1.5; transition:background 0.3s,color 0.3s; }
+
+.header { background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary)); border-bottom:1px solid var(--border); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; }
+.header h1 { font-size:1.3rem; font-weight:700; color:var(--accent); }
+.header .suite { font-size:0.8rem; color:var(--text-secondary); margin-left:0.5rem; }
+.hdr-right { display:flex; align-items:center; gap:0.5rem; }
+.btn-icon { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 0.75rem; border-radius:0.5rem; cursor:pointer; font-size:1rem; }
+.btn-icon:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.btn-back { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.5rem 1rem; border-radius:0.5rem; cursor:pointer; text-decoration:none; font-size:0.85rem; display:flex; align-items:center; gap:0.5rem; }
+.btn-back:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+
+.tabs { display:flex; gap:4px; padding:0.75rem 2rem; background:var(--bg-secondary); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { padding:0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); cursor:pointer; border-radius:0.375rem; font-size:0.8125rem; font-weight:600; white-space:nowrap; }
+.tab-btn:hover { background:rgba(220,53,69,0.08); }
+.tab-btn.active { background:var(--accent); color:white; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.container { max-width:1400px; margin:0 auto; padding:1.5rem 2rem; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+.grid-4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:1rem; }
+@media(max-width:1000px){ .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;} }
+
+.section { background:var(--bg-card); border:1px solid var(--border); border-radius:0.75rem; padding:1.5rem; margin-bottom:1.5rem; }
+.section h3 { color:var(--accent); font-size:1rem; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border); }
+.section h4 { color:var(--text-primary); font-size:0.9rem; margin:1rem 0 0.5rem; }
+
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:1rem; }
+.form-group { display:flex; flex-direction:column; gap:0.25rem; }
+.form-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; }
+.form-group input,.form-group select,.form-group textarea { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.5rem 0.75rem; border-radius:0.375rem; font-size:0.875rem; }
+.form-group input:focus,.form-group select:focus { outline:none; border-color:var(--accent); }
+
+.btn-primary { background:var(--accent); color:white; border:none; padding:0.75rem 1.5rem; border-radius:0.5rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-sm { background:var(--btn-secondary-bg); color:var(--text-secondary); border:none; padding:0.4rem 0.8rem; border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.btn-sm:hover { background:var(--btn-secondary-hover); color:var(--text-primary); }
+.btn-success { background:#22c55e; color:white; border:none; padding:0.75rem 1.5rem; border-radius:0.5rem; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-success:hover { background:#16a34a; }
+.btn-danger { background:#ef4444; color:white; border:none; padding:0.4rem 0.8rem; border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.btn-danger:hover { background:#dc2626; }
+
+.presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+.preset-btn { padding:0.375rem 0.75rem; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-secondary); border-radius:0.375rem; cursor:pointer; font-size:0.75rem; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.preset-btn.active { background:var(--accent); color:white; border-color:var(--accent); }
+
+.results-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1rem; margin-bottom:1rem; }
+.result-box { background:var(--bg-primary); border-left:3px solid var(--accent); padding:1rem; border-radius:0 0.375rem 0.375rem 0; }
+.result-box .value { font-size:1.4rem; font-weight:700; color:var(--text-primary); }
+.result-box .label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; margin-top:0.25rem; }
+.result-box .unit { font-size:0.75rem; color:var(--text-secondary); }
+.result-box.safe { border-left-color:#22c55e; }
+.result-box.warning { border-left-color:#f59e0b; }
+.result-box.danger { border-left-color:#ef4444; }
+
+table { width:100%; border-collapse:collapse; font-size:0.8125rem; }
+th { background:var(--table-header); color:var(--text-primary); padding:0.625rem 0.75rem; text-align:left; font-weight:600; }
+td { padding:0.5rem 0.75rem; border-bottom:1px solid var(--border); color:var(--text-secondary); }
+tr:nth-child(even) { background:var(--table-row-alt); }
+
+.formula-box { background:var(--bg-primary); border:1px dashed var(--border); border-radius:0.5rem; padding:0.75rem 1rem; font-family:'Courier New',monospace; font-size:0.82rem; color:var(--text-secondary); margin:0.5rem 0 1rem; }
+
+.status-info { background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#38bdf8; font-size:0.8125rem; margin:0.5rem 0; }
+.status-warn { background:rgba(251,146,60,0.1); border:1px solid rgba(251,146,60,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#fb923c; font-size:0.8125rem; margin:0.5rem 0; }
+.status-success { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#4ade80; font-size:0.8125rem; margin:0.5rem 0; }
+.status-danger { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:0.5rem; padding:0.75rem 1rem; color:#f87171; font-size:0.8125rem; margin:0.5rem 0; }
+
+.check-row { display:flex; align-items:center; gap:0.5rem; margin:0.5rem 0; }
+.check-row input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; }
+.check-row label { font-size:0.82rem; color:var(--text-secondary); }
+
+.export-bar { display:flex; gap:0.5rem; justify-content:flex-end; margin-top:0.75rem; flex-wrap:wrap; }
+
+.slider-group { display:flex; flex-direction:column; gap:0.25rem; }
+.slider-group label { font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; }
+.slider-group input[type=range] { width:100%; accent-color:var(--accent); }
+.slider-value { font-size:0.85rem; font-weight:600; color:var(--accent); text-align:right; }
+
+.profile-row { display:grid; grid-template-columns:1fr 1fr 40px; gap:0.5rem; align-items:center; margin-bottom:0.5rem; }
+.profile-row input { background:var(--input-bg); border:1px solid var(--border); color:var(--text-primary); padding:0.4rem 0.6rem; border-radius:0.375rem; font-size:0.8rem; }
+.profile-header { font-weight:600; font-size:0.72rem; color:var(--text-secondary); text-transform:uppercase; }
+
+.microbe-card { background:var(--bg-primary); border:1px solid var(--border); border-radius:0.5rem; padding:0.75rem; margin-bottom:0.5rem; }
+.microbe-name { font-weight:600; font-size:0.85rem; font-style:italic; }
+.log-value { font-size:1.2rem; font-weight:700; margin:0.25rem 0; }
+.log-value.safe { color:#22c55e; }
+.log-value.warning { color:#f59e0b; }
+.log-value.danger { color:#ef4444; }
+.microbe-detail { font-size:0.72rem; color:var(--text-muted); }
+
+.chart-container { position:relative; height:400px; margin:1rem 0; }
+.chart-container canvas { width:100% !important; height:100% !important; }
+
+.progress-bar { width:100%; height:6px; background:var(--bg-primary); border-radius:3px; margin:0.5rem 0; overflow:hidden; }
+.progress-bar .fill { height:100%; background:var(--accent); border-radius:3px; transition:width 0.3s; }
+
+.info-panel { background:var(--bg-primary); border:1px solid var(--border); border-radius:0.5rem; padding:0.75rem 1rem; font-size:0.82rem; color:var(--text-secondary); margin:0.5rem 0; }
+.info-panel strong { color:var(--text-primary); }
+
+footer { text-align:center; padding:1.5rem; color:var(--text-muted); font-size:0.75rem; border-top:1px solid var(--border); margin-top:2rem; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <a id="dashBtn" class="btn-back" href="index.html" style="display:none;">&#9664; Dashboard</a>
+    <div><h1>Food Safety Simulation v8.0<span class="suite">— The Processing Suite</span></h1></div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-icon" id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema">🌓</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('sim',this)">Simulation Setup</button>
+  <button class="tab-btn" onclick="showTab('results',this)">Results & Analysis</button>
+  <button class="tab-btn" onclick="showTab('microbial',this)">Microbial Inactivation</button>
+  <button class="tab-btn" onclick="showTab('export',this)">Data & Export</button>
+</div>
+
+<!-- TAB 1: SIMULATION SETUP -->
+<div id="tab-sim" class="tab-content active">
+<div class="container">
+
+  <!-- Geometry & Process Selection -->
+  <div class="grid-2">
+    <div class="section">
+      <h3>Geometry Selection</h3>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:span 2;">
+          <label>Heat Transfer Geometry</label>
+          <select id="geometrySelect" onchange="updateGeometry()">
+            <option value="1d_cylindrical">1D Cylindrical Symmetry</option>
+            <option value="1d_planar">1D Planar Symmetry</option>
+            <option value="2d_finite">2D Finite Cylinder</option>
+            <option value="lumped">Lumped Parameter Model</option>
+          </select>
+        </div>
+      </div>
+      <div id="geometryInfo" class="info-panel" style="margin-top:0.75rem;">
+        <strong>1D Cylindrical Symmetry</strong> — Infinite cylinder (cans, tubes, cylindrical containers)
+      </div>
+
+      <h4 id="dimensionTitle">Container Dimensions</h4>
+      <div id="dimensionParams">
+        <div class="slider-group">
+          <label id="radiusLabel">Radius (cm): <span id="radiusValue" class="slider-value">3.0</span></label>
+          <input type="range" id="radiusSlider" min="0.5" max="6" step="0.1" value="3" oninput="updateDimension()">
+        </div>
+      </div>
+      <div id="heightParam" style="display:none; margin-top:0.75rem;">
+        <div class="slider-group">
+          <label>Height (cm): <span id="heightValue" class="slider-value">8.0</span></label>
+          <input type="range" id="heightSlider" min="2" max="20" step="0.5" value="8" oninput="updateHeight()">
+        </div>
+      </div>
+      <div id="lumpedParams" style="display:none; margin-top:0.75rem;">
+        <div class="form-group">
+          <label>Application Type</label>
+          <select id="lumpedType" onchange="updateLumpedParams()">
+            <option value="mw_heating">Microwave Heating</option>
+            <option value="rf_heating">RF Heating</option>
+            <option value="thin_liquid">Thin Liquid Layer</option>
+            <option value="agitated">Agitated Container</option>
+          </select>
+        </div>
+        <div class="slider-group" style="margin-top:0.5rem;">
+          <label>U-value (W/m²·K): <span id="uValue" class="slider-value">500</span></label>
+          <input type="range" id="uSlider" min="50" max="2000" step="50" value="500" oninput="updateUValue()">
+        </div>
+        <div class="slider-group" style="margin-top:0.5rem;">
+          <label>A/V Ratio (m⁻¹): <span id="avValue" class="slider-value">100</span></label>
+          <input type="range" id="avSlider" min="10" max="500" step="10" value="100" oninput="updateAVRatio()">
+        </div>
+      </div>
+
+      <h4>Thermometer Positions</h4>
+      <div id="thermoPositions">
+        <div class="slider-group">
+          <label>Thermometer 1 — Radial (cm): <span id="t1rValue" class="slider-value">0.75</span></label>
+          <input type="range" id="t1rSlider" min="0" max="3" step="0.05" value="0.75" oninput="updateT1R()">
+        </div>
+        <div class="slider-group" style="margin-top:0.5rem;">
+          <label>Thermometer 2 — Radial (cm): <span id="t2rValue" class="slider-value">2.25</span></label>
+          <input type="range" id="t2rSlider" min="0" max="3" step="0.05" value="2.25" oninput="updateT2R()">
+        </div>
+      </div>
+      <div id="thermoZPositions" style="display:none; margin-top:0.75rem;">
+        <div class="slider-group">
+          <label>Thermometer 1 — Axial Z (cm): <span id="t1zValue" class="slider-value">4.0</span></label>
+          <input type="range" id="t1zSlider" min="0" max="8" step="0.1" value="4" oninput="updateT1Z()">
+        </div>
+        <div class="slider-group" style="margin-top:0.5rem;">
+          <label>Thermometer 2 — Axial Z (cm): <span id="t2zValue" class="slider-value">2.0</span></label>
+          <input type="range" id="t2zSlider" min="0" max="8" step="0.1" value="2" oninput="updateT2Z()">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Process Library</h3>
+      <div class="presets" id="processPresets">
+        <button class="preset-btn active" onclick="selectProcess('custom')">Custom</button>
+        <button class="preset-btn" onclick="selectProcess('low_acid_fda')">Low-Acid FDA</button>
+        <button class="preset-btn" onclick="selectProcess('retort_pouch')">Retort Pouch</button>
+        <button class="preset-btn" onclick="selectProcess('htst')">HTST</button>
+        <button class="preset-btn" onclick="selectProcess('ltlt')">LTLT</button>
+        <button class="preset-btn" onclick="selectProcess('sous_vide')">Sous Vide</button>
+        <button class="preset-btn" onclick="selectProcess('uht')">UHT</button>
+        <button class="preset-btn" onclick="selectProcess('acidified')">Acidified</button>
+        <button class="preset-btn" onclick="selectProcess('hot_fill')">Hot Fill</button>
+        <button class="preset-btn" onclick="selectProcess('steam')">Steam</button>
+        <button class="preset-btn" onclick="selectProcess('tetra_recart')">Tetra Recart</button>
+      </div>
+      <div id="processInfo" class="info-panel">
+        <strong>User-defined process</strong> — Custom application
+      </div>
+
+      <h4>Process Temperature Profile</h4>
+      <div id="profileEditor"></div>
+      <button class="btn-sm" onclick="addProfileStep()" style="margin-top:0.5rem;">+ Add Step</button>
+      <div class="chart-container" style="height:250px; margin-top:1rem;">
+        <canvas id="profileChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thermal Properties & Sterilization Parameters -->
+  <div class="grid-2">
+    <div class="section">
+      <h3>Thermal Properties</h3>
+      <div class="form-group" style="margin-bottom:0.75rem;">
+        <label>Food Type</label>
+        <select id="foodType" onchange="updateThermalProps()">
+          <option value="water">Water-like Foods</option>
+          <option value="vegetables">Vegetables in Brine</option>
+          <option value="meat">Meat Products</option>
+          <option value="fish">Fish Products</option>
+          <option value="dairy">Dairy Products</option>
+          <option value="fruit">Fruit in Syrup</option>
+          <option value="sauce">Sauces/Purees</option>
+          <option value="custom_thermal">Custom</option>
+        </select>
+      </div>
+      <div class="slider-group">
+        <label>Thermal Conductivity k (W/m·K): <span id="kValue" class="slider-value">0.60</span></label>
+        <input type="range" id="kSlider" min="0.1" max="2" step="0.01" value="0.6" oninput="updateK()">
+      </div>
+      <div class="slider-group" style="margin-top:0.5rem;">
+        <label>Density ρ (kg/m³): <span id="rhoValue" class="slider-value">1000</span></label>
+        <input type="range" id="rhoSlider" min="800" max="1200" step="10" value="1000" oninput="updateRho()">
+      </div>
+      <div class="slider-group" style="margin-top:0.5rem;">
+        <label>Specific Heat cp (J/kg·K): <span id="cpValue" class="slider-value">4000</span></label>
+        <input type="range" id="cpSlider" min="2000" max="5000" step="50" value="4000" oninput="updateCp()">
+      </div>
+      <div class="info-panel" style="margin-top:0.75rem;">
+        <strong>Thermal Diffusivity α:</strong> <span id="alphaValue">1.50e-7</span> m²/s
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Sterilization & Microbial Parameters</h3>
+      <div class="slider-group">
+        <label>F₀ Reference Temp (°C): <span id="f0TempValue" class="slider-value">121.1</span></label>
+        <input type="range" id="f0TempSlider" min="100" max="135" step="0.1" value="121.1" oninput="updateF0Temp()">
+      </div>
+      <div class="slider-group" style="margin-top:0.5rem;">
+        <label>F₀ z-value (°C): <span id="f0ZValue" class="slider-value">10.0</span></label>
+        <input type="range" id="f0ZSlider" min="8" max="12" step="0.1" value="10" oninput="updateF0Z()">
+      </div>
+      <div class="slider-group" style="margin-top:0.5rem;">
+        <label>Cooking z-value (°C): <span id="cookZValue" class="slider-value">33.0</span></label>
+        <input type="range" id="cookZSlider" min="20" max="40" step="1" value="33" oninput="updateCookZ()">
+      </div>
+
+      <h4>Microorganisms</h4>
+      <div id="microorganismList">
+        <div class="check-row"><input type="checkbox" value="c_botulinum" checked id="cb_cbot"><label for="cb_cbot">C. botulinum</label></div>
+        <div class="check-row"><input type="checkbox" value="l_monocytogenes" checked id="cb_lmon"><label for="cb_lmon">L. monocytogenes</label></div>
+        <div class="check-row"><input type="checkbox" value="e_coli" checked id="cb_ecol"><label for="cb_ecol">E. coli O157:H7</label></div>
+        <div class="check-row"><input type="checkbox" value="salmonella" id="cb_salm"><label for="cb_salm">Salmonella spp.</label></div>
+        <div class="check-row"><input type="checkbox" value="s_aureus" id="cb_saur"><label for="cb_saur">S. aureus</label></div>
+        <div class="check-row"><input type="checkbox" value="b_cereus" id="cb_bcer"><label for="cb_bcer">B. cereus</label></div>
+      </div>
+
+      <h4>Numerical Method</h4>
+      <div class="form-group">
+        <select id="methodSelect">
+          <option value="rk45">Runge-Kutta (RK45)</option>
+          <option value="implicit">Implicit Finite Difference</option>
+          <option value="crank_nicolson">Crank-Nicolson</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Run Button -->
+  <div style="text-align:center; margin:1rem 0;">
+    <button class="btn-primary" onclick="runSimulation()" style="padding:1rem 3rem; font-size:1rem;">Run Simulation</button>
+    <div class="progress-bar" id="simProgress" style="display:none; max-width:400px; margin:0.75rem auto;">
+      <div class="fill" id="simProgressFill" style="width:0%"></div>
+    </div>
+    <div id="simStatus" style="color:var(--text-muted); font-size:0.8rem; margin-top:0.5rem;"></div>
+  </div>
+
+</div>
+</div>
+
+<!-- TAB 2: RESULTS & ANALYSIS -->
+<div id="tab-results" class="tab-content">
+<div class="container">
+
+  <div id="noResultsMsg" class="status-info">Run a simulation first to see results here.</div>
+
+  <div id="resultsContent" style="display:none;">
+    <!-- Key Metrics -->
+    <div class="section">
+      <h3>Key Results</h3>
+      <div class="results-grid" id="keyMetrics"></div>
+      <div id="safetyAssessment"></div>
+    </div>
+
+    <!-- Temperature Charts -->
+    <div class="grid-2">
+      <div class="section">
+        <h3>Process Temperature Profile</h3>
+        <div class="chart-container"><canvas id="processChart"></canvas></div>
+      </div>
+      <div class="section">
+        <h3>Temperature & F₀ Evolution</h3>
+        <div class="chart-container"><canvas id="tempF0Chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Package Cross-Section -->
+    <div class="section">
+      <h3>Package Cross-Section</h3>
+      <div class="chart-container" style="height:350px;"><canvas id="packageChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- TAB 3: MICROBIAL INACTIVATION -->
+<div id="tab-microbial" class="tab-content">
+<div class="container">
+
+  <div id="noMicrobialMsg" class="status-info">Run a simulation first to see microbial inactivation results.</div>
+
+  <div id="microbialContent" style="display:none;">
+    <div class="grid-2">
+      <div class="section">
+        <h3>Thermometer 1 (Cold Point)</h3>
+        <div id="microbialResults1"></div>
+      </div>
+      <div class="section">
+        <h3>Thermometer 2</h3>
+        <div id="microbialResults2"></div>
+      </div>
+    </div>
+
+    <!-- Microbial Reference Table -->
+    <div class="section">
+      <h3>Microorganism Reference Data</h3>
+      <table>
+        <thead><tr><th>Organism</th><th>D-value (min)</th><th>T_ref (°C)</th><th>z-value (°C)</th><th>Significance</th></tr></thead>
+        <tbody>
+          <tr><td style="color:#dc3545;font-style:italic;">C. botulinum</td><td>0.21</td><td>121</td><td>10.0</td><td>Primary target for commercial sterilization</td></tr>
+          <tr><td style="color:#20c997;font-style:italic;">L. monocytogenes</td><td>0.5</td><td>70</td><td>7.5</td><td>Key pathogen for pasteurized products</td></tr>
+          <tr><td style="color:#0d6efd;font-style:italic;">E. coli O157:H7</td><td>5.1</td><td>60</td><td>5.5</td><td>Indicator for sous vide / low-temp processes</td></tr>
+          <tr><td style="color:#198754;font-style:italic;">Salmonella spp.</td><td>0.5</td><td>60</td><td>5.0</td><td>Common foodborne pathogen</td></tr>
+          <tr><td style="color:#f59e0b;font-style:italic;">S. aureus</td><td>2.0</td><td>60</td><td>5.5</td><td>Toxin-producing pathogen</td></tr>
+          <tr><td style="color:#6f42c1;font-style:italic;">B. cereus</td><td>1.5</td><td>95</td><td>8.0</td><td>Spore-forming pathogen</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- TAB 4: DATA & EXPORT -->
+<div id="tab-export" class="tab-content">
+<div class="container">
+
+  <div id="noExportMsg" class="status-info">Run a simulation first to export data.</div>
+
+  <div id="exportContent" style="display:none;">
+    <div class="section">
+      <h3>Simulation Data Table</h3>
+      <div style="max-height:400px; overflow-y:auto;">
+        <table id="dataTable">
+          <thead>
+            <tr><th>Time (min)</th><th>Process T (°C)</th><th>T1 (°C)</th><th>T2 (°C)</th><th>F₀ (T1)</th><th>F₀ (T2)</th></tr>
+          </thead>
+          <tbody id="dataTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Export Options</h3>
+      <div class="form-grid" style="align-items:end;">
+        <div class="form-group">
+          <label>Time Unit for CSV</label>
+          <select id="csvTimeUnit">
+            <option value="seconds">Seconds (s)</option>
+            <option value="minutes" selected>Minutes (min)</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn-success" onclick="exportCSV()">Export CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Scenario Management</h3>
+      <div class="form-grid" style="align-items:end;">
+        <div class="form-group" style="grid-column:span 2;">
+          <label>Scenario Title</label>
+          <input type="text" id="scenarioTitle" placeholder="e.g., Low-Acid FDA Sterilization">
+        </div>
+        <div><button class="btn-primary" onclick="saveScenario()">Save</button></div>
+      </div>
+      <div id="scenarioList" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <strong>Food Safety Simulation v8.0</strong> — The Processing Suite<br>
+  Food4Innovations Holding b.v. (Wageningen — The Netherlands), 2025©<br>
+  Based on: Baranyi &amp; Roberts (1994), FDA 21 CFR 113, USDA Guidelines
+</footer>
+
+<script>
+// ============================================
+// DASHBOARD BUTTON DETECTION
+// ============================================
+(function(){
+  try {
+    const loc = window.location.pathname;
+    const inSuite = loc.includes('/') && !loc.endsWith('/Food_Safety_Simulation.html');
+    if (inSuite || document.referrer.includes('index.html')) {
+      document.getElementById('dashBtn').style.display = 'flex';
+    }
+    const xhr = new XMLHttpRequest();
+    xhr.open('HEAD', 'index.html', true);
+    xhr.onload = function(){ if(xhr.status===200) document.getElementById('dashBtn').style.display='flex'; };
+    xhr.send();
+  } catch(e){}
+})();
+
+// ============================================
+// TAB NAVIGATION
+// ============================================
+function showTab(id, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  else { const btns = document.querySelectorAll('.tab-btn'); btns.forEach(b => { if(b.getAttribute('onclick')?.includes("'"+id+"'")) b.classList.add('active'); }); }
+}
+
+// ============================================
+// PROCESS LIBRARY
+// ============================================
+const PROCESS_LIBRARY = {
+  custom: { description:"User-defined process", profile:[20,60,90,121,20], durations:[0,10,15,60,30], application:"Custom application", color:"#6c757d" },
+  low_acid_fda: { description:"FDA 21 CFR 113 compliant sterilization", profile:[20,80,100,121.1,121.1,20], durations:[0,15,10,5,45,25], application:"Vegetables, meat, fish, ready meals", color:"#dc3545" },
+  retort_pouch: { description:"Flexible package sterilization", profile:[20,70,90,118,118,20], durations:[0,12,8,3,35,20], application:"Military MREs, shelf-stable meals", color:"#fd7e14" },
+  htst: { description:"High Temperature Short Time pasteurization", profile:[20,40,72,72,20], durations:[0,5,2,0.25,15], application:"Milk, liquid foods", color:"#20c997" },
+  ltlt: { description:"Low Temperature Long Time pasteurization", profile:[20,40,63,63,20], durations:[0,8,5,30,20], application:"Dairy products, fruit juices", color:"#0dcaf0" },
+  sous_vide: { description:"Precision cooking under vacuum", profile:[20,35,56,56,20], durations:[0,10,15,120,30], application:"Meat, fish, vegetables", color:"#6f42c1" },
+  uht: { description:"Ultra High Temperature processing", profile:[20,60,100,135,135,20], durations:[0,5,3,1,0.05,10], application:"Milk, cream, liquid foods", color:"#e83e8c" },
+  acidified: { description:"pH < 4.6 acidified products", profile:[20,60,85,85,20], durations:[0,10,8,20,15], application:"Pickles, acidified vegetables", color:"#ffc107" },
+  hot_fill: { description:"Hot fill and hold process", profile:[20,60,88,88,20], durations:[0,8,5,15,25], application:"Jams, sauces, fruit products", color:"#198754" },
+  steam: { description:"Autoclave steam sterilization", profile:[20,100,121,121,20], durations:[0,8,3,60,20], application:"Laboratory media, equipment", color:"#495057" },
+  tetra_recart: { description:"Autoclave Recart sterilization", profile:[50,95,121,121,50], durations:[1,10,13,13,15], application:"Tetra-Carton, Brick", color:"#17a2b8" }
+};
+
+// ============================================
+// MICROORGANISM DATABASE
+// ============================================
+const MICROORGANISMS = {
+  c_botulinum: { name:"Clostridium botulinum", D_ref:0.21, T_ref:121, z:10.0, color:"#dc3545" },
+  l_monocytogenes: { name:"Listeria monocytogenes", D_ref:0.5, T_ref:70, z:7.5, color:"#20c997" },
+  e_coli: { name:"Escherichia coli O157:H7", D_ref:5.1, T_ref:60, z:5.5, color:"#0d6efd" },
+  salmonella: { name:"Salmonella spp.", D_ref:0.5, T_ref:60, z:5.0, color:"#198754" },
+  s_aureus: { name:"Staphylococcus aureus", D_ref:2.0, T_ref:60, z:5.5, color:"#ffc107" },
+  b_cereus: { name:"Bacillus cereus", D_ref:1.5, T_ref:95, z:8.0, color:"#6f42c1" }
+};
+
+// ============================================
+// FOOD THERMAL PROPERTIES DATABASE
+// ============================================
+const FOOD_PROPERTIES = {
+  water: { k:0.60, rho:1000, cp:4180, name:"Water-like Foods" },
+  vegetables: { k:0.55, rho:1050, cp:3900, name:"Vegetables in Brine" },
+  meat: { k:0.45, rho:1050, cp:3400, name:"Meat Products" },
+  fish: { k:0.50, rho:1000, cp:3600, name:"Fish Products" },
+  dairy: { k:0.55, rho:1030, cp:3900, name:"Dairy Products" },
+  fruit: { k:0.52, rho:1100, cp:3700, name:"Fruit in Syrup" },
+  sauce: { k:0.48, rho:1080, cp:3500, name:"Sauces/Purees" },
+  custom_thermal: { k:0.50, rho:1000, cp:4000, name:"Custom" }
+};
+
+// ============================================
+// LUMPED PARAMETER PRESETS
+// ============================================
+const LUMPED_PRESETS = {
+  mw_heating: { u:1000, av:200, name:"Microwave Heating" },
+  rf_heating: { u:800, av:150, name:"RF Heating" },
+  thin_liquid: { u:500, av:300, name:"Thin Liquid Layer" },
+  agitated: { u:1500, av:100, name:"Agitated Container" }
+};
+
+// ============================================
+// GLOBAL STATE
+// ============================================
+let currentProcess = 'custom';
+let processProfile = [];
+let simulationResults = null;
+let profileChart = null;
+let processChart = null;
+let tempF0Chart = null;
+let packageChart = null;
+
+// ============================================
+// INITIALIZATION
+// ============================================
+function initProcessProfile() {
+  const p = PROCESS_LIBRARY[currentProcess];
+  processProfile = p.profile.map((temp, i) => ({ temperature: temp, duration: p.durations[i] }));
+  renderProfileEditor();
+  renderProfileChart();
+}
+
+function selectProcess(key) {
+  currentProcess = key;
+  document.querySelectorAll('#processPresets .preset-btn').forEach(b => b.classList.remove('active'));
+  window.event?.target?.closest?.('button')?.classList.add('active');
+  const p = PROCESS_LIBRARY[key];
+  document.getElementById('processInfo').innerHTML = `<strong>${p.description}</strong> — ${p.application}`;
+  initProcessProfile();
+}
+
+// ============================================
+// PROFILE EDITOR
+// ============================================
+function renderProfileEditor() {
+  const ed = document.getElementById('profileEditor');
+  let html = '<div class="profile-row"><span class="profile-header">Temp (°C)</span><span class="profile-header">Duration (min)</span><span></span></div>';
+  processProfile.forEach((step, i) => {
+    html += `<div class="profile-row">
+      <input type="number" value="${step.temperature}" onchange="updateProfileStep(${i},'temperature',this.value)">
+      <input type="number" value="${step.duration}" step="0.1" onchange="updateProfileStep(${i},'duration',this.value)">
+      <button class="btn-danger" onclick="removeProfileStep(${i})" ${processProfile.length<=2?'disabled':''}>×</button>
+    </div>`;
+  });
+  ed.innerHTML = html;
+}
+
+function updateProfileStep(i, field, val) {
+  processProfile[i][field] = parseFloat(val);
+  renderProfileChart();
+}
+
+function addProfileStep() {
+  const last = processProfile[processProfile.length - 1];
+  processProfile.push({ temperature: last.temperature, duration: 10 });
+  renderProfileEditor();
+  renderProfileChart();
+}
+
+function removeProfileStep(i) {
+  if (processProfile.length > 2) {
+    processProfile.splice(i, 1);
+    renderProfileEditor();
+    renderProfileChart();
+  }
+}
+
+function renderProfileChart() {
+  const ctx = document.getElementById('profileChart');
+  if (!ctx) return;
+  // Build cumulative time
+  let cumTime = [0];
+  let temps = [processProfile[0].temperature];
+  for (let i = 0; i < processProfile.length; i++) {
+    cumTime.push(cumTime[cumTime.length - 1] + processProfile[i].duration);
+    temps.push(processProfile[i].temperature);
+  }
+  const data = cumTime.map((t, i) => ({ x: t, y: temps[i] }));
+  if (profileChart) profileChart.destroy();
+  const s = getComputedStyle(document.documentElement);
+  profileChart = new Chart(ctx, {
+    type: 'line',
+    data: { datasets: [{ label: 'Process T (°C)', data, borderColor: PROCESS_LIBRARY[currentProcess].color || '#dc3545', backgroundColor: 'transparent', pointRadius: 4, pointBackgroundColor: PROCESS_LIBRARY[currentProcess].color || '#dc3545', tension: 0, showLine: true }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { type:'linear', title:{ display:true, text:'Time (min)', color:s.getPropertyValue('--text-secondary') }, ticks:{ color:s.getPropertyValue('--text-muted') }, grid:{ color:s.getPropertyValue('--border') } }, y: { title:{ display:true, text:'Temperature (°C)', color:s.getPropertyValue('--text-secondary') }, ticks:{ color:s.getPropertyValue('--text-muted') }, grid:{ color:s.getPropertyValue('--border') } } }, plugins: { legend:{ display:false } } }
+  });
+}
+
+// ============================================
+// UI UPDATE FUNCTIONS
+// ============================================
+function updateGeometry() {
+  const g = document.getElementById('geometrySelect').value;
+  const info = document.getElementById('geometryInfo');
+  const hp = document.getElementById('heightParam');
+  const lp = document.getElementById('lumpedParams');
+  const dp = document.getElementById('dimensionParams');
+  const tz = document.getElementById('thermoZPositions');
+  const dt = document.getElementById('dimensionTitle');
+
+  hp.style.display = 'none';
+  lp.style.display = 'none';
+  dp.style.display = 'block';
+  tz.style.display = 'none';
+
+  if (g === '1d_cylindrical') {
+    info.innerHTML = '<strong>1D Cylindrical Symmetry</strong> — Infinite cylinder (cans, tubes, cylindrical containers)';
+    dt.textContent = 'Container Dimensions';
+    document.getElementById('radiusLabel').innerHTML = 'Radius (cm): <span id="radiusValue" class="slider-value">' + document.getElementById('radiusSlider').value + '</span>';
+  } else if (g === '1d_planar') {
+    info.innerHTML = '<strong>1D Planar Symmetry</strong> — Flat plate/slab (pouches, trays, flat packages)';
+    dt.textContent = 'Package Dimensions';
+    document.getElementById('radiusLabel').innerHTML = 'Half-thickness (cm): <span id="radiusValue" class="slider-value">' + document.getElementById('radiusSlider').value + '</span>';
+  } else if (g === '2d_finite') {
+    info.innerHTML = '<strong>2D Finite Cylinder</strong> — Realistic can with finite height (actual cans, jars, containers)';
+    dt.textContent = 'Can Dimensions';
+    document.getElementById('radiusLabel').innerHTML = 'Radius (cm): <span id="radiusValue" class="slider-value">' + document.getElementById('radiusSlider').value + '</span>';
+    hp.style.display = 'block';
+    tz.style.display = 'block';
+  } else if (g === 'lumped') {
+    info.innerHTML = '<strong>Lumped Parameter Model</strong> — MW/RF heating, thin/watery products (homogeneous temperature)';
+    dt.textContent = 'Heat Transfer Parameters';
+    dp.style.display = 'none';
+    lp.style.display = 'block';
+  }
+  updateThermoSliderMax();
+}
+
+function updateDimension() {
+  const v = document.getElementById('radiusSlider').value;
+  document.getElementById('radiusValue').textContent = parseFloat(v).toFixed(1);
+  updateThermoSliderMax();
+}
+
+function updateHeight() {
+  document.getElementById('heightValue').textContent = parseFloat(document.getElementById('heightSlider').value).toFixed(1);
+  updateThermoZSliderMax();
+}
+
+function updateThermoSliderMax() {
+  const maxR = parseFloat(document.getElementById('radiusSlider').value);
+  document.getElementById('t1rSlider').max = maxR;
+  document.getElementById('t2rSlider').max = maxR;
+  if (parseFloat(document.getElementById('t1rSlider').value) > maxR) document.getElementById('t1rSlider').value = maxR * 0.25;
+  if (parseFloat(document.getElementById('t2rSlider').value) > maxR) document.getElementById('t2rSlider').value = maxR * 0.75;
+  updateT1R(); updateT2R();
+}
+
+function updateThermoZSliderMax() {
+  const maxZ = parseFloat(document.getElementById('heightSlider').value);
+  document.getElementById('t1zSlider').max = maxZ;
+  document.getElementById('t2zSlider').max = maxZ;
+  if (parseFloat(document.getElementById('t1zSlider').value) > maxZ) document.getElementById('t1zSlider').value = maxZ * 0.5;
+  if (parseFloat(document.getElementById('t2zSlider').value) > maxZ) document.getElementById('t2zSlider').value = maxZ * 0.25;
+  updateT1Z(); updateT2Z();
+}
+
+function updateLumpedParams() {
+  const preset = LUMPED_PRESETS[document.getElementById('lumpedType').value];
+  document.getElementById('uSlider').value = preset.u;
+  document.getElementById('avSlider').value = preset.av;
+  updateUValue(); updateAVRatio();
+}
+
+function updateUValue() { document.getElementById('uValue').textContent = document.getElementById('uSlider').value; }
+function updateAVRatio() { document.getElementById('avValue').textContent = document.getElementById('avSlider').value; }
+
+function updateThermalProps() {
+  const props = FOOD_PROPERTIES[document.getElementById('foodType').value];
+  document.getElementById('kSlider').value = props.k;
+  document.getElementById('rhoSlider').value = props.rho;
+  document.getElementById('cpSlider').value = props.cp;
+  updateK(); updateRho(); updateCp();
+}
+
+function updateK() { document.getElementById('kValue').textContent = parseFloat(document.getElementById('kSlider').value).toFixed(2); updateAlpha(); }
+function updateRho() { document.getElementById('rhoValue').textContent = document.getElementById('rhoSlider').value; updateAlpha(); }
+function updateCp() { document.getElementById('cpValue').textContent = document.getElementById('cpSlider').value; updateAlpha(); }
+function updateAlpha() {
+  const k = parseFloat(document.getElementById('kSlider').value);
+  const rho = parseFloat(document.getElementById('rhoSlider').value);
+  const cp = parseFloat(document.getElementById('cpSlider').value);
+  document.getElementById('alphaValue').textContent = (k / (rho * cp)).toExponential(2);
+}
+function updateT1R() { document.getElementById('t1rValue').textContent = parseFloat(document.getElementById('t1rSlider').value).toFixed(2); }
+function updateT2R() { document.getElementById('t2rValue').textContent = parseFloat(document.getElementById('t2rSlider').value).toFixed(2); }
+function updateT1Z() { document.getElementById('t1zValue').textContent = parseFloat(document.getElementById('t1zSlider').value).toFixed(1); }
+function updateT2Z() { document.getElementById('t2zValue').textContent = parseFloat(document.getElementById('t2zSlider').value).toFixed(1); }
+function updateF0Temp() { document.getElementById('f0TempValue').textContent = parseFloat(document.getElementById('f0TempSlider').value).toFixed(1); }
+function updateF0Z() { document.getElementById('f0ZValue').textContent = parseFloat(document.getElementById('f0ZSlider').value).toFixed(1); }
+function updateCookZ() { document.getElementById('cookZValue').textContent = parseFloat(document.getElementById('cookZSlider').value).toFixed(1); }
+
+// ============================================
+// PROCESS TEMPERATURE INTERPOLATION
+// ============================================
+function getProcessTemperature(t_minutes, profile) {
+  let cumTime = [0];
+  for (let i = 0; i < profile.length; i++) {
+    cumTime.push(cumTime[cumTime.length - 1] + profile[i].duration);
+  }
+  for (let i = 0; i < profile.length; i++) {
+    if (t_minutes <= cumTime[i + 1]) {
+      const t0 = cumTime[i];
+      const t1 = cumTime[i + 1];
+      const T0 = i === 0 ? profile[0].temperature : profile[i - 1].temperature;
+      const T1 = profile[i].temperature;
+      if (t1 === t0) return T1;
+      const frac = (t_minutes - t0) / (t1 - t0);
+      return T0 + (T1 - T0) * frac;
+    }
+  }
+  return profile[profile.length - 1].temperature;
+}
+
+// ============================================
+// NUMERICAL SOLVERS
+// ============================================
+
+// 1D Cylindrical RK4
+function computeCylindricalDerivative(T, r, dr, alpha, T_boundary) {
+  const nr = T.length;
+  const dTdt = new Array(nr).fill(0);
+  for (let i = 1; i < nr - 1; i++) {
+    const d2T = (T[i+1] - 2*T[i] + T[i-1]) / (dr*dr);
+    const dT = (T[i+1] - T[i-1]) / (2*dr);
+    dTdt[i] = r[i] > 1e-10 ? alpha * (d2T + dT/r[i]) : alpha * 2 * d2T;
+  }
+  dTdt[0] = alpha * 2 * (2 * (T[1] - T[0]) / (dr*dr));
+  dTdt[nr-1] = 0;
+  return dTdt;
+}
+
+function solve1DCylindrical(radius_m, alpha, profile, thermoPos, dt_sec=1) {
+  const nr = 50;
+  const dr = radius_m / (nr-1);
+  const r = Array.from({length:nr}, (_,i) => i*dr);
+  const totalTime = profile.reduce((s,st) => s+st.duration, 0);
+  const nSteps = Math.ceil(totalTime*60/dt_sec);
+  let T = new Array(nr).fill(profile[0].temperature);
+  const timeArr=[], T_field=[], t1Temps=[], t2Temps=[];
+  const t1_idx = Math.min(Math.round(thermoPos[0]/100/dr), nr-1);
+  const t2_idx = Math.min(Math.round(thermoPos[1]/100/dr), nr-1);
+
+  for (let step=0; step<=nSteps; step++) {
+    const t_sec = step*dt_sec;
+    const t_min = t_sec/60;
+    if (step % Math.max(1, Math.round(6/dt_sec)) === 0) {
+      timeArr.push(t_min); T_field.push([...T]); t1Temps.push(T[t1_idx]); t2Temps.push(T[t2_idx]);
+    }
+    const Tb = getProcessTemperature(t_min, profile);
+    const k1 = computeCylindricalDerivative(T, r, dr, alpha, Tb);
+    const Tt1 = T.map((t,i) => t + 0.5*dt_sec*k1[i]);
+    const k2 = computeCylindricalDerivative(Tt1, r, dr, alpha, Tb);
+    const Tt2 = T.map((t,i) => t + 0.5*dt_sec*k2[i]);
+    const k3 = computeCylindricalDerivative(Tt2, r, dr, alpha, Tb);
+    const Tt3 = T.map((t,i) => t + dt_sec*k3[i]);
+    const k4 = computeCylindricalDerivative(Tt3, r, dr, alpha, Tb);
+    T = T.map((t,i) => t + (dt_sec/6)*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+    T[nr-1] = Tb;
+  }
+  return { time:timeArr, T_field, positions:r.map(x=>x*100), thermo1:t1Temps, thermo2:t2Temps };
+}
+
+// 1D Planar RK4
+function computePlanarDerivative(T, dx, alpha, Tb) {
+  const nx = T.length;
+  const dTdt = new Array(nx).fill(0);
+  for (let i=1; i<nx-1; i++) dTdt[i] = alpha*(T[i+1]-2*T[i]+T[i-1])/(dx*dx);
+  dTdt[0] = alpha*2*(T[1]-T[0])/(dx*dx);
+  dTdt[nx-1] = 0;
+  return dTdt;
+}
+
+function solve1DPlanar(halfThick_m, alpha, profile, thermoPos, dt_sec=1) {
+  const nx = 50;
+  const dx = halfThick_m/(nx-1);
+  const totalTime = profile.reduce((s,st) => s+st.duration, 0);
+  const nSteps = Math.ceil(totalTime*60/dt_sec);
+  let T = new Array(nx).fill(profile[0].temperature);
+  const timeArr=[], T_field=[], t1Temps=[], t2Temps=[];
+  const t1_idx = Math.min(Math.round(thermoPos[0]/100/dx), nx-1);
+  const t2_idx = Math.min(Math.round(thermoPos[1]/100/dx), nx-1);
+
+  for (let step=0; step<=nSteps; step++) {
+    const t_sec = step*dt_sec;
+    const t_min = t_sec/60;
+    if (step % Math.max(1, Math.round(6/dt_sec)) === 0) {
+      timeArr.push(t_min); T_field.push([...T]); t1Temps.push(T[t1_idx]); t2Temps.push(T[t2_idx]);
+    }
+    const Tb = getProcessTemperature(t_min, profile);
+    const k1 = computePlanarDerivative(T, dx, alpha, Tb);
+    const Tt1 = T.map((t,i)=>t+0.5*dt_sec*k1[i]);
+    const k2 = computePlanarDerivative(Tt1, dx, alpha, Tb);
+    const Tt2 = T.map((t,i)=>t+0.5*dt_sec*k2[i]);
+    const k3 = computePlanarDerivative(Tt2, dx, alpha, Tb);
+    const Tt3 = T.map((t,i)=>t+dt_sec*k3[i]);
+    const k4 = computePlanarDerivative(Tt3, dx, alpha, Tb);
+    T = T.map((t,i)=>t+(dt_sec/6)*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+    T[nx-1] = Tb;
+  }
+  return { time:timeArr, T_field, positions:Array.from({length:nx},(_,i)=>i*dx*100), thermo1:t1Temps, thermo2:t2Temps };
+}
+
+// 2D Finite Cylinder (Explicit FD, async chunked)
+function solve2DFiniteCylinder(radius_m, height_m, alpha, profile, thermoPos, dt_sec=2) {
+  const nr=25, nz=25;
+  const dr = radius_m/(nr-1);
+  const dz = height_m/(nz-1);
+  const totalTime = profile.reduce((s,st) => s+st.duration, 0);
+  const nSteps = Math.ceil(totalTime*60/dt_sec);
+  let T = Array.from({length:nr}, () => new Array(nz).fill(profile[0].temperature));
+  const timeArr=[], t1Temps=[], t2Temps=[];
+  const t1_r_idx = Math.min(Math.round(thermoPos[0].r/100/dr), nr-1);
+  const t1_z_idx = Math.min(Math.round(thermoPos[0].z/100/dz), nz-1);
+  const t2_r_idx = Math.min(Math.round(thermoPos[1].r/100/dr), nr-1);
+  const t2_z_idx = Math.min(Math.round(thermoPos[1].z/100/dz), nz-1);
+
+  for (let step=0; step<=nSteps; step++) {
+    const t_sec = step*dt_sec;
+    const t_min = t_sec/60;
+    if (step % Math.max(1, Math.round(12/dt_sec)) === 0) {
+      timeArr.push(t_min); t1Temps.push(T[t1_r_idx][t1_z_idx]); t2Temps.push(T[t2_r_idx][t2_z_idx]);
+    }
+    const Tb = getProcessTemperature(t_min, profile);
+    const Tn = T.map(row => [...row]);
+    for (let i=1; i<nr-1; i++) {
+      for (let j=1; j<nz-1; j++) {
+        const ri = i*dr;
+        const d2r = (T[i+1][j]-2*T[i][j]+T[i-1][j])/(dr*dr);
+        const dTdr = (T[i+1][j]-T[i-1][j])/(2*dr);
+        const d2z = (T[i][j+1]-2*T[i][j]+T[i][j-1])/(dz*dz);
+        const lap = ri>1e-10 ? d2r+dTdr/ri+d2z : 2*d2r+d2z;
+        Tn[i][j] = T[i][j] + alpha*dt_sec*lap;
+      }
+    }
+    for (let j=1; j<nz-1; j++) {
+      const d2r = 2*(T[1][j]-T[0][j])/(dr*dr);
+      const d2z = (T[0][j+1]-2*T[0][j]+T[0][j-1])/(dz*dz);
+      Tn[0][j] = T[0][j] + alpha*dt_sec*(2*d2r+d2z);
+    }
+    for (let i=0; i<nr; i++) { Tn[i][0]=Tb; Tn[i][nz-1]=Tb; }
+    for (let j=0; j<nz; j++) { Tn[nr-1][j]=Tb; }
+    T = Tn;
+  }
+  return { time:timeArr, thermo1:t1Temps, thermo2:t2Temps };
+}
+
+// Lumped Parameter RK4
+function solveLumpedParameter(u_val, av_ratio, rho, cp, profile, dt_sec=1) {
+  const lc = u_val*av_ratio/(rho*cp);
+  const totalTime = profile.reduce((s,st) => s+st.duration, 0);
+  const nSteps = Math.ceil(totalTime*60/dt_sec);
+  let T = profile[0].temperature;
+  const timeArr=[], temps=[];
+  for (let step=0; step<=nSteps; step++) {
+    const t_sec = step*dt_sec;
+    const t_min = t_sec/60;
+    if (step % Math.max(1, Math.round(6/dt_sec)) === 0) { timeArr.push(t_min); temps.push(T); }
+    const Tp = getProcessTemperature(t_min, profile);
+    const k1 = lc*(Tp-T);
+    const k2 = lc*(Tp-(T+0.5*dt_sec*k1));
+    const k3 = lc*(Tp-(T+0.5*dt_sec*k2));
+    const k4 = lc*(Tp-(T+dt_sec*k3));
+    T = T + (dt_sec/6)*(k1+2*k2+2*k3+k4);
+  }
+  return { time:timeArr, thermo1:temps, thermo2:temps };
+}
+
+// ============================================
+// F0 AND MICROBIAL CALCULATIONS
+// ============================================
+function calculateF0(timeArr, tempArr, Tref, z) {
+  let F0=0;
+  for (let i=1; i<timeArr.length; i++) {
+    const dt = timeArr[i]-timeArr[i-1];
+    const Tavg = (tempArr[i]+tempArr[i-1])/2;
+    F0 += Math.pow(10, (Tavg-Tref)/z)*dt;
+  }
+  return F0;
+}
+
+function calculateC100(timeArr, tempArr, z_cook) {
+  let C=0;
+  for (let i=1; i<timeArr.length; i++) {
+    const dt = timeArr[i]-timeArr[i-1];
+    const Tavg = (tempArr[i]+tempArr[i-1])/2;
+    C += Math.pow(10, (Tavg-100)/z_cook)*dt;
+  }
+  return C;
+}
+
+function calculateCumulativeF0(timeArr, tempArr, Tref, z) {
+  const cum=[0];
+  for (let i=1; i<timeArr.length; i++) {
+    const dt = timeArr[i]-timeArr[i-1];
+    const Tavg = (tempArr[i]+tempArr[i-1])/2;
+    cum.push(cum[cum.length-1] + Math.pow(10, (Tavg-Tref)/z)*dt);
+  }
+  return cum;
+}
+
+function calculateLogReduction(timeArr, tempArr, microbe) {
+  const m = MICROORGANISMS[microbe];
+  let logRed=0;
+  for (let i=1; i<timeArr.length; i++) {
+    const dt = timeArr[i]-timeArr[i-1];
+    const Tavg = (tempArr[i]+tempArr[i-1])/2;
+    const DT = m.D_ref * Math.pow(10, (m.T_ref-Tavg)/m.z);
+    if (DT>0) logRed += dt/DT;
+  }
+  return logRed;
+}
+
+// ============================================
+// MAIN SIMULATION
+// ============================================
+function runSimulation() {
+  const geometry = document.getElementById('geometrySelect').value;
+  const k = parseFloat(document.getElementById('kSlider').value);
+  const rho = parseFloat(document.getElementById('rhoSlider').value);
+  const cp = parseFloat(document.getElementById('cpSlider').value);
+  const alpha = k/(rho*cp);
+  const f0Ref = parseFloat(document.getElementById('f0TempSlider').value);
+  const f0Z = parseFloat(document.getElementById('f0ZSlider').value);
+  const cookZ = parseFloat(document.getElementById('cookZSlider').value);
+
+  document.getElementById('simStatus').textContent = 'Running simulation...';
+  document.getElementById('simProgress').style.display = 'block';
+  document.getElementById('simProgressFill').style.width = '30%';
+
+  let results;
+  try {
+    if (geometry === '1d_cylindrical') {
+      const R = parseFloat(document.getElementById('radiusSlider').value)/100;
+      results = solve1DCylindrical(R, alpha, processProfile, [parseFloat(document.getElementById('t1rSlider').value), parseFloat(document.getElementById('t2rSlider').value)]);
+    } else if (geometry === '1d_planar') {
+      const ht = parseFloat(document.getElementById('radiusSlider').value)/100;
+      results = solve1DPlanar(ht, alpha, processProfile, [parseFloat(document.getElementById('t1rSlider').value), parseFloat(document.getElementById('t2rSlider').value)]);
+    } else if (geometry === '2d_finite') {
+      const R = parseFloat(document.getElementById('radiusSlider').value)/100;
+      const H = parseFloat(document.getElementById('heightSlider').value)/100;
+      results = solve2DFiniteCylinder(R, H, alpha, processProfile, [
+        {r:parseFloat(document.getElementById('t1rSlider').value), z:parseFloat(document.getElementById('t1zSlider').value)},
+        {r:parseFloat(document.getElementById('t2rSlider').value), z:parseFloat(document.getElementById('t2zSlider').value)}
+      ]);
+    } else if (geometry === 'lumped') {
+      const u = parseFloat(document.getElementById('uSlider').value);
+      const av = parseFloat(document.getElementById('avSlider').value);
+      results = solveLumpedParameter(u, av, rho, cp, processProfile);
+    }
+
+    document.getElementById('simProgressFill').style.width = '60%';
+
+    // F0, C100, cumulative F0
+    const f0_t1 = calculateF0(results.time, results.thermo1, f0Ref, f0Z);
+    const f0_t2 = calculateF0(results.time, results.thermo2, f0Ref, f0Z);
+    const c100_t1 = calculateC100(results.time, results.thermo1, cookZ);
+    const c100_t2 = calculateC100(results.time, results.thermo2, cookZ);
+    const cumF0_t1 = calculateCumulativeF0(results.time, results.thermo1, f0Ref, f0Z);
+    const cumF0_t2 = calculateCumulativeF0(results.time, results.thermo2, f0Ref, f0Z);
+
+    // Microbial inactivation
+    const selectedMicrobes = [];
+    document.querySelectorAll('#microorganismList input:checked').forEach(cb => selectedMicrobes.push(cb.value));
+    const microbialResults = { thermo1:{}, thermo2:{} };
+    selectedMicrobes.forEach(m => {
+      microbialResults.thermo1[m] = calculateLogReduction(results.time, results.thermo1, m);
+      microbialResults.thermo2[m] = calculateLogReduction(results.time, results.thermo2, m);
+    });
+
+    simulationResults = { ...results, f0_t1, f0_t2, c100_t1, c100_t2, cumF0_t1, cumF0_t2, microbialResults, geometry, processProfile:[...processProfile] };
+
+    document.getElementById('simProgressFill').style.width = '90%';
+
+    // Update all visualizations
+    updateKeyMetrics();
+    plotProcessChart();
+    plotTempF0Chart();
+    plotPackageChart();
+    updateMicrobialResults();
+    updateDataTable();
+
+    // Show results in all tabs
+    document.getElementById('noResultsMsg').style.display = 'none';
+    document.getElementById('resultsContent').style.display = 'block';
+    document.getElementById('noMicrobialMsg').style.display = 'none';
+    document.getElementById('microbialContent').style.display = 'block';
+    document.getElementById('noExportMsg').style.display = 'none';
+    document.getElementById('exportContent').style.display = 'block';
+
+    document.getElementById('simProgressFill').style.width = '100%';
+    document.getElementById('simStatus').textContent = 'Simulation complete!';
+    setTimeout(() => {
+      document.getElementById('simProgress').style.display='none';
+      document.getElementById('simStatus').textContent='';
+      showTab('results');
+    }, 800);
+
+  } catch(e) {
+    document.getElementById('simStatus').textContent = 'Error: ' + e.message;
+    document.getElementById('simProgress').style.display = 'none';
+    console.error(e);
+  }
+}
+
+// ============================================
+// VISUALIZATION FUNCTIONS
+// ============================================
+function getChartColors() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    text: s.getPropertyValue('--text-secondary').trim(),
+    muted: s.getPropertyValue('--text-muted').trim(),
+    grid: s.getPropertyValue('--border').trim(),
+    bg: s.getPropertyValue('--bg-primary').trim()
+  };
+}
+
+function plotProcessChart() {
+  if (!simulationResults) return;
+  const ctx = document.getElementById('processChart');
+  const c = getChartColors();
+  let cumTime=[0], temps=[simulationResults.processProfile[0].temperature];
+  for (let i=0; i<simulationResults.processProfile.length; i++) {
+    cumTime.push(cumTime[cumTime.length-1]+simulationResults.processProfile[i].duration);
+    temps.push(simulationResults.processProfile[i].temperature);
+  }
+  const data = cumTime.map((t,i) => ({x:t, y:temps[i]}));
+  const f0Ref = parseFloat(document.getElementById('f0TempSlider').value);
+
+  if (processChart) processChart.destroy();
+  processChart = new Chart(ctx, {
+    type:'line',
+    data:{ datasets:[
+      { label:'Process T (°C)', data, borderColor:PROCESS_LIBRARY[currentProcess].color||'#dc3545', backgroundColor:'transparent', pointRadius:5, pointBackgroundColor:PROCESS_LIBRARY[currentProcess].color||'#dc3545', tension:0, showLine:true },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      scales:{ x:{ type:'linear', title:{display:true,text:'Time (min)',color:c.text}, ticks:{color:c.muted}, grid:{color:c.grid} }, y:{ title:{display:true,text:'Temperature (°C)',color:c.text}, ticks:{color:c.muted}, grid:{color:c.grid} } },
+      plugins:{ legend:{labels:{color:c.text}}, annotation:{ annotations:{ refLine:{ type:'line', yMin:f0Ref, yMax:f0Ref, borderColor:'#fd7e14', borderWidth:2, borderDash:[6,3], label:{ display:true, content:`F₀ Ref (${f0Ref}°C)`, position:'end', color:'#fd7e14' } } } } }
+    }
+  });
+}
+
+function plotTempF0Chart() {
+  if (!simulationResults) return;
+  const ctx = document.getElementById('tempF0Chart');
+  const c = getChartColors();
+  const r = simulationResults;
+  const procTemps = r.time.map(t => getProcessTemperature(t, r.processProfile));
+
+  if (tempF0Chart) tempF0Chart.destroy();
+  tempF0Chart = new Chart(ctx, {
+    type:'line',
+    data:{ labels:r.time, datasets:[
+      { label:'Process T', data:procTemps, borderColor:PROCESS_LIBRARY[currentProcess].color||'#6c757d', borderDash:[5,3], borderWidth:1.5, pointRadius:0, tension:0, showLine:true, yAxisID:'y' },
+      { label:'T1 (Cold Point)', data:r.thermo1, borderColor:'#ef4444', borderWidth:2, pointRadius:0, tension:0, showLine:true, yAxisID:'y' },
+      { label:'T2', data:r.thermo2, borderColor:'#3b82f6', borderWidth:2, pointRadius:0, tension:0, showLine:true, yAxisID:'y' },
+      { label:'Cum. F₀ (T1)', data:r.cumF0_t1, borderColor:'#ef4444', borderDash:[3,3], borderWidth:1.5, pointRadius:0, tension:0, showLine:true, yAxisID:'y1' },
+      { label:'Cum. F₀ (T2)', data:r.cumF0_t2, borderColor:'#3b82f6', borderDash:[3,3], borderWidth:1.5, pointRadius:0, tension:0, showLine:true, yAxisID:'y1' }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+      scales:{
+        x:{ title:{display:true,text:'Time (min)',color:c.text}, ticks:{color:c.muted}, grid:{color:c.grid} },
+        y:{ position:'left', title:{display:true,text:'Temperature (°C)',color:c.text}, ticks:{color:c.muted}, grid:{color:c.grid} },
+        y1:{ position:'right', title:{display:true,text:'Cumulative F₀ (min)',color:c.text}, ticks:{color:c.muted}, grid:{display:false} }
+      },
+      plugins:{ legend:{labels:{color:c.text, usePointStyle:true, font:{size:10}}, position:'bottom'} }
+    }
+  });
+}
+
+function plotPackageChart() {
+  if (!simulationResults) return;
+  const ctx = document.getElementById('packageChart');
+  const c = getChartColors();
+  const g = simulationResults.geometry;
+  const dim = parseFloat(document.getElementById('radiusSlider').value);
+  const t1r = parseFloat(document.getElementById('t1rSlider').value);
+  const t2r = parseFloat(document.getElementById('t2rSlider').value);
+
+  if (packageChart) packageChart.destroy();
+
+  if (g === '1d_cylindrical' || g === '2d_finite') {
+    // Draw circle with thermometer positions
+    const circleData = [];
+    for (let a=0; a<=360; a+=3) { const rad=a*Math.PI/180; circleData.push({x:dim*Math.cos(rad), y:dim*Math.sin(rad)}); }
+    packageChart = new Chart(ctx, {
+      type:'scatter',
+      data:{ datasets:[
+        { label:'Container', data:circleData, borderColor:c.text, backgroundColor:'rgba(59,130,246,0.1)', pointRadius:0, showLine:true },
+        { label:`T1 (${t1r.toFixed(2)} cm)`, data:[{x:t1r,y:0}], backgroundColor:'#ef4444', pointRadius:10, pointStyle:'rectRot' },
+        { label:`T2 (${t2r.toFixed(2)} cm)`, data:[{x:t2r,y:0}], backgroundColor:'#3b82f6', pointRadius:10, pointStyle:'rectRot' }
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false, aspectRatio:1,
+        scales:{ x:{min:-dim*1.3,max:dim*1.3, title:{display:true,text:'Radial (cm)',color:c.text}, ticks:{color:c.muted}, grid:{color:c.grid}}, y:{min:-dim*1.3,max:dim*1.3, title:{display:true,text:'Radial (cm)',color:c.text}, ticks:{color:c.muted}, grid:{color:c.grid}} },
+        plugins:{ legend:{labels:{color:c.text}} }
+      }
+    });
+  } else if (g === '1d_planar') {
+    const rectData = [{x:-dim,y:-0.5},{x:dim,y:-0.5},{x:dim,y:0.5},{x:-dim,y:0.5},{x:-dim,y:-0.5}];
+    packageChart = new Chart(ctx, {
+      type:'scatter',
+      data:{ datasets:[
+        { label:'Package', data:rectData, borderColor:c.text, backgroundColor:'rgba(59,130,246,0.1)', pointRadius:0, showLine:true },
+        { label:`T1 (${t1r.toFixed(2)} cm)`, data:[{x:t1r,y:0}], backgroundColor:'#ef4444', pointRadius:10, pointStyle:'rectRot' },
+        { label:`T2 (${t2r.toFixed(2)} cm)`, data:[{x:t2r,y:0}], backgroundColor:'#3b82f6', pointRadius:10, pointStyle:'rectRot' }
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ x:{min:-dim*1.3,max:dim*1.3, title:{display:true,text:'Distance from center (cm)',color:c.text}, ticks:{color:c.muted}, grid:{color:c.grid}}, y:{min:-1.5,max:1.5, display:false} },
+        plugins:{ legend:{labels:{color:c.text}} }
+      }
+    });
+  } else if (g === 'lumped') {
+    packageChart = new Chart(ctx, {
+      type:'scatter',
+      data:{ datasets:[{ label:'Homogeneous T', data:[{x:0,y:0}], backgroundColor:'rgba(59,130,246,0.5)', pointRadius:40, borderColor:c.text, borderWidth:3 }] },
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ x:{min:-2,max:2,display:false}, y:{min:-2,max:2,display:false} },
+        plugins:{ legend:{labels:{color:c.text}}, title:{display:true,text:'Lumped Parameter — Both thermometers measure same temperature',color:c.muted} }
+      }
+    });
+  }
+}
+
+function updateKeyMetrics() {
+  if (!simulationResults) return;
+  const r = simulationResults;
+  const minF0 = Math.min(r.f0_t1, r.f0_t2);
+  const f0Class = minF0>=3?'safe':(minF0>=1?'warning':'danger');
+  const maxT1 = Math.max(...r.thermo1);
+  const maxT2 = Math.max(...r.thermo2);
+
+  document.getElementById('keyMetrics').innerHTML = `
+    <div class="result-box ${f0Class}"><div class="value">${r.f0_t1.toFixed(2)}</div><div class="label">F₀ (T1)</div><div class="unit">min</div></div>
+    <div class="result-box ${f0Class}"><div class="value">${r.f0_t2.toFixed(2)}</div><div class="label">F₀ (T2)</div><div class="unit">min</div></div>
+    <div class="result-box"><div class="value">${r.c100_t1.toFixed(1)}</div><div class="label">C₁₀₀ (T1)</div><div class="unit">min</div></div>
+    <div class="result-box"><div class="value">${r.c100_t2.toFixed(1)}</div><div class="label">C₁₀₀ (T2)</div><div class="unit">min</div></div>
+    <div class="result-box"><div class="value">${maxT1.toFixed(1)}</div><div class="label">Max Temp T1</div><div class="unit">°C</div></div>
+    <div class="result-box"><div class="value">${maxT2.toFixed(1)}</div><div class="label">Max Temp T2</div><div class="unit">°C</div></div>
+  `;
+
+  let safetyHtml;
+  if (minF0 >= 3) safetyHtml = `<div class="status-success"><strong>Process is SAFE</strong> — F₀ value of ${minF0.toFixed(2)} min exceeds minimum requirement of 3 min for commercial sterilization.</div>`;
+  else if (minF0 >= 1) safetyHtml = `<div class="status-warn"><strong>Process may be MARGINAL</strong> — F₀ value of ${minF0.toFixed(2)} min. Consider extending hold time for additional safety margin.</div>`;
+  else safetyHtml = `<div class="status-danger"><strong>Process is INSUFFICIENT</strong> — F₀ value of ${minF0.toFixed(2)} min is below minimum requirement. Process redesign required.</div>`;
+  document.getElementById('safetyAssessment').innerHTML = safetyHtml;
+}
+
+function updateMicrobialResults() {
+  if (!simulationResults) return;
+  const r1 = simulationResults.microbialResults.thermo1;
+  const r2 = simulationResults.microbialResults.thermo2;
+
+  function renderMicrobeCards(results) {
+    let html = '';
+    for (const [key, logRed] of Object.entries(results)) {
+      const m = MICROORGANISMS[key];
+      const cls = logRed>=6?'safe':(logRed>=3?'warning':'danger');
+      html += `<div class="microbe-card">
+        <div class="microbe-name" style="color:${m.color}">${m.name}</div>
+        <div class="log-value ${cls}">${logRed.toFixed(1)} log reduction</div>
+        <div class="microbe-detail">D<sub>${m.T_ref}</sub> = ${m.D_ref} min, z = ${m.z}°C</div>
+      </div>`;
+    }
+    return html;
+  }
+
+  document.getElementById('microbialResults1').innerHTML = renderMicrobeCards(r1);
+  document.getElementById('microbialResults2').innerHTML = renderMicrobeCards(r2);
+}
+
+function updateDataTable() {
+  if (!simulationResults) return;
+  const r = simulationResults;
+  let html = '';
+  const step = Math.max(1, Math.floor(r.time.length/50));
+  for (let i=0; i<r.time.length; i+=step) {
+    const t = r.time[i];
+    const pT = getProcessTemperature(t, r.processProfile);
+    html += `<tr><td>${t.toFixed(1)}</td><td>${pT.toFixed(1)}</td><td>${r.thermo1[i].toFixed(1)}</td><td>${r.thermo2[i].toFixed(1)}</td><td>${r.cumF0_t1[i].toFixed(3)}</td><td>${r.cumF0_t2[i].toFixed(3)}</td></tr>`;
+  }
+  document.getElementById('dataTableBody').innerHTML = html;
+}
+
+// ============================================
+// EXPORT FUNCTION
+// ============================================
+function exportCSV() {
+  if (!simulationResults) { alert('Run a simulation first.'); return; }
+  const r = simulationResults;
+  const unit = document.getElementById('csvTimeUnit').value;
+  const isMin = unit === 'minutes';
+  let csv = isMin ? 'Time_min,Process_T_C,T1_C,T2_C,CumF0_T1,CumF0_T2\n' : 'Time_s,Process_T_C,T1_C,T2_C,CumF0_T1,CumF0_T2\n';
+  for (let i=0; i<r.time.length; i++) {
+    const t = isMin ? r.time[i] : r.time[i]*60;
+    const pT = getProcessTemperature(r.time[i], r.processProfile);
+    csv += `${t.toFixed(4)},${pT.toFixed(2)},${r.thermo1[i].toFixed(2)},${r.thermo2[i].toFixed(2)},${r.cumF0_t1[i].toFixed(4)},${r.cumF0_t2[i].toFixed(4)}\n`;
+  }
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `food_safety_sim_${unit}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 100);
+}
+
+// ============================================
+// SCENARIO MANAGEMENT
+// ============================================
+function saveScenario() {
+  const title = document.getElementById('scenarioTitle').value.trim() || 'Untitled';
+  const scenarios = JSON.parse(localStorage.getItem('fss_scenarios') || '[]');
+  scenarios.push({
+    title, date: new Date().toLocaleString(),
+    process: currentProcess,
+    geometry: document.getElementById('geometrySelect').value,
+    profile: [...processProfile],
+    f0_t1: simulationResults?.f0_t1,
+    f0_t2: simulationResults?.f0_t2
+  });
+  localStorage.setItem('fss_scenarios', JSON.stringify(scenarios));
+  renderScenarios();
+}
+
+function loadScenario(idx) {
+  const scenarios = JSON.parse(localStorage.getItem('fss_scenarios') || '[]');
+  const sc = scenarios[idx];
+  if (!sc) return;
+  currentProcess = sc.process;
+  document.getElementById('geometrySelect').value = sc.geometry;
+  updateGeometry();
+  processProfile = sc.profile;
+  renderProfileEditor();
+  renderProfileChart();
+  document.querySelectorAll('#processPresets .preset-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(sc.process.replace(/_/g,' ')));
+  });
+  showTab('sim');
+}
+
+function deleteScenario(idx) {
+  const scenarios = JSON.parse(localStorage.getItem('fss_scenarios') || '[]');
+  scenarios.splice(idx, 1);
+  localStorage.setItem('fss_scenarios', JSON.stringify(scenarios));
+  renderScenarios();
+}
+
+function renderScenarios() {
+  const scenarios = JSON.parse(localStorage.getItem('fss_scenarios') || '[]');
+  if (scenarios.length === 0) { document.getElementById('scenarioList').innerHTML = '<div class="info-panel">No saved scenarios yet.</div>'; return; }
+  let html = '<table><thead><tr><th>Title</th><th>Date</th><th>Process</th><th>F₀ (T1)</th><th>Actions</th></tr></thead><tbody>';
+  scenarios.forEach((sc, i) => {
+    html += `<tr><td>${sc.title}</td><td>${sc.date}</td><td>${sc.process}</td><td>${sc.f0_t1?.toFixed(2)||'—'}</td><td><button class="btn-sm" onclick="loadScenario(${i})">Load</button> <button class="btn-danger" onclick="deleteScenario(${i})">×</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('scenarioList').innerHTML = html;
+}
+
+// ============================================
+// INIT
+// ============================================
+document.addEventListener('DOMContentLoaded', function() {
+  initProcessProfile();
+  updateGeometry();
+  updateThermalProps();
+  updateAlpha();
+  renderScenarios();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="theme.js"></script>
+<title>Pomp & Systeem Curve Analyse — The Processing Suite</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+    :root {
+        --bg-primary: #0a1628;
+        --bg-secondary: #0f1d32;
+        --bg-card: #0f1d32;
+        --border: #1e3a5f;
+        --text-primary: #e2e8f0;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --hover-bg: rgba(230, 126, 34, 0.05);
+        --input-bg: #0a1628;
+        --btn-secondary-bg: #1e3a5f;
+        --btn-secondary-hover: #2d4a6f;
+        --accent: #e67e22;
+        --accent-hover: #d35400;
+        --accent-light: rgba(230, 126, 34, 0.15);
+        --table-header: #1e3a5f;
+        --table-row-alt: rgba(30, 58, 95, 0.3);
+        --shadow: 0 4px 6px rgba(0,0,0,0.3);
+        --chart-grid: rgba(148, 163, 184, 0.15);
+        --chart-text: #94a3b8;
+    }
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background: var(--input-bg);color: var(--text-primary);line-height:1.5}
+header{background:linear-gradient(135deg,#1a5276,#2980b9);color:#fff;padding:18px 30px}
+header h1{font-size:1.6em;font-weight:700}
+header p{font-size:0.85em;opacity:0.85;margin-top:2px}
+.tabs{display:flex;gap:4px;padding:10px 20px;background:#fff;border-bottom:2px solid #ddd;flex-wrap:wrap}
+.tab-btn{padding:8px 16px;border:none;background:#ecf0f1;color: var(--text-primary);cursor:pointer;border-radius:6px 6px 0 0;font-size:0.82em;font-weight:600;transition:all .2s}
+.tab-btn:hover{background:#d5dbdb}
+.tab-btn.active{background: var(--table-header); color: var(--text-primary)}
+.tab-content{display:none;padding:20px}
+.tab-content.active{display:block}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.07)}
+h3{color:#1a5276;margin-bottom:12px;font-size:1.05em;border-bottom:2px solid #e67e22;padding-bottom:6px;display:inline-block}
+h4{color: var(--text-primary);margin:14px 0 8px;font-size:0.9em}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.form-group{display:flex;flex-direction:column}
+.form-group label{font-size:0.72em;font-weight:600;color:#7f8c8d;text-transform:uppercase;margin-bottom:3px}
+.form-group input,.form-group select{padding:7px 10px;border:1.5px solid #ddd;border-radius:6px;font-size:0.88em;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:#2980b9;outline:none}
+.btn{padding:10px 22px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.85em;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,#e67e22,#d35400);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(230,126,34,0.3)}
+.btn-secondary{background:#ecf0f1;color: var(--text-primary);font-size:0.78em;padding:7px 14px}
+.btn-secondary:hover{background:#d5dbdb}
+.btn-add{background:#27ae60;color:#fff;font-size:0.78em;padding:5px 12px;border-radius:4px}
+.btn-remove{background:#e74c3c;color:#fff;font-size:0.72em;padding:3px 8px;border:none;border-radius:4px;cursor:pointer}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:15px}
+.result-card{background: var(--bg-primary);border-radius:8px;padding:12px;text-align:center;border-left:3px solid #1a5276}
+.result-card.warn{border-left-color:#e74c3c;background:#fdf2f2}
+.result-card.ok{border-left-color:#27ae60;background:#f0faf4}
+.result-card .label{font-size:0.65em;text-transform:uppercase;color:#7f8c8d;font-weight:600}
+.result-card .value{font-size:1.3em;font-weight:700;color:#1a5276;margin:4px 0}
+.result-card .unit{font-size:0.7em;color:#95a5a6}
+.info-box{background:#eaf2f8;border-left:4px solid #2980b9;padding:12px 16px;border-radius:0 6px 6px 0;margin-bottom:15px;font-size:0.82em;color: var(--text-primary)}
+.warn-box{background:#fdf2f2;border-left:4px solid #e74c3c;padding:12px 16px;border-radius:0 6px 6px 0;margin-bottom:15px;font-size:0.82em;color:#922b21}
+.data-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:0.82em}
+.data-table th{background: var(--table-header); color: var(--text-primary);padding:8px;text-align:center;font-size:0.78em}
+.data-table td{padding:6px 8px;border-bottom:1px solid #eee;text-align:center}
+.data-table input{width:70px;padding:4px;border:1px solid #ddd;border-radius:4px;text-align:center;font-size:0.85em}
+.data-table tr:hover{background: var(--bg-primary)}
+.preset-bar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.preset-btn{padding:5px 10px;border:1.5px solid #2980b9;background:#fff;color:#2980b9;border-radius:15px;cursor:pointer;font-size:0.72em;font-weight:600;transition:all .2s}
+.preset-btn:hover,.preset-btn.active{background:#2980b9;color:#fff}
+.scenario-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px;padding-top:12px;border-top:1px solid #eee}
+footer{text-align:center;padding:15px;color:#95a5a6;font-size:0.75em;border-top:1px solid #eee;margin-top:20px}
+canvas{max-height:400px}
+.full-width{grid-column:1/-1}
+
+    /* Thema: zie assets/ps.css (geladen door theme.js) */
+</style>
+</head>
+<body>
+
+<header class="header" style="background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.3s, border-color 0.3s;">
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <h1 style="font-size: 1.3rem; font-weight: 700; color: var(--accent);">Pomp & Systeem Curve Analyse</h1>
+    <span style="font-size: 0.8rem; color: var(--text-secondary);">The Processing Suite</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <button id="themeToggle" onclick="ThemeManager.toggle()" title="Schakel thema" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; font-size: 1rem; transition: background 0.2s;">&#127769;</button>
+    <a href="index.html" style="background: var(--btn-secondary-bg); color: var(--text-secondary); border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; text-decoration: none; font-size: 0.85rem; transition: background 0.2s; display: flex; align-items: center; gap: 0.5rem;">&larr; Dashboard</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="openTab('pump')">Pompcurve Invoer</button>
+  <button class="tab-btn" onclick="openTab('system')">Systeemcurve</button>
+  <button class="tab-btn" onclick="openTab('operating')">Werkpunt Analyse</button>
+  <button class="tab-btn" onclick="openTab('affinity')">Affiniteitswetten</button>
+  <button class="tab-btn" onclick="openTab('series')">Serie / Parallel</button>
+</div>
+
+<!-- ==================== TAB 1: POMPCURVE ==================== -->
+<div id="tab-pump" class="tab-content active">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Pompcurve — Datapunten Invoer</h3>
+      <div class="info-box">
+        Voer minimaal 3 datapunten (Q, H) in van de fabrikantcurve. Optioneel: rendement η(%) en NPSH<sub>r</sub> (m). De tool fit een 2e-orde polynoom H = aQ² + bQ + c.
+      </div>
+
+      <h4>Pomp Preset</h4>
+      <div class="preset-bar">
+        <button class="preset-btn" onclick="loadPumpPreset('small')">Centrifugaal Klein (3 kW)</button>
+        <button class="preset-btn" onclick="loadPumpPreset('medium')">Centrifugaal Middel (7.5 kW)</button>
+        <button class="preset-btn" onclick="loadPumpPreset('large')">Centrifugaal Groot (22 kW)</button>
+        <button class="preset-btn" onclick="loadPumpPreset('sanitary')">Sanitair (Fristam-type)</button>
+        <button class="preset-btn" onclick="loadPumpPreset('custom')">Leeg (handmatig)</button>
+      </div>
+
+      <h4>Datapunten (Q in m³/h, H in m, η in %, NPSH<sub>r</sub> in m)</h4>
+      <table class="data-table" id="pumpDataTable">
+        <thead>
+          <tr><th>#</th><th>Q (m³/h)</th><th>H (m)</th><th>η (%)</th><th>NPSH<sub>r</sub> (m)</th><th></th></tr>
+        </thead>
+        <tbody id="pumpDataBody"></tbody>
+      </table>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn btn-add" onclick="addPumpRow()">+ Rij toevoegen</button>
+        <button class="btn btn-secondary" onclick="importPumpCSV()">Import CSV</button>
+        <input type="file" id="pumpCSVInput" accept=".csv" style="display:none" onchange="handlePumpCSV(event)">
+      </div>
+
+      <h4 style="margin-top:18px">Pompgegevens</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nominaal toerental (rpm)</label>
+          <input type="number" id="pump_rpm" value="2900" min="100" step="50">
+        </div>
+        <div class="form-group">
+          <label>Motor vermogen (kW)</label>
+          <input type="number" id="pump_power" value="7.5" min="0.1" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Waaierdiameter (mm)</label>
+          <input type="number" id="pump_impeller" value="160" min="10" step="1">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="fitPumpCurve()" style="margin-top:12px">Fit Pompcurve</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Pompcurve Fit</h3>
+      <div id="pumpFitResults"></div>
+      <h3 style="margin-top:18px">Pompcurve Grafiek</h3>
+      <canvas id="pumpChart"></canvas>
+      <div id="pumpEtaChart_container" style="margin-top:15px">
+        <h3>Rendement & NPSH<sub>r</sub></h3>
+        <canvas id="pumpEtaChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: SYSTEEMCURVE ==================== -->
+<div id="tab-system" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Systeemcurve — Leidinggegevens</h3>
+      <div class="info-box">
+        H<sub>systeem</sub>(Q) = H<sub>statisch</sub> + (f·L/D + ΣK) · v²/(2g). De systeemcurve combineert statische opvoerhoogte met wrijvingsverliezen.
+      </div>
+
+      <h4>Vloeistof</h4>
+      <div class="preset-bar">
+        <button class="preset-btn" onclick="loadFluidPreset('water20')">Water 20°C</button>
+        <button class="preset-btn" onclick="loadFluidPreset('water60')">Water 60°C</button>
+        <button class="preset-btn" onclick="loadFluidPreset('milk')">Melk</button>
+        <button class="preset-btn" onclick="loadFluidPreset('juice')">Vruchtensap</button>
+        <button class="preset-btn" onclick="loadFluidPreset('glycol30')">Glycol 30%</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Dichtheid ρ (kg/m³)</label>
+          <input type="number" id="sys_rho" value="998" min="500" step="1">
+        </div>
+        <div class="form-group">
+          <label>Viscositeit μ (Pa·s)</label>
+          <input type="number" id="sys_mu" value="0.001" min="0.0001" step="0.0001">
+        </div>
+        <div class="form-group">
+          <label>Dampspanning p<sub>v</sub> (kPa)</label>
+          <input type="number" id="sys_pv" value="2.34" min="0" step="0.01">
+        </div>
+      </div>
+
+      <h4>Statische Opvoerhoogte</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Hoogteverschil Δz (m)</label>
+          <input type="number" id="sys_dz" value="5" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Drukverschil Δp (bar)</label>
+          <input type="number" id="sys_dp" value="0" step="0.1">
+        </div>
+      </div>
+
+      <h4>Leiding — Perszijde</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Binnendiameter (mm)</label>
+          <input type="number" id="sys_d" value="50" min="5" step="1">
+        </div>
+        <div class="form-group">
+          <label>Lengte (m)</label>
+          <input type="number" id="sys_L" value="100" min="0" step="1">
+        </div>
+        <div class="form-group">
+          <label>Ruwheid ε (mm)</label>
+          <input type="number" id="sys_eps" value="0.045" min="0" step="0.001">
+        </div>
+        <div class="form-group">
+          <label>ΣK componenten</label>
+          <input type="number" id="sys_K" value="10" min="0" step="0.5">
+        </div>
+      </div>
+
+      <h4>Leiding — Zuigzijde (voor NPSH)</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Binnendiameter (mm)</label>
+          <input type="number" id="sys_d_suc" value="65" min="5" step="1">
+        </div>
+        <div class="form-group">
+          <label>Lengte (m)</label>
+          <input type="number" id="sys_L_suc" value="5" min="0" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>ΣK zuigzijde</label>
+          <input type="number" id="sys_K_suc" value="3" min="0" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>Hoogte zuigspiegel (m)</label>
+          <input type="number" id="sys_z_suc" value="0" step="0.1">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Atmosferische druk (kPa)</label>
+          <input type="number" id="sys_patm" value="101.325" step="0.1">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calcSystemCurve()" style="margin-top:12px">Bereken Systeemcurve</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Systeemcurve</h3>
+      <div id="sysResults"></div>
+      <h3 style="margin-top:18px">Systeemcurve Grafiek</h3>
+      <canvas id="sysChart"></canvas>
+      <h3 style="margin-top:18px">NPSH<sub>beschikbaar</sub></h3>
+      <canvas id="npshChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 3: WERKPUNT ==================== -->
+<div id="tab-operating" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Werkpunt Analyse</h3>
+      <div class="info-box">
+        Het werkpunt is het snijpunt van de pompcurve en de systeemcurve. Zorg dat u eerst de pompcurve (tab 1) en systeemcurve (tab 2) heeft berekend.
+      </div>
+
+      <h4>Gevoeligheidsanalyse</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>ΣK variatie ±(%)</label>
+          <input type="number" id="op_Kvar" value="20" min="0" max="100" step="5">
+        </div>
+        <div class="form-group">
+          <label>Ruwheid variatie ±(%)</label>
+          <input type="number" id="op_epsvar" value="30" min="0" max="100" step="5">
+        </div>
+        <div class="form-group">
+          <label>Viscositeit variatie ±(%)</label>
+          <input type="number" id="op_muvar" value="25" min="0" max="100" step="5">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calcOperatingPoint()">Bepaal Werkpunt</button>
+      <button class="btn btn-secondary" onclick="runSensitivity()" style="margin-left:8px">Gevoeligheidsanalyse</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Werkpunt</h3>
+      <div id="opResults"></div>
+      <h3 style="margin-top:18px">Pomp- & Systeemcurve met Werkpunt</h3>
+      <canvas id="opChart"></canvas>
+      <div id="sensResults" style="margin-top:15px"></div>
+      <canvas id="sensChart" style="margin-top:10px"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: AFFINITEITSWETTEN ==================== -->
+<div id="tab-affinity" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Affiniteitswetten</h3>
+      <div class="info-box">
+        <strong>Wet 1:</strong> Q₂/Q₁ = n₂/n₁ &nbsp;&nbsp;
+        <strong>Wet 2:</strong> H₂/H₁ = (n₂/n₁)² &nbsp;&nbsp;
+        <strong>Wet 3:</strong> P₂/P₁ = (n₂/n₁)³<br>
+        Pas het toerental aan om te zien hoe de pompcurve verschuift. Zorg dat u eerst de pompcurve (tab 1) heeft berekend.
+      </div>
+
+      <h4>Toerentalvariatie</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Origineel toerental n₁ (rpm)</label>
+          <input type="number" id="aff_n1" value="2900" min="100" step="50">
+        </div>
+        <div class="form-group">
+          <label>Nieuw toerental n₂ (rpm)</label>
+          <input type="number" id="aff_n2" value="2400" min="100" step="50">
+        </div>
+      </div>
+
+      <h4>Waaierdiameter variatie</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Origineel diameter D₁ (mm)</label>
+          <input type="number" id="aff_d1" value="160" min="10" step="1">
+        </div>
+        <div class="form-group">
+          <label>Nieuw diameter D₂ (mm)</label>
+          <input type="number" id="aff_d2" value="140" min="10" step="1">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calcAffinity()">Bereken Affiniteit</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Affiniteitswetten</h3>
+      <div id="affResults"></div>
+      <h3 style="margin-top:18px">Pompcurves bij Verschillende Toerentallen</h3>
+      <canvas id="affChart"></canvas>
+      <h3 style="margin-top:18px">Vermogensvergelijking</h3>
+      <canvas id="affPowerChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 5: SERIE / PARALLEL ==================== -->
+<div id="tab-series" class="tab-content">
+  <div class="main-grid">
+    <div class="card">
+      <h3>Serie / Parallel Pompconfiguratie</h3>
+      <div class="info-box">
+        <strong>Serie:</strong> H<sub>totaal</sub> = H₁ + H₂ bij gelijk debiet Q.<br>
+        <strong>Parallel:</strong> Q<sub>totaal</sub> = Q₁ + Q₂ bij gelijke opvoerhoogte H.<br>
+        Gebruikt de pompcurve uit tab 1 als basis. Optioneel een tweede pomp.
+      </div>
+
+      <h4>Configuratie</h4>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Modus</label>
+          <select id="sp_mode">
+            <option value="series">Serie (H optellen)</option>
+            <option value="parallel">Parallel (Q optellen)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tweede pomp</label>
+          <select id="sp_pump2">
+            <option value="identical">Identiek aan pomp 1</option>
+            <option value="custom">Aangepaste pomp 2</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="pump2_custom" style="display:none">
+        <h4>Pomp 2 — Datapunten</h4>
+        <table class="data-table" id="pump2DataTable">
+          <thead>
+            <tr><th>#</th><th>Q (m³/h)</th><th>H (m)</th><th></th></tr>
+          </thead>
+          <tbody id="pump2DataBody"></tbody>
+        </table>
+        <button class="btn btn-add" onclick="addPump2Row()" style="margin-top:6px">+ Rij toevoegen</button>
+      </div>
+
+      <button class="btn btn-primary" onclick="calcSeriesParallel()" style="margin-top:14px">Bereken Gecombineerde Curve</button>
+    </div>
+
+    <div class="card">
+      <h3>Resultaten — Serie / Parallel</h3>
+      <div id="spResults"></div>
+      <h3 style="margin-top:18px">Gecombineerde Pompcurve</h3>
+      <canvas id="spChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCENARIO BEHEER ==================== -->
+<div style="max-width:1400px;margin:15px auto;padding:0 20px">
+  <div class="card">
+    <h3>Scenario Beheer</h3>
+    <div class="scenario-bar">
+      <button class="btn btn-secondary" onclick="saveScenario()">Scenario Opslaan</button>
+      <button class="btn btn-secondary" onclick="loadScenario()">Scenario Laden</button>
+      <button class="btn btn-secondary" style="background:#e67e22;color:#fff" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-secondary" onclick="printReport()">Print Rapport</button>
+    </div>
+  </div>
+</div>
+
+<footer>The Processing Suite — Pomp & Systeem Curve Analyse v1.0 — Darcy-Weisbach, Colebrook-White, Affiniteitswetten</footer>
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+let pumpCoeffs = null;   // {a, b, c} for H = a*Q^2 + b*Q + c
+let etaCoeffs = null;    // {a, b, c} for eta = a*Q^2 + b*Q + c
+let npshCoeffs = null;   // {a, b, c}
+let pumpData = [];       // [{Q, H, eta, npshr}]
+let systemCurveData = null; // {Hs, fLD_K, d, rho, mu, eps, ...}
+let charts = {};
+
+// ============================================================
+// TAB NAVIGATION
+// ============================================================
+function openTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  window.event?.target?.closest?.('button')?.classList.add('active');
+}
+
+// ============================================================
+// PUMP PRESETS
+// ============================================================
+const PUMP_PRESETS = {
+  small: {
+    name: 'Centrifugaal Klein (3 kW)',
+    rpm: 2900, power: 3, impeller: 130,
+    data: [
+      {Q:0, H:28, eta:0, npshr:1.5},
+      {Q:2, H:27.5, eta:30, npshr:1.6},
+      {Q:4, H:26, eta:48, npshr:1.8},
+      {Q:6, H:24, eta:58, npshr:2.0},
+      {Q:8, H:21, eta:62, npshr:2.3},
+      {Q:10, H:17.5, eta:58, npshr:2.8},
+      {Q:12, H:13, eta:48, npshr:3.5},
+      {Q:14, H:7, eta:30, npshr:4.5}
+    ]
+  },
+  medium: {
+    name: 'Centrifugaal Middel (7.5 kW)',
+    rpm: 2900, power: 7.5, impeller: 160,
+    data: [
+      {Q:0, H:45, eta:0, npshr:2.0},
+      {Q:5, H:44, eta:35, npshr:2.2},
+      {Q:10, H:42, eta:52, npshr:2.5},
+      {Q:15, H:38, eta:63, npshr:3.0},
+      {Q:20, H:33, eta:68, npshr:3.5},
+      {Q:25, H:27, eta:65, npshr:4.2},
+      {Q:30, H:19, eta:55, npshr:5.2},
+      {Q:35, H:10, eta:38, npshr:6.5}
+    ]
+  },
+  large: {
+    name: 'Centrifugaal Groot (22 kW)',
+    rpm: 1450, power: 22, impeller: 250,
+    data: [
+      {Q:0, H:55, eta:0, npshr:2.5},
+      {Q:10, H:54, eta:30, npshr:2.6},
+      {Q:20, H:52, eta:50, npshr:2.8},
+      {Q:30, H:49, eta:62, npshr:3.2},
+      {Q:40, H:45, eta:72, npshr:3.8},
+      {Q:50, H:40, eta:76, npshr:4.5},
+      {Q:60, H:34, eta:74, npshr:5.5},
+      {Q:70, H:26, eta:65, npshr:7.0},
+      {Q:80, H:16, eta:50, npshr:9.0}
+    ]
+  },
+  sanitary: {
+    name: 'Sanitair (Fristam-type)',
+    rpm: 2900, power: 4, impeller: 140,
+    data: [
+      {Q:0, H:32, eta:0, npshr:1.8},
+      {Q:3, H:31, eta:32, npshr:1.9},
+      {Q:6, H:29, eta:50, npshr:2.1},
+      {Q:9, H:26, eta:60, npshr:2.4},
+      {Q:12, H:22, eta:63, npshr:2.8},
+      {Q:15, H:17, eta:58, npshr:3.4},
+      {Q:18, H:11, eta:45, npshr:4.2},
+      {Q:20, H:6, eta:30, npshr:5.0}
+    ]
+  }
+};
+
+const FLUID_PRESETS = {
+  water20: {name:'Water 20°C', rho:998, mu:0.001002, pv:2.34},
+  water60: {name:'Water 60°C', rho:983, mu:0.000467, pv:19.9},
+  milk:    {name:'Melk', rho:1032, mu:0.00195, pv:2.5},
+  juice:   {name:'Vruchtensap', rho:1050, mu:0.003, pv:2.8},
+  glycol30:{name:'Glycol 30%', rho:1038, mu:0.0028, pv:1.5}
+};
+
+// ============================================================
+// PUMP DATA TABLE
+// ============================================================
+function initPumpTable() {
+  loadPumpPreset('medium');
+  const btn = document.querySelector(`#tab-pump .preset-btn[onclick*="'medium'"]`);
+  if (btn) btn.classList.add('active');
+}
+
+function loadPumpPreset(key) {
+  document.querySelectorAll('#tab-pump .preset-btn').forEach(b => b.classList.remove('active'));
+  window.event?.target?.closest?.('button')?.classList.add('active');
+  if (key === 'custom') {
+    pumpData = [{Q:0,H:'',eta:'',npshr:''},{Q:'',H:'',eta:'',npshr:''},{Q:'',H:'',eta:'',npshr:''}];
+  } else {
+    const p = PUMP_PRESETS[key];
+    pumpData = p.data.map(d => ({...d}));
+    document.getElementById('pump_rpm').value = p.rpm;
+    document.getElementById('pump_power').value = p.power;
+    document.getElementById('pump_impeller').value = p.impeller;
+  }
+  renderPumpTable();
+}
+
+function renderPumpTable() {
+  const body = document.getElementById('pumpDataBody');
+  body.innerHTML = '';
+  pumpData.forEach((d, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td>
+      <td><input type="number" value="${d.Q}" onchange="pumpData[${i}].Q=parseFloat(this.value)" min="0" step="0.5"></td>
+      <td><input type="number" value="${d.H}" onchange="pumpData[${i}].H=parseFloat(this.value)" min="0" step="0.5"></td>
+      <td><input type="number" value="${d.eta}" onchange="pumpData[${i}].eta=parseFloat(this.value)" min="0" max="100" step="1"></td>
+      <td><input type="number" value="${d.npshr}" onchange="pumpData[${i}].npshr=parseFloat(this.value)" min="0" step="0.1"></td>
+      <td><button class="btn-remove" onclick="pumpData.splice(${i},1);renderPumpTable()">✕</button></td>`;
+    body.appendChild(tr);
+  });
+}
+
+function addPumpRow() {
+  pumpData.push({Q:'', H:'', eta:'', npshr:''});
+  renderPumpTable();
+}
+
+function importPumpCSV() { document.getElementById('pumpCSVInput').click(); }
+function handlePumpCSV(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const lines = ev.target.result.trim().split('\n');
+    pumpData = [];
+    lines.forEach((line, i) => {
+      if (i === 0 && line.toLowerCase().includes('q')) return;
+      const cols = line.split(/[,;\t]/);
+      if (cols.length >= 2) {
+        pumpData.push({
+          Q: parseFloat(cols[0]) || 0,
+          H: parseFloat(cols[1]) || 0,
+          eta: parseFloat(cols[2]) || '',
+          npshr: parseFloat(cols[3]) || ''
+        });
+      }
+    });
+    renderPumpTable();
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================
+// POLYNOMIAL FIT (Least Squares 2nd order)
+// ============================================================
+function polyFit2(xArr, yArr) {
+  const n = xArr.length;
+  if (n < 3) return null;
+  let S0=n, S1=0, S2=0, S3=0, S4=0, T0=0, T1=0, T2=0;
+  for (let i=0; i<n; i++) {
+    const x=xArr[i], y=yArr[i], x2=x*x;
+    S1+=x; S2+=x2; S3+=x*x2; S4+=x2*x2;
+    T0+=y; T1+=x*y; T2+=x2*y;
+  }
+  // Solve 3x3 system: [S0 S1 S2; S1 S2 S3; S2 S3 S4] * [c b a]^T = [T0 T1 T2]^T
+  const M = [[S0,S1,S2,T0],[S1,S2,S3,T1],[S2,S3,S4,T2]];
+  // Gauss elimination
+  for (let col=0; col<3; col++) {
+    let maxRow=col;
+    for (let row=col+1; row<3; row++) if (Math.abs(M[row][col])>Math.abs(M[maxRow][col])) maxRow=row;
+    [M[col], M[maxRow]] = [M[maxRow], M[col]];
+    if (Math.abs(M[col][col]) < 1e-12) return null;
+    for (let row=col+1; row<3; row++) {
+      const f = M[row][col]/M[col][col];
+      for (let j=col; j<4; j++) M[row][j] -= f*M[col][j];
+    }
+  }
+  const r = [0,0,0];
+  for (let i=2; i>=0; i--) {
+    r[i] = M[i][3];
+    for (let j=i+1; j<3; j++) r[i] -= M[i][j]*r[j];
+    r[i] /= M[i][i];
+  }
+  return {c:r[0], b:r[1], a:r[2]};
+}
+
+function polyEval(coeffs, x) {
+  return coeffs.a * x * x + coeffs.b * x + coeffs.c;
+}
+
+function rSquared(xArr, yArr, coeffs) {
+  const yMean = yArr.reduce((s,v)=>s+v,0)/yArr.length;
+  let ssTot=0, ssRes=0;
+  for (let i=0; i<xArr.length; i++) {
+    ssTot += (yArr[i]-yMean)**2;
+    ssRes += (yArr[i]-polyEval(coeffs,xArr[i]))**2;
+  }
+  return ssTot > 0 ? 1 - ssRes/ssTot : 1;
+}
+
+// ============================================================
+// FIT PUMP CURVE
+// ============================================================
+function fitPumpCurve() {
+  // Read current values from table inputs
+  const rows = document.querySelectorAll('#pumpDataBody tr');
+  pumpData = [];
+  rows.forEach(tr => {
+    const inputs = tr.querySelectorAll('input');
+    pumpData.push({
+      Q: parseFloat(inputs[0].value),
+      H: parseFloat(inputs[1].value),
+      eta: parseFloat(inputs[2].value),
+      npshr: parseFloat(inputs[3].value)
+    });
+  });
+
+  const valid = pumpData.filter(d => !isNaN(d.Q) && !isNaN(d.H));
+  if (valid.length < 3) {
+    document.getElementById('pumpFitResults').innerHTML = '<div class="warn-box">Minimaal 3 geldige (Q, H) datapunten nodig.</div>';
+    return;
+  }
+
+  const Qs = valid.map(d => d.Q);
+  const Hs = valid.map(d => d.H);
+  pumpCoeffs = polyFit2(Qs, Hs);
+  if (!pumpCoeffs) {
+    document.getElementById('pumpFitResults').innerHTML = '<div class="warn-box">Curve fit mislukt. Controleer de data.</div>';
+    return;
+  }
+
+  const R2 = rSquared(Qs, Hs, pumpCoeffs);
+
+  // Eta fit
+  const validEta = valid.filter(d => !isNaN(d.eta) && d.eta > 0);
+  etaCoeffs = validEta.length >= 3 ? polyFit2(validEta.map(d=>d.Q), validEta.map(d=>d.eta)) : null;
+
+  // NPSH fit
+  const validNpsh = valid.filter(d => !isNaN(d.npshr) && d.npshr > 0);
+  npshCoeffs = validNpsh.length >= 3 ? polyFit2(validNpsh.map(d=>d.Q), validNpsh.map(d=>d.npshr)) : null;
+
+  // BEP
+  let bepQ = null, bepH = null, bepEta = null;
+  if (etaCoeffs && etaCoeffs.a < 0) {
+    bepQ = -etaCoeffs.b / (2 * etaCoeffs.a);
+    bepEta = polyEval(etaCoeffs, bepQ);
+    bepH = polyEval(pumpCoeffs, bepQ);
+  }
+
+  // Shutoff head
+  const H0 = pumpCoeffs.c;
+  // Max Q (H=0)
+  const disc = pumpCoeffs.b**2 - 4*pumpCoeffs.a*pumpCoeffs.c;
+  let Qmax = 0;
+  if (disc >= 0 && pumpCoeffs.a !== 0) {
+    const q1 = (-pumpCoeffs.b + Math.sqrt(disc)) / (2*pumpCoeffs.a);
+    const q2 = (-pumpCoeffs.b - Math.sqrt(disc)) / (2*pumpCoeffs.a);
+    Qmax = Math.max(q1, q2);
+  } else {
+    Qmax = Math.max(...Qs) * 1.2;
+  }
+
+  // Results HTML
+  let html = '<div class="result-grid">';
+  html += rc('Shutoff Head', H0.toFixed(1), 'm');
+  html += rc('Q<sub>max</sub>', Qmax.toFixed(1), 'm³/h');
+  html += rc('R²', R2.toFixed(5), '');
+  if (bepQ !== null) {
+    html += rc('BEP Q', bepQ.toFixed(1), 'm³/h', 'ok');
+    html += rc('BEP H', bepH.toFixed(1), 'm', 'ok');
+    html += rc('BEP η', bepEta.toFixed(1), '%', 'ok');
+  }
+  html += '</div>';
+  html += `<div class="info-box">H(Q) = ${pumpCoeffs.a.toExponential(4)}·Q² + ${pumpCoeffs.b >= 0 ? '+' : ''}${pumpCoeffs.b.toExponential(4)}·Q + ${pumpCoeffs.c.toFixed(2)}</div>`;
+  document.getElementById('pumpFitResults').innerHTML = html;
+
+  // Plot
+  plotPumpCurve(Qs, Hs, valid, Qmax, bepQ);
+}
+
+function rc(label, value, unit, cls) {
+  return `<div class="result-card ${cls||''}">`
+    + `<div class="label">${label}</div>`
+    + `<div class="value">${value}</div>`
+    + `<div class="unit">${unit}</div></div>`;
+}
+
+function rb(label, value, unit) {
+  return `<tr><td style="text-align:left;font-weight:600">${label}</td><td>${value}</td><td style="color:#7f8c8d">${unit}</td></tr>`;
+}
+
+// ============================================================
+// PLOTTING
+// ============================================================
+function destroyChart(key) { if (charts[key]) { charts[key].destroy(); delete charts[key]; } }
+
+function plotPumpCurve(Qs, Hs, valid, Qmax, bepQ) {
+  destroyChart('pump');
+  destroyChart('pumpEta');
+
+  const nPts = 100;
+  const qRange = [];
+  const hFit = [];
+  for (let i = 0; i <= nPts; i++) {
+    const q = (Qmax * 1.05) * i / nPts;
+    qRange.push(q.toFixed(2));
+    hFit.push(Math.max(0, polyEval(pumpCoeffs, q)));
+  }
+
+  const datasets = [
+    { label: 'Pompcurve (fit)', data: hFit, borderColor: '#1a5276', backgroundColor: 'rgba(26,82,118,0.1)', fill: true, borderWidth: 2, pointRadius: 0 },
+    { label: 'Datapunten', data: Qs.map((q,i) => ({x:q, y:Hs[i]})), type: 'scatter', borderColor: '#e67e22', backgroundColor: '#e67e22', pointRadius: 6 }
+  ];
+
+  if (bepQ !== null) {
+    datasets.push({
+      label: 'BEP', data: [{x: bepQ, y: polyEval(pumpCoeffs, bepQ)}],
+      type: 'scatter', borderColor: '#27ae60', backgroundColor: '#27ae60', pointRadius: 10, pointStyle: 'star'
+    });
+  }
+
+  charts.pump = new Chart(document.getElementById('pumpChart'), {
+    type: 'line',
+    data: { labels: qRange, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'Opvoerhoogte H (m)' }, beginAtZero: true }
+      }
+    }
+  });
+
+  // Eta + NPSH chart
+  if (etaCoeffs || npshCoeffs) {
+    const ds2 = [];
+    if (etaCoeffs) {
+      const etaData = [];
+      for (let i = 0; i <= nPts; i++) {
+        const q = (Qmax * 1.05) * i / nPts;
+        const e = polyEval(etaCoeffs, q);
+        etaData.push(Math.max(0, Math.min(100, e)));
+      }
+      ds2.push({ label: 'Rendement η (%)', data: etaData, borderColor: '#27ae60', borderWidth: 2, pointRadius: 0, yAxisID: 'y' });
+      // Eta data points
+      const etaPts = valid.filter(d => !isNaN(d.eta) && d.eta > 0);
+      ds2.push({ label: 'η datapunten', data: etaPts.map(d => ({x:d.Q, y:d.eta})), type:'scatter', borderColor:'#27ae60', backgroundColor:'#27ae60', pointRadius:5, yAxisID:'y' });
+    }
+    if (npshCoeffs) {
+      const npshData = [];
+      for (let i = 0; i <= nPts; i++) {
+        const q = (Qmax * 1.05) * i / nPts;
+        npshData.push(Math.max(0, polyEval(npshCoeffs, q)));
+      }
+      ds2.push({ label: 'NPSHr (m)', data: npshData, borderColor: '#e74c3c', borderWidth: 2, borderDash: [5,3], pointRadius: 0, yAxisID: 'y1' });
+      const npshPts = valid.filter(d => !isNaN(d.npshr) && d.npshr > 0);
+      ds2.push({ label: 'NPSHr datapunten', data: npshPts.map(d => ({x:d.Q, y:d.npshr})), type:'scatter', borderColor:'#e74c3c', backgroundColor:'#e74c3c', pointRadius:5, yAxisID:'y1' });
+    }
+
+    charts.pumpEta = new Chart(document.getElementById('pumpEtaChart'), {
+      type: 'line',
+      data: { labels: qRange, datasets: ds2 },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+          y: { title: { display: true, text: 'Rendement η (%)' }, beginAtZero: true, max: 100, position: 'left' },
+          y1: { title: { display: true, text: 'NPSHr (m)' }, beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+  }
+}
+
+// ============================================================
+// FLUID PRESETS
+// ============================================================
+function loadFluidPreset(key) {
+  const f = FLUID_PRESETS[key];
+  document.getElementById('sys_rho').value = f.rho;
+  document.getElementById('sys_mu').value = f.mu;
+  document.getElementById('sys_pv').value = f.pv;
+  document.querySelectorAll('#tab-system .preset-btn').forEach(b => b.classList.remove('active'));
+  window.event?.target?.closest?.('button')?.classList.add('active');
+}
+
+// ============================================================
+// DARCY-WEISBACH / COLEBROOK-WHITE
+// ============================================================
+function frictionFactor(Re, epsD) {
+  if (Re < 1) return 64;
+  if (Re <= 2300) return 64 / Re;
+  if (Re < 4000) {
+    const fLam = 64 / 2300;
+    const fTurb = colebrook(4000, epsD);
+    const t = (Re - 2300) / 1700;
+    return fLam + t * (fTurb - fLam);
+  }
+  return colebrook(Re, epsD);
+}
+
+function colebrook(Re, epsD) {
+  let f = 0.02;
+  for (let i = 0; i < 50; i++) {
+    const rhs = -2 * Math.log10(epsD / 3.7 + 2.51 / (Re * Math.sqrt(f)));
+    const fNew = 1 / (rhs * rhs);
+    if (Math.abs(fNew - f) < 1e-8) return fNew;
+    f = fNew;
+  }
+  return f;
+}
+
+// ============================================================
+// SYSTEM CURVE
+// ============================================================
+function calcSystemCurve() {
+  const rho = parseFloat(document.getElementById('sys_rho').value);
+  const mu = parseFloat(document.getElementById('sys_mu').value);
+  const pv = parseFloat(document.getElementById('sys_pv').value);
+  const dz = parseFloat(document.getElementById('sys_dz').value);
+  const dp = parseFloat(document.getElementById('sys_dp').value);
+  const d = parseFloat(document.getElementById('sys_d').value) / 1000;
+  const L = parseFloat(document.getElementById('sys_L').value);
+  const eps = parseFloat(document.getElementById('sys_eps').value) / 1000;
+  const K = parseFloat(document.getElementById('sys_K').value);
+  const d_suc = parseFloat(document.getElementById('sys_d_suc').value) / 1000;
+  const L_suc = parseFloat(document.getElementById('sys_L_suc').value);
+  const K_suc = parseFloat(document.getElementById('sys_K_suc').value);
+  const z_suc = parseFloat(document.getElementById('sys_z_suc').value);
+  const patm = parseFloat(document.getElementById('sys_patm').value);
+
+  const g = 9.81;
+  const Hs = dz + (dp * 1e5) / (rho * g);
+  const A = Math.PI * d * d / 4;
+  const A_suc = Math.PI * d_suc * d_suc / 4;
+  const epsD = eps / d;
+  const epsD_suc = eps / d_suc;
+
+  // Store for later use
+  systemCurveData = { Hs, d, L, eps, K, rho, mu, pv, A, epsD, d_suc, L_suc, K_suc, z_suc, patm, A_suc, epsD_suc, g, dz, dp };
+
+  // Generate curve
+  const Qmax = pumpCoeffs ? findQmax(pumpCoeffs) * 1.2 : 50;
+  const nPts = 100;
+  const qLabels = [], hSys = [], hStatic = [], hFriction = [], npshA = [];
+  let refQ = 20, refH = 0, refRe = 0, refV = 0, refF = 0;
+
+  for (let i = 0; i <= nPts; i++) {
+    const Q_m3h = Qmax * i / nPts;
+    const Q_m3s = Q_m3h / 3600;
+    const v = Q_m3s / A;
+    const Re = rho * v * d / mu;
+    const f = frictionFactor(Re, epsD);
+    const Hf = (f * L / d + K) * v * v / (2 * g);
+    const Htot = Hs + Hf;
+
+    qLabels.push(Q_m3h.toFixed(1));
+    hSys.push(Htot);
+    hStatic.push(Hs);
+    hFriction.push(Hf);
+
+    // NPSH available
+    const v_suc = Q_m3s / A_suc;
+    const Re_suc = rho * v_suc * d_suc / mu;
+    const f_suc = frictionFactor(Re_suc, epsD_suc);
+    const Hf_suc = (f_suc * L_suc / d_suc + K_suc) * v_suc * v_suc / (2 * g);
+    const NPSHa = (patm * 1000 - pv * 1000) / (rho * g) + z_suc - Hf_suc;
+    npshA.push(Math.max(0, NPSHa));
+
+    if (i === Math.round(nPts * 0.4)) {
+      refQ = Q_m3h; refH = Htot; refRe = Re; refV = v; refF = f;
+    }
+  }
+
+  // Results
+  let html = '<div class="result-grid">';
+  html += rc('H<sub>statisch</sub>', Hs.toFixed(2), 'm');
+  html += rc('Re @ ' + refQ.toFixed(0) + ' m³/h', refRe.toFixed(0), '');
+  html += rc('v @ ' + refQ.toFixed(0) + ' m³/h', refV.toFixed(2), 'm/s');
+  html += rc('f @ ' + refQ.toFixed(0) + ' m³/h', refF.toFixed(5), '');
+  html += rc('H<sub>sys</sub> @ ' + refQ.toFixed(0) + ' m³/h', refH.toFixed(2), 'm');
+  html += rc('NPSH<sub>a</sub> @ ' + refQ.toFixed(0) + ' m³/h', npshA[Math.round(nPts*0.4)].toFixed(2), 'm');
+  html += '</div>';
+  document.getElementById('sysResults').innerHTML = html;
+
+  // Plot system curve
+  destroyChart('sys');
+  charts.sys = new Chart(document.getElementById('sysChart'), {
+    type: 'line',
+    data: {
+      labels: qLabels,
+      datasets: [
+        { label: 'Systeemcurve H_sys', data: hSys, borderColor: '#e74c3c', borderWidth: 2.5, pointRadius: 0, fill: false },
+        { label: 'Statische hoogte', data: hStatic, borderColor: '#95a5a6', borderWidth: 1.5, borderDash: [5,3], pointRadius: 0, fill: false },
+        { label: 'Wrijvingsverlies', data: hFriction, borderColor: '#f39c12', borderWidth: 1.5, borderDash: [3,3], pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'Opvoerhoogte H (m)' }, beginAtZero: true }
+      }
+    }
+  });
+
+  // Plot NPSH
+  destroyChart('npsh');
+  const npshDS = [{ label: 'NPSHa (beschikbaar)', data: npshA, borderColor: '#2980b9', borderWidth: 2, pointRadius: 0, fill: false }];
+  if (npshCoeffs) {
+    const npshR = [];
+    for (let i = 0; i <= nPts; i++) {
+      const Q = Qmax * i / nPts;
+      npshR.push(Math.max(0, polyEval(npshCoeffs, Q)));
+    }
+    npshDS.push({ label: 'NPSHr (vereist)', data: npshR, borderColor: '#e74c3c', borderWidth: 2, borderDash: [5,3], pointRadius: 0, fill: false });
+  }
+  charts.npsh = new Chart(document.getElementById('npshChart'), {
+    type: 'line',
+    data: { labels: qLabels, datasets: npshDS },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'NPSH (m)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function findQmax(coeffs) {
+  const disc = coeffs.b**2 - 4*coeffs.a*coeffs.c;
+  if (disc >= 0 && coeffs.a !== 0) {
+    const q1 = (-coeffs.b + Math.sqrt(disc)) / (2*coeffs.a);
+    const q2 = (-coeffs.b - Math.sqrt(disc)) / (2*coeffs.a);
+    return Math.max(q1, q2);
+  }
+  return 50;
+}
+
+// ============================================================
+// SYSTEM HEAD at given Q
+// ============================================================
+function systemHead(Q_m3h, sysData, overrides) {
+  const sd = overrides ? {...sysData, ...overrides} : sysData;
+  const Q_m3s = Q_m3h / 3600;
+  const v = Q_m3s / sd.A;
+  const Re = sd.rho * v * sd.d / sd.mu;
+  const f = frictionFactor(Re, sd.epsD);
+  const Hf = (f * sd.L / sd.d + sd.K) * v * v / (2 * sd.g);
+  return sd.Hs + Hf;
+}
+
+// ============================================================
+// OPERATING POINT
+// ============================================================
+function calcOperatingPoint() {
+  if (!pumpCoeffs) {
+    document.getElementById('opResults').innerHTML = '<div class="warn-box">Bereken eerst de pompcurve (tab 1).</div>';
+    return;
+  }
+  if (!systemCurveData) {
+    document.getElementById('opResults').innerHTML = '<div class="warn-box">Bereken eerst de systeemcurve (tab 2).</div>';
+    return;
+  }
+
+  const Qmax = findQmax(pumpCoeffs);
+  const opQ = findIntersection(pumpCoeffs, systemCurveData, 0, Qmax * 1.1);
+
+  if (opQ === null) {
+    document.getElementById('opResults').innerHTML = '<div class="warn-box">Geen snijpunt gevonden. De pomp kan het systeem niet bedienen.</div>';
+    return;
+  }
+
+  const opH = polyEval(pumpCoeffs, opQ);
+  const Q_m3s = opQ / 3600;
+  const v = Q_m3s / systemCurveData.A;
+  const Re = systemCurveData.rho * v * systemCurveData.d / systemCurveData.mu;
+  const Phyd = systemCurveData.rho * 9.81 * Q_m3s * opH;
+
+  let opEta = null, Pshaft = null;
+  if (etaCoeffs) {
+    opEta = Math.max(1, Math.min(100, polyEval(etaCoeffs, opQ)));
+    Pshaft = Phyd / (opEta / 100);
+  }
+
+  // NPSH check
+  const v_suc = Q_m3s / systemCurveData.A_suc;
+  const Re_suc = systemCurveData.rho * v_suc * systemCurveData.d_suc / systemCurveData.mu;
+  const f_suc = frictionFactor(Re_suc, systemCurveData.epsD_suc);
+  const Hf_suc = (f_suc * systemCurveData.L_suc / systemCurveData.d_suc + systemCurveData.K_suc) * v_suc * v_suc / (2 * 9.81);
+  const NPSHa = (systemCurveData.patm * 1000 - systemCurveData.pv * 1000) / (systemCurveData.rho * 9.81) + systemCurveData.z_suc - Hf_suc;
+  let NPSHr = npshCoeffs ? polyEval(npshCoeffs, opQ) : null;
+  const npshOk = NPSHr !== null ? NPSHa > NPSHr * 1.2 : null;
+
+  // BEP proximity
+  let bepProx = null;
+  if (etaCoeffs && etaCoeffs.a < 0) {
+    const bepQ = -etaCoeffs.b / (2 * etaCoeffs.a);
+    bepProx = (opQ / bepQ * 100).toFixed(0);
+  }
+
+  let html = '<div class="result-grid">';
+  html += rc('Werkpunt Q', opQ.toFixed(2), 'm³/h', 'ok');
+  html += rc('Werkpunt H', opH.toFixed(2), 'm', 'ok');
+  html += rc('Reynolds', Re.toFixed(0), '');
+  html += rc('Snelheid', v.toFixed(2), 'm/s');
+  html += rc('P<sub>hydraulisch</sub>', (Phyd/1000).toFixed(2), 'kW');
+  if (opEta !== null) {
+    html += rc('η bij werkpunt', opEta.toFixed(1), '%');
+    html += rc('P<sub>as</sub>', (Pshaft/1000).toFixed(2), 'kW');
+  }
+  html += rc('NPSH<sub>a</sub>', NPSHa.toFixed(2), 'm', npshOk === false ? 'warn' : (npshOk === true ? 'ok' : ''));
+  if (NPSHr !== null) html += rc('NPSH<sub>r</sub>', NPSHr.toFixed(2), 'm');
+  if (bepProx !== null) html += rc('% van BEP', bepProx, '%');
+  html += '</div>';
+
+  if (npshOk === false) {
+    html += '<div class="warn-box">NPSH<sub>a</sub> is onvoldoende! Risico op cavitatie. NPSH<sub>a</sub> moet minstens 1.2 × NPSH<sub>r</sub> zijn.</div>';
+  } else if (npshOk === true) {
+    html += '<div class="info-box">NPSH check OK. Voldoende marge tegen cavitatie.</div>';
+  }
+
+  if (bepProx !== null) {
+    const bp = parseInt(bepProx);
+    if (bp < 70 || bp > 120) {
+      html += '<div class="warn-box">Het werkpunt ligt buiten het aanbevolen bereik (70-120% van BEP). Overweeg een andere pomp.</div>';
+    } else {
+      html += '<div class="info-box">Het werkpunt ligt binnen het aanbevolen bereik (70-120% van BEP).</div>';
+    }
+  }
+
+  document.getElementById('opResults').innerHTML = html;
+
+  // Plot
+  plotOperatingPoint(opQ, opH);
+}
+
+function findIntersection(pCoeffs, sysData, qMin, qMax) {
+  // Bisection method: find Q where H_pump(Q) - H_sys(Q) = 0
+  const f = q => polyEval(pCoeffs, q) - systemHead(q, sysData);
+  let a = qMin, b = qMax;
+  let fa = f(a), fb = f(b);
+  if (fa * fb > 0) {
+    // Try scanning
+    for (let q = qMin; q < qMax; q += (qMax-qMin)/200) {
+      if (f(q) * f(q + (qMax-qMin)/200) <= 0) {
+        a = q; b = q + (qMax-qMin)/200;
+        fa = f(a); fb = f(b);
+        break;
+      }
+    }
+    if (f(a) * f(b) > 0) return null;
+  }
+  for (let i = 0; i < 100; i++) {
+    const mid = (a + b) / 2;
+    const fm = f(mid);
+    if (Math.abs(fm) < 1e-6 || (b - a) < 1e-8) return mid;
+    if (fa * fm < 0) { b = mid; fb = fm; }
+    else { a = mid; fa = fm; }
+  }
+  return (a + b) / 2;
+}
+
+function plotOperatingPoint(opQ, opH) {
+  destroyChart('op');
+  const Qmax = findQmax(pumpCoeffs) * 1.1;
+  const nPts = 100;
+  const qLabels = [], hPump = [], hSys = [];
+
+  for (let i = 0; i <= nPts; i++) {
+    const q = Qmax * i / nPts;
+    qLabels.push(q.toFixed(1));
+    hPump.push(Math.max(0, polyEval(pumpCoeffs, q)));
+    hSys.push(systemHead(q, systemCurveData));
+  }
+
+  charts.op = new Chart(document.getElementById('opChart'), {
+    type: 'line',
+    data: {
+      labels: qLabels,
+      datasets: [
+        { label: 'Pompcurve', data: hPump, borderColor: '#1a5276', borderWidth: 2.5, pointRadius: 0, fill: false },
+        { label: 'Systeemcurve', data: hSys, borderColor: '#e74c3c', borderWidth: 2.5, pointRadius: 0, fill: false },
+        { label: 'Werkpunt', data: [{x: opQ, y: opH}], type: 'scatter', borderColor: '#e67e22', backgroundColor: '#e67e22', pointRadius: 10, pointStyle: 'star' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'Opvoerhoogte H (m)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ============================================================
+// SENSITIVITY ANALYSIS
+// ============================================================
+function runSensitivity() {
+  if (!pumpCoeffs || !systemCurveData) {
+    document.getElementById('sensResults').innerHTML = '<div class="warn-box">Bereken eerst pompcurve en systeemcurve.</div>';
+    return;
+  }
+
+  const Kvar = parseFloat(document.getElementById('op_Kvar').value) / 100;
+  const epsVar = parseFloat(document.getElementById('op_epsvar').value) / 100;
+  const muVar = parseFloat(document.getElementById('op_muvar').value) / 100;
+  const Qmax = findQmax(pumpCoeffs) * 1.1;
+
+  const scenarios = [
+    { name: 'Nominaal', overrides: {} },
+    { name: 'K +' + (Kvar*100) + '%', overrides: { K: systemCurveData.K * (1 + Kvar) } },
+    { name: 'K -' + (Kvar*100) + '%', overrides: { K: systemCurveData.K * (1 - Kvar) } },
+    { name: 'ε +' + (epsVar*100) + '%', overrides: { epsD: systemCurveData.epsD * (1 + epsVar) } },
+    { name: 'μ +' + (muVar*100) + '%', overrides: { mu: systemCurveData.mu * (1 + muVar) } },
+    { name: 'μ -' + (muVar*100) + '%', overrides: { mu: systemCurveData.mu * (1 - muVar) } }
+  ];
+
+  const colors = ['#1a5276', '#e74c3c', '#27ae60', '#8e44ad', '#f39c12', '#2980b9'];
+  const nPts = 80;
+  const qLabels = [];
+  for (let i = 0; i <= nPts; i++) qLabels.push((Qmax * i / nPts).toFixed(1));
+
+  const datasets = [
+    { label: 'Pompcurve', data: qLabels.map(q => Math.max(0, polyEval(pumpCoeffs, parseFloat(q)))), borderColor: '#1a5276', borderWidth: 3, pointRadius: 0, fill: false }
+  ];
+
+  let tableHTML = '<table class="data-table"><thead><tr><th>Scenario</th><th>Q (m³/h)</th><th>H (m)</th><th>ΔQ (%)</th></tr></thead><tbody>';
+  const nomQ = findIntersection(pumpCoeffs, systemCurveData, 0, Qmax);
+
+  scenarios.forEach((sc, idx) => {
+    const sysOverride = {...systemCurveData, ...sc.overrides};
+    const sysData = qLabels.map(q => systemHead(parseFloat(q), sysOverride));
+    datasets.push({
+      label: 'Sys: ' + sc.name, data: sysData,
+      borderColor: colors[idx % colors.length], borderWidth: 1.5,
+      borderDash: idx === 0 ? [] : [4,3], pointRadius: 0, fill: false
+    });
+
+    const qOp = findIntersection(pumpCoeffs, sysOverride, 0, Qmax);
+    if (qOp !== null) {
+      const hOp = polyEval(pumpCoeffs, qOp);
+      const dQ = nomQ ? ((qOp - nomQ) / nomQ * 100).toFixed(1) : '-';
+      tableHTML += `<tr><td style="text-align:left">${sc.name}</td><td>${qOp.toFixed(2)}</td><td>${hOp.toFixed(2)}</td><td>${dQ}</td></tr>`;
+    }
+  });
+
+  tableHTML += '</tbody></table>';
+  document.getElementById('sensResults').innerHTML = '<h3 style="margin-top:10px">Gevoeligheidsresultaten</h3>' + tableHTML;
+
+  destroyChart('sens');
+  charts.sens = new Chart(document.getElementById('sensChart'), {
+    type: 'line',
+    data: { labels: qLabels, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'Opvoerhoogte H (m)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ============================================================
+// AFFINITY LAWS
+// ============================================================
+function calcAffinity() {
+  if (!pumpCoeffs) {
+    document.getElementById('affResults').innerHTML = '<div class="warn-box">Bereken eerst de pompcurve (tab 1).</div>';
+    return;
+  }
+
+  const n1 = parseFloat(document.getElementById('aff_n1').value);
+  const n2 = parseFloat(document.getElementById('aff_n2').value);
+  const d1 = parseFloat(document.getElementById('aff_d1').value);
+  const d2 = parseFloat(document.getElementById('aff_d2').value);
+
+  const rN = n2 / n1;
+  const rD = d2 / d1;
+  const rCombined = rN * rD; // combined ratio for Q
+  const rH = rN * rN * rD * rD; // H ratio
+  const rP = rN * rN * rN * rD * rD * rD * rD * rD; // simplified: P ∝ n³ * D⁵ but for affinity: P ∝ (n2/n1)³
+
+  // For simplicity, use speed ratio only (most common)
+  const rQ = rN;
+  const rH2 = rN * rN;
+  const rP2 = rN * rN * rN;
+
+  // New pump coefficients: H2(Q2) = H1(Q2/rQ) * rH2
+  // H1(Q) = a*Q² + b*Q + c
+  // H2(Q2) = a*(Q2/rQ)² * rH2 + b*(Q2/rQ) * rH2 + c * rH2
+  //         = (a/rQ² * rH2) * Q2² + (b/rQ * rH2) * Q2 + c * rH2
+  //         = (a * rH2/rQ²) * Q2² + (b * rH2/rQ) * Q2 + c * rH2
+  // Since rH2 = rQ², this simplifies to:
+  //         = a * Q2² + b * rQ * Q2 + c * rQ²
+  const newCoeffs = {
+    a: pumpCoeffs.a,
+    b: pumpCoeffs.b * rQ,
+    c: pumpCoeffs.c * rQ * rQ
+  };
+
+  // Also with diameter change
+  const rQd = rD;
+  const rHd = rD * rD;
+  const newCoeffsD = {
+    a: pumpCoeffs.a,
+    b: pumpCoeffs.b * rQd,
+    c: pumpCoeffs.c * rQd * rQd
+  };
+
+  let html = '<div class="result-grid">';
+  html += rc('Toerentalverhouding', rN.toFixed(3), 'n₂/n₁');
+  html += rc('Q verhouding', rQ.toFixed(3), '×');
+  html += rc('H verhouding', rH2.toFixed(3), '×');
+  html += rc('P verhouding', rP2.toFixed(3), '×');
+  html += '</div>';
+
+  if (Math.abs(rD - 1) > 0.001) {
+    html += '<div class="result-grid">';
+    html += rc('Diameterverhouding', rD.toFixed(3), 'D₂/D₁');
+    html += rc('Q (diameter)', rQd.toFixed(3), '×');
+    html += rc('H (diameter)', rHd.toFixed(3), '×');
+    html += '</div>';
+  }
+
+  // Energiebesparing
+  const motorP = parseFloat(document.getElementById('pump_power').value);
+  const newP = motorP * rP2;
+  const saving = motorP - newP;
+  const savingPct = (saving / motorP * 100);
+  if (rN < 1) {
+    html += `<div class="info-box">Energiebesparing bij ${n2} rpm: <strong>${saving.toFixed(2)} kW (${savingPct.toFixed(1)}%)</strong> t.o.v. ${n1} rpm. Jaarlijks (8000h): <strong>${(saving*8000).toFixed(0)} kWh</strong>.</div>`;
+  }
+
+  document.getElementById('affResults').innerHTML = html;
+
+  // Plot multiple speed curves
+  destroyChart('aff');
+  destroyChart('affPower');
+
+  const Qmax1 = findQmax(pumpCoeffs) * 1.1;
+  const speeds = [n1, n2, n1 * 0.75, n1 * 0.5].sort((a,b) => b-a);
+  const nPts = 80;
+  const qLabels = [];
+  const maxQ = Qmax1 * 1.2;
+  for (let i = 0; i <= nPts; i++) qLabels.push((maxQ * i / nPts).toFixed(1));
+
+  const speedColors = ['#1a5276', '#e67e22', '#27ae60', '#8e44ad', '#e74c3c'];
+  const datasets = [];
+  const powerDS = [];
+
+  speeds.forEach((n, idx) => {
+    const r = n / n1;
+    const co = { a: pumpCoeffs.a, b: pumpCoeffs.b * r, c: pumpCoeffs.c * r * r };
+    const hData = qLabels.map(q => {
+      const h = polyEval(co, parseFloat(q));
+      return h > 0 ? h : null;
+    });
+    datasets.push({
+      label: `${n} rpm`, data: hData,
+      borderColor: speedColors[idx % speedColors.length],
+      borderWidth: n === n2 ? 3 : (n === n1 ? 2.5 : 1.5),
+      borderDash: (n === n1 || n === n2) ? [] : [4,3],
+      pointRadius: 0, fill: false, spanGaps: false
+    });
+
+    // Power curve (P = rho*g*Q*H / eta, simplified as P ∝ n³)
+    const pRatio = (n / n1) ** 3;
+    const pData = qLabels.map(q => {
+      const Q = parseFloat(q);
+      const h = polyEval(co, Q);
+      if (h <= 0) return null;
+      const Phyd = 998 * 9.81 * (Q/3600) * h / 1000; // kW
+      return Phyd;
+    });
+    powerDS.push({
+      label: `P_hyd @ ${n} rpm`, data: pData,
+      borderColor: speedColors[idx % speedColors.length],
+      borderWidth: 1.5, pointRadius: 0, fill: false, spanGaps: false
+    });
+  });
+
+  // Add system curve if available
+  if (systemCurveData) {
+    const sysData = qLabels.map(q => systemHead(parseFloat(q), systemCurveData));
+    datasets.push({
+      label: 'Systeemcurve', data: sysData,
+      borderColor: '#e74c3c', borderWidth: 2, borderDash: [5,3], pointRadius: 0, fill: false
+    });
+  }
+
+  charts.aff = new Chart(document.getElementById('affChart'), {
+    type: 'line',
+    data: { labels: qLabels, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'Opvoerhoogte H (m)' }, beginAtZero: true }
+      }
+    }
+  });
+
+  charts.affPower = new Chart(document.getElementById('affPowerChart'), {
+    type: 'line',
+    data: { labels: qLabels, datasets: powerDS },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'Hydraulisch vermogen (kW)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ============================================================
+// SERIES / PARALLEL
+// ============================================================
+let pump2Data = [
+  {Q:0, H:30}, {Q:5, H:28}, {Q:10, H:24}, {Q:15, H:18}, {Q:20, H:10}
+];
+
+document.getElementById('sp_pump2').addEventListener('change', function() {
+  document.getElementById('pump2_custom').style.display = this.value === 'custom' ? 'block' : 'none';
+  if (this.value === 'custom') renderPump2Table();
+});
+
+function renderPump2Table() {
+  const body = document.getElementById('pump2DataBody');
+  body.innerHTML = '';
+  pump2Data.forEach((d, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td>
+      <td><input type="number" value="${d.Q}" onchange="pump2Data[${i}].Q=parseFloat(this.value)" min="0" step="0.5"></td>
+      <td><input type="number" value="${d.H}" onchange="pump2Data[${i}].H=parseFloat(this.value)" min="0" step="0.5"></td>
+      <td><button class="btn-remove" onclick="pump2Data.splice(${i},1);renderPump2Table()">✕</button></td>`;
+    body.appendChild(tr);
+  });
+}
+
+function addPump2Row() {
+  pump2Data.push({Q:'', H:''});
+  renderPump2Table();
+}
+
+function calcSeriesParallel() {
+  if (!pumpCoeffs) {
+    document.getElementById('spResults').innerHTML = '<div class="warn-box">Bereken eerst de pompcurve (tab 1).</div>';
+    return;
+  }
+
+  const mode = document.getElementById('sp_mode').value;
+  const isIdentical = document.getElementById('sp_pump2').value === 'identical';
+
+  let pump2Coeffs = pumpCoeffs;
+  if (!isIdentical) {
+    // Read pump2 data from table
+    const rows = document.querySelectorAll('#pump2DataBody tr');
+    pump2Data = [];
+    rows.forEach(tr => {
+      const inputs = tr.querySelectorAll('input');
+      pump2Data.push({ Q: parseFloat(inputs[0].value), H: parseFloat(inputs[1].value) });
+    });
+    const valid2 = pump2Data.filter(d => !isNaN(d.Q) && !isNaN(d.H));
+    if (valid2.length < 3) {
+      document.getElementById('spResults').innerHTML = '<div class="warn-box">Minimaal 3 datapunten voor pomp 2 nodig.</div>';
+      return;
+    }
+    pump2Coeffs = polyFit2(valid2.map(d=>d.Q), valid2.map(d=>d.H));
+    if (!pump2Coeffs) {
+      document.getElementById('spResults').innerHTML = '<div class="warn-box">Curve fit voor pomp 2 mislukt.</div>';
+      return;
+    }
+  }
+
+  const Qmax1 = findQmax(pumpCoeffs);
+  const Qmax2 = findQmax(pump2Coeffs);
+  const Qmax = Math.max(Qmax1, Qmax2);
+  const nPts = 100;
+  const qLabels = [];
+  const hPump1 = [], hPump2 = [], hCombined = [];
+
+  if (mode === 'series') {
+    // Series: H_total = H1(Q) + H2(Q)
+    for (let i = 0; i <= nPts; i++) {
+      const q = Qmax * 1.1 * i / nPts;
+      qLabels.push(q.toFixed(1));
+      const h1 = Math.max(0, polyEval(pumpCoeffs, q));
+      const h2 = Math.max(0, polyEval(pump2Coeffs, q));
+      hPump1.push(h1);
+      hPump2.push(isIdentical ? null : h2);
+      hCombined.push(h1 + h2);
+    }
+  } else {
+    // Parallel: at each H, Q_total = Q1(H) + Q2(H)
+    // We need to invert: given H, find Q where H_pump(Q) = H
+    const Hmax = Math.max(pumpCoeffs.c, pump2Coeffs.c);
+    // Generate combined curve as Q_total vs H
+    const hLabels = [];
+    const qP1 = [], qP2 = [], qComb = [];
+    for (let i = 0; i <= nPts; i++) {
+      const h = Hmax * (1 - i / nPts);
+      hLabels.push(h.toFixed(1));
+      const q1 = invertPumpCurve(pumpCoeffs, h);
+      const q2 = invertPumpCurve(pump2Coeffs, h);
+      qP1.push(q1);
+      qP2.push(isIdentical ? null : q2);
+      qComb.push((q1 || 0) + (q2 || 0));
+    }
+
+    // For parallel, we plot Q on x-axis, H on y-axis
+    // Convert to standard format
+    const maxQcomb = Math.max(...qComb.filter(q => q !== null && isFinite(q)));
+    for (let i = 0; i <= nPts; i++) {
+      const q = maxQcomb * 1.1 * i / nPts;
+      qLabels.push(q.toFixed(1));
+      hPump1.push(Math.max(0, polyEval(pumpCoeffs, q)));
+    }
+
+    // Build combined curve from the parallel data
+    // Sort by Q
+    const combPoints = [];
+    for (let i = 0; i <= nPts; i++) {
+      if (qComb[i] !== null && isFinite(qComb[i])) {
+        combPoints.push({q: qComb[i], h: parseFloat(hLabels[i])});
+      }
+    }
+    combPoints.sort((a,b) => a.q - b.q);
+
+    // Interpolate to regular Q grid
+    for (let i = 0; i <= nPts; i++) {
+      const q = maxQcomb * 1.1 * i / nPts;
+      // Find surrounding points
+      let h = null;
+      for (let j = 0; j < combPoints.length - 1; j++) {
+        if (q >= combPoints[j].q && q <= combPoints[j+1].q) {
+          const t = (q - combPoints[j].q) / (combPoints[j+1].q - combPoints[j].q);
+          h = combPoints[j].h + t * (combPoints[j+1].h - combPoints[j].h);
+          break;
+        }
+      }
+      hCombined.push(h);
+      if (!isIdentical) {
+        hPump2.push(Math.max(0, polyEval(pump2Coeffs, q)));
+      }
+    }
+  }
+
+  // Results
+  let html = '<div class="result-grid">';
+  html += rc('Configuratie', mode === 'series' ? 'Serie' : 'Parallel', '');
+  html += rc('Pomp 2', isIdentical ? 'Identiek' : 'Aangepast', '');
+  if (mode === 'series') {
+    html += rc('Max H (gecomb.)', (pumpCoeffs.c + pump2Coeffs.c).toFixed(1), 'm');
+  }
+  html += '</div>';
+
+  // Find operating point with system curve if available
+  if (systemCurveData) {
+    // For series, combined coefficients are simply added
+    if (mode === 'series') {
+      const combCoeffs = {
+        a: pumpCoeffs.a + pump2Coeffs.a,
+        b: pumpCoeffs.b + pump2Coeffs.b,
+        c: pumpCoeffs.c + pump2Coeffs.c
+      };
+      const opQ = findIntersection(combCoeffs, systemCurveData, 0, Qmax * 1.5);
+      if (opQ !== null) {
+        const opH = polyEval(combCoeffs, opQ);
+        html += '<div class="result-grid">';
+        html += rc('Werkpunt Q (gecomb.)', opQ.toFixed(2), 'm³/h', 'ok');
+        html += rc('Werkpunt H (gecomb.)', opH.toFixed(2), 'm', 'ok');
+        html += '</div>';
+      }
+    }
+    // Add system curve to plot
+    const sysData = qLabels.map(q => systemHead(parseFloat(q), systemCurveData));
+    // Will be added to chart below
+  }
+
+  document.getElementById('spResults').innerHTML = html;
+
+  // Plot
+  destroyChart('sp');
+  const datasets = [
+    { label: 'Pomp 1', data: hPump1, borderColor: '#1a5276', borderWidth: 2, pointRadius: 0, fill: false }
+  ];
+  if (!isIdentical && hPump2.length > 0) {
+    datasets.push({ label: 'Pomp 2', data: hPump2, borderColor: '#8e44ad', borderWidth: 2, pointRadius: 0, fill: false });
+  }
+  datasets.push({
+    label: mode === 'series' ? 'Serie (H₁+H₂)' : 'Parallel (Q₁+Q₂)',
+    data: hCombined, borderColor: '#e67e22', borderWidth: 3, pointRadius: 0, fill: false
+  });
+
+  if (systemCurveData) {
+    datasets.push({
+      label: 'Systeemcurve', data: qLabels.map(q => systemHead(parseFloat(q), systemCurveData)),
+      borderColor: '#e74c3c', borderWidth: 2, borderDash: [5,3], pointRadius: 0, fill: false
+    });
+  }
+
+  charts.sp = new Chart(document.getElementById('spChart'), {
+    type: 'line',
+    data: { labels: qLabels, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Debiet Q (m³/h)' } },
+        y: { title: { display: true, text: 'Opvoerhoogte H (m)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function invertPumpCurve(coeffs, H) {
+  // Find Q where H_pump(Q) = H → a*Q² + b*Q + (c-H) = 0
+  const a = coeffs.a, b = coeffs.b, c = coeffs.c - H;
+  const disc = b*b - 4*a*c;
+  if (disc < 0) return null;
+  const q1 = (-b + Math.sqrt(disc)) / (2*a);
+  const q2 = (-b - Math.sqrt(disc)) / (2*a);
+  // Return positive root
+  if (q1 >= 0 && q2 >= 0) return Math.min(q1, q2);
+  if (q1 >= 0) return q1;
+  if (q2 >= 0) return q2;
+  return null;
+}
+
+// ============================================================
+// SCENARIO MANAGEMENT
+// ============================================================
+function saveScenario() {
+  const scenario = {
+    date: new Date().toISOString(),
+    pumpData, pumpCoeffs, etaCoeffs, npshCoeffs,
+    pump_rpm: document.getElementById('pump_rpm').value,
+    pump_power: document.getElementById('pump_power').value,
+    pump_impeller: document.getElementById('pump_impeller').value,
+    sys: {
+      rho: document.getElementById('sys_rho').value,
+      mu: document.getElementById('sys_mu').value,
+      pv: document.getElementById('sys_pv').value,
+      dz: document.getElementById('sys_dz').value,
+      dp: document.getElementById('sys_dp').value,
+      d: document.getElementById('sys_d').value,
+      L: document.getElementById('sys_L').value,
+      eps: document.getElementById('sys_eps').value,
+      K: document.getElementById('sys_K').value
+    }
+  };
+  const name = prompt('Scenarionaam:', 'Pomp scenario ' + new Date().toLocaleDateString('nl'));
+  if (!name) return;
+  scenario.name = name;
+  const blob = new Blob([JSON.stringify(scenario, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/\s+/g, '_') + '.json';
+  a.click();
+}
+
+function loadScenario() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json';
+  input.onchange = function(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        const sc = JSON.parse(ev.target.result);
+        if (sc.pumpData) { pumpData = sc.pumpData; renderPumpTable(); }
+        if (sc.pumpCoeffs) pumpCoeffs = sc.pumpCoeffs;
+        if (sc.etaCoeffs) etaCoeffs = sc.etaCoeffs;
+        if (sc.npshCoeffs) npshCoeffs = sc.npshCoeffs;
+        if (sc.pump_rpm) document.getElementById('pump_rpm').value = sc.pump_rpm;
+        if (sc.pump_power) document.getElementById('pump_power').value = sc.pump_power;
+        if (sc.pump_impeller) document.getElementById('pump_impeller').value = sc.pump_impeller;
+        if (sc.sys) {
+          Object.keys(sc.sys).forEach(k => {
+            const el = document.getElementById('sys_' + k);
+            if (el) el.value = sc.sys[k];
+          });
+        }
+        alert('Scenario geladen: ' + (sc.name || 'onbekend'));
+      } catch(err) { alert('Fout bij laden: ' + err.message); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function exportCSV() {
+  if (!pumpCoeffs) { alert('Bereken eerst de pompcurve.'); return; }
+  const Qmax = findQmax(pumpCoeffs) * 1.05;
+  let csv = 'Q (m3/h),H_pump (m),eta (%),NPSHr (m)';
+  if (systemCurveData) csv += ',H_sys (m),NPSHa (m)';
+  csv += '\n';
+
+  for (let i = 0; i <= 50; i++) {
+    const q = Qmax * i / 50;
+    const h = polyEval(pumpCoeffs, q);
+    const eta = etaCoeffs ? polyEval(etaCoeffs, q) : '';
+    const npshr = npshCoeffs ? polyEval(npshCoeffs, q) : '';
+    csv += `${q.toFixed(2)},${Math.max(0,h).toFixed(3)},${eta !== '' ? Math.max(0,Math.min(100,eta)).toFixed(1) : ''},${npshr !== '' ? Math.max(0,npshr).toFixed(2) : ''}`;
+    if (systemCurveData) {
+      const hs = systemHead(q, systemCurveData);
+      const Q_m3s = q / 3600;
+      const v_suc = Q_m3s / systemCurveData.A_suc;
+      const Re_suc = systemCurveData.rho * v_suc * systemCurveData.d_suc / systemCurveData.mu;
+      const f_suc = frictionFactor(Re_suc, systemCurveData.epsD_suc);
+      const Hf_suc = (f_suc * systemCurveData.L_suc / systemCurveData.d_suc + systemCurveData.K_suc) * v_suc * v_suc / (2 * 9.81);
+      const NPSHa = (systemCurveData.patm * 1000 - systemCurveData.pv * 1000) / (systemCurveData.rho * 9.81) + systemCurveData.z_suc - Hf_suc;
+      csv += `,${hs.toFixed(3)},${NPSHa.toFixed(2)}`;
+    }
+    csv += '\n';
+  }
+
+  const blob = new Blob([csv], {type: 'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'pomp_systeem_analyse.csv';
+  a.click();
+}
+
+function printReport() {
+  const w = window.open('', '_blank');
+  let html = `<html><head><title>Pomp & Systeem Analyse Rapport</title>
+    <style>body{font-family:Arial,sans-serif;padding:30px;color: var(--text-primary)}
+    h1{color:#1a5276;border-bottom:2px solid #e67e22;padding-bottom:8px}
+    h2{color:#2980b9;margin-top:20px}
+    table{border-collapse:collapse;width:100%;margin:10px 0}
+    th{background: var(--table-header); color: var(--text-primary);padding:8px}
+    td{padding:6px 8px;border-bottom:1px solid #ddd}
+    .info{background:#eaf2f8;padding:10px;border-left:3px solid #2980b9;margin:10px 0}
+    
+/* === FINAL DARK MODE OVERRIDES === */
+[data-theme="dark"] table tbody tr { background: var(--bg-card) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] table tbody tr:nth-child(even) { background: var(--bg-section) !important; }
+[data-theme="dark"] table tbody tr:hover { background: rgba(46, 134, 193, 0.15) !important; }
+[data-theme="dark"] table thead tr { background: var(--accent) !important; color: #fff !important; }
+[data-theme="dark"] table thead th { background: var(--accent) !important; color: #fff !important; border-color: var(--border) !important; }
+[data-theme="dark"] table td { border-color: var(--border) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] .component-row, [data-theme="dark"] .comp-row { background: var(--bg-card) !important; }
+[data-theme="dark"] select option { background: var(--bg-card); color: var(--text-primary); }
+[data-theme="dark"] .info-box, [data-theme="dark"] .info, [data-theme="dark"] .note { 
+    background: rgba(46, 134, 193, 0.1) !important; 
+    border-color: var(--accent) !important; 
+    color: var(--text-secondary) !important; 
+}
+[data-theme="dark"] .result-box, [data-theme="dark"] .summary-card, [data-theme="dark"] .result-item {
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+}
+[data-theme="dark"] details { background: var(--bg-card) !important; color: var(--text-primary) !important; }
+[data-theme="dark"] summary { color: var(--text-primary) !important; }
+[data-theme="dark"] .record-detail, [data-theme="dark"] .detail-card { background: var(--bg-section) !important; }
+[data-theme="dark"] hr { border-color: var(--border) !important; }
+[data-theme="dark"] .preset-btn { border-color: var(--border) !important; }
+[data-theme="dark"] canvas { filter: none !important; }
+
+/* Light mode explicit overrides */
+[data-theme="light"] table tbody tr { background: #fff !important; color: #2c3e50 !important; }
+[data-theme="light"] table tbody tr:nth-child(even) { background: #f8f9fa !important; }
+[data-theme="light"] table tbody tr:hover { background: #eaf2f8 !important; }
+[data-theme="light"] table thead tr { background: var(--accent) !important; color: #fff !important; }
+[data-theme="light"] table thead th { background: var(--accent) !important; color: #fff !important; }
+[data-theme="light"] .component-row, [data-theme="light"] .comp-row { background: #fff !important; }
+[data-theme="light"] .result-box, [data-theme="light"] .summary-card, [data-theme="light"] .result-item {
+    background: #fff !important;
+    color: #2c3e50 !important;
+}
+
+</style></head><body>`;
+  html += '<h1>Pomp & Systeem Curve Analyse — Rapport</h1>';
+  html += '<p>Datum: ' + new Date().toLocaleString('nl') + '</p>';
+
+  if (pumpCoeffs) {
+    html += '<h2>Pompcurve</h2>';
+    html += `<p>H(Q) = ${pumpCoeffs.a.toExponential(4)}·Q² + ${pumpCoeffs.b.toExponential(4)}·Q + ${pumpCoeffs.c.toFixed(2)}</p>`;
+    html += '<table><tr><th>Q (m³/h)</th><th>H (m)</th></tr>';
+    pumpData.filter(d => !isNaN(d.Q) && !isNaN(d.H)).forEach(d => {
+      html += `<tr><td>${d.Q}</td><td>${d.H}</td></tr>`;
+    });
+    html += '</table>';
+  }
+
+  if (systemCurveData) {
+    html += '<h2>Systeemgegevens</h2>';
+    html += `<div class="info">H_statisch = ${systemCurveData.Hs.toFixed(2)} m, D = ${(systemCurveData.d*1000).toFixed(0)} mm, L = ${systemCurveData.L.toFixed(0)} m, ΣK = ${systemCurveData.K}</div>`;
+  }
+
+  html += '<p style="margin-top:30px;color:#95a5a6;font-size:0.8em">The Processing Suite — Pomp & Systeem Curve Analyse v1.0</p>';
+  html += '</body></html>';
+  w.document.write(html);
+  w.document.close();
+  w.print();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  initPumpTable();
+});
+</script>
+</body>
+</html>
